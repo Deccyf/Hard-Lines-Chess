@@ -64,6 +64,7 @@ const BACKUP_SHAPES = {
   storm: (v) => v === null || isPlainObject(v),
   weakspots: (v) => v === null || (isPlainObject(v) && listOrAbsent(v.done) && listOrAbsent(v.again) && listOrAbsent(v.log)),
   daily: (v) => v === null || (isPlainObject(v) && (v.days === undefined || isPlainObject(v.days))),
+  course: (v) => v === null || (isPlainObject(v) && (v.lessons === undefined || isPlainObject(v.lessons)) && listOrAbsent(v.seen)),
 };
 
 /** The Android app's own file handling, where the page is running inside it. */
@@ -279,7 +280,8 @@ function copyHoldsNothing() {
   const any = (v) => (Array.isArray(v) ? v.length > 0 : (v !== null && typeof v === 'object' ? Object.keys(v).length > 0 : Boolean(v)));
   const of = (name) => Store.cache[name];
   return !any(of('openings')?.cards) && !any(of('teaching')?.games) && !any(of('endgames')) && !any(of('vision'))
-    && !any(of('storm')) && !any(of('weakspots')?.log) && !any(of('weakspots')?.done) && !any(of('daily')?.days);
+    && !any(of('storm')) && !any(of('weakspots')?.log) && !any(of('weakspots')?.done) && !any(of('daily')?.days)
+    && !any(of('course')?.lessons);
 }
 
 /**

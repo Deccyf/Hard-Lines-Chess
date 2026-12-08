@@ -120,7 +120,8 @@ function scannableGames() {
     out.push({ kind: 'play', at: g.at, pgn: g.pgn, side: g.colour, from: g.from ?? null, label: g.maia ? `the human-like ${g.maia} opponent` : `the ${bandLabelFor(g.band)} opponent`, against: 'app' });
   }
   for (const r of App.reviews.games) {
-    if (!r.pgn) continue;
+    // Searched as the played game it is — see reviewFinishedGame().
+    if (!r.pgn || r.played) continue;
     if (App.puzzles.scanned.includes(puzzleKey('review', r.at))) continue;
     out.push({ kind: 'review', at: r.at, pgn: r.pgn, side: r.side, from: null, label: `${r.white} vs ${r.black}`, against: 'elsewhere' });
   }

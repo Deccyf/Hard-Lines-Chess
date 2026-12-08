@@ -90,6 +90,7 @@ async function loadStored() {
   Storm.best = await Store.get('storm', null);
   App.teaching.games ??= [];
   App.prefs = { ...DEFAULT_PREFS, ...(await Store.get('prefs', {})) };
+  App.course = courseData(await Store.get('course', null));
 
   // Restore anything a stored shape is missing, so a document written by an
   // older version of this page cannot crash a newer one.
@@ -134,6 +135,7 @@ async function boot() {
   Notation.view = makeBoardView($('notationBoard'), { onMove: onNotationMove });
   Practice.view = makeBoardView($('practiceBoard'), { onMove: onPracticeMove });
   Practice.bar = makeEvalBar($('practiceEval'));
+  Course.view = makeBoardView($('courseBoard'), { interactive: false, onMove: onCourseMove });
   applyPrefs();
 
   // Play
@@ -432,6 +434,8 @@ async function boot() {
     }
   });
 
+  setupLearning();
+  setupCourse();
   newPlayGame();
   show('today');
 

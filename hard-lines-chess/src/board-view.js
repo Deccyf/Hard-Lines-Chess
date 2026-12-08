@@ -524,6 +524,10 @@ function makeBoardView(el, options = {}) {
       if (!this.board.make(move)) return false;
       this.lastMove = move;
       this.refresh();
+      // Heard as well as seen — see src/sound.js. Only a move that animates:
+      // a board being set up a move at a time, without a slide, is not a move
+      // anybody needs to be told about.
+      if (animate && typeof Sound !== 'undefined') Sound.played(Boolean(flags & FLAG_CAPTURE), this.board.inCheck());
 
       if (!animate || !before) return true;
 

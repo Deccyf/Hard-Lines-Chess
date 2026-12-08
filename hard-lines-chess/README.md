@@ -1,6 +1,7 @@
 # Hard Lines Chess
 
-A single-file chess trainer that runs entirely in the browser: its own engine, a
+A single-file chess trainer that runs entirely in the browser: a course for
+beginners from the rules upwards (see "Start here"), its own engine, a
 22-level opponent ladder, an analysis board with engine suggestions and insight
 modes, 25 openings with variations and per-move explanations, game review with a
 win-chance curve and motif classification, tactics puzzles mined from your own
@@ -21,6 +22,65 @@ download the website version fetches the first time somebody asks for it.
 They are the one part of the app that needs a real web address rather than a
 file opened from disk. It all works offline once loaded and can be installed
 as an app from any web address.
+
+## Start here: learning the game
+
+Everything below this section assumes you can already play. This is what comes
+before it, and what helps while you learn.
+
+**A copy nobody has used opens on a welcome**, not on the backup panel: do you
+know how the pieces move, and have you played before. Somebody new to the rules
+goes straight to the first lesson. Anybody else is offered five placement
+puzzles from the pack, which get harder after a solve and easier after a miss
+(the Weak spots rule, `nextWeakLevel()`); the result sets where the course
+starts, the Weak spots level and the opponent on Play. The welcome also switches
+on the four helps below that are off for everybody else.
+
+**The course** (`src/course.js`, the screen in `src/app-u.js`) is 32 lessons in
+seven stages: how the pieces move, reading and writing moves, keeping your
+pieces, checkmate patterns, tactics, starting a game and finishing one. A lesson
+is an idea and then positions. What counts as right is decided on the board, not
+looked up: "give mate" takes any mate, "make it safe" any move after which
+nothing can be taken for profit, and a move asked for in notation that move and
+no other, because reading it is the point. The practice sets are puzzles from
+the pack, at or under a ceiling for each theme. Where another screen already
+teaches a subject — Notation, Vision, Endgames, Openings — the lesson says what
+to do there and goes to it. `tests/course.test.mjs` sets up all 41 hand-made
+positions and holds each to its promise: every named move legal and written as
+named, a mate where one is promised, a right and a wrong answer where safety is
+asked about, one right option where a move is to be written down, and enough
+puzzles at each practice set's level in the pack that ships.
+
+**Is it safe?** `src/safety.js` counts, for a move, what the other side can take
+afterwards — each capture played out on the board, cheapest recapture first, as
+a person counts attackers and defenders — and whether it allows mate in one. It
+is a count, not a search: it finds a piece left loose and a piece defended too
+thinly, not a fork or a pin. And it speaks only where another move was at least
+two points better, so a position in which everything loses is not a mistake.
+It is behind the warning on Play, the "is it safe?" lessons, and what a wrong
+answer is told it allowed.
+
+**The helps**, each with its own switch:
+
+- *a warning before a gift* on Play — the move is not made until you say so;
+- *a review when a game ends* — this app's engine at Quick through
+  `reviewGame()`, stored like any review and marked `played` so the opening book,
+  the deviation report and the puzzle search, which already read the game from
+  the record, do not read it twice; then three cards: best moment, biggest
+  mistake, one thing to practise;
+- *a level that follows your results* — one up after a win, one down after a
+  loss, against the ladder only;
+- *plain words* — a lead in pieces as well as points (`materialWords()`).
+
+Puzzles on Weak spots and in the course give a hint (what to look for, then
+which piece) and, after the answer, the reason read off the board by the motif
+classifier. A hint counts the puzzle as missed, as asking for the answer always
+has. Sounds are made by the page with the Web Audio API, so there is nothing to
+ship. Today shows the next lesson and the week beside the week before.
+
+`tests/course-drive.cjs` takes all of it across a browser: the welcome both
+ways, a lesson by taps, the placement, the hints, the warning, a game reviewed
+into cards, the level steps and the backup.
 
 ## Two rules
 
@@ -389,7 +449,7 @@ chart and panel on Progress, the reopened review and the drills.
 ## Where your data is kept
 
 Everything the app knows about you — games, drills, puzzles, openings
-progress, settings — lives on the device, in twelve areas listed once as
+progress, the course, settings — lives on the device, in thirteen areas listed once as
 `STORE_AREAS` in `src/store.js`.
 
 **In the browser's large database, not localStorage.** localStorage holds about
@@ -416,7 +476,7 @@ the true state every time it is drawn. Every area is written whole, so when a
 later save works the areas that were owed are written there and then, and the
 warning goes when nothing is owed.
 
-**A backup file.** "Save a backup file" writes all twelve areas to one JSON file.
+**A backup file.** "Save a backup file" writes all thirteen areas to one JSON file.
 "Restore from a backup" checks the file before touching anything, says what it
 holds and what is in the app now, and replaces one with the other under a
 single transaction — all of it or none — keeping what was there so the restore
@@ -773,17 +833,17 @@ again by Puzzles.
 
 ```
 npm install            # playwright, for the browser drivers
-npm test               # 29 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
+npm test               # 30 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
                        # mate cap, multi-line search, the solved table, endgame
                        # and opening prose, notation, clocks, the stored areas,
                        # the weak-spot puzzles and the tool that makes their pack,
-                       # the daily session and its count of days, what keeps
+                       # the course and the move-safety count, the daily session and its count of days, what keeps
                        # happening across games, the human-like opponent's
                        # networks and their numbering,
                        # the Android app's file handling (needs a Java compiler),
                        # evaluation symmetry, the fast paths against the long
                        # way round, repeatability, interface vocabulary
-npm run test:browser   # 59 Playwright drivers against dist/
+npm run test:browser   # 60 Playwright drivers against dist/
 npm run verify:openings
 ```
 

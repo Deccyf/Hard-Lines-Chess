@@ -1,5 +1,70 @@
 # Changelog
 
+## 1.7.0 — 2026-12-08
+
+### Start here: an app for somebody who is learning the game
+Everything in the app assumed you could already play. It reviewed your games,
+aimed puzzles at your weak spots and drilled your mistakes — and had nothing for
+the person who does not yet have games worth reviewing.
+
+- **A welcome instead of a backup notice.** A copy nobody has used opens on two
+  questions: do you know how the pieces move, and have you played before. The
+  backup panel is still there, directly under it, and the welcome links to it for
+  somebody who has used the app on another device.
+- **Five puzzles to find your level.** For anybody who knows the rules: puzzles
+  from the pack that get harder after a solve and easier after a miss, moved by
+  the same rule as the Weak spots level. The result sets where the course starts,
+  the Weak spots level (which used to start everybody at 1000) and the opponent
+  on Play.
+- **A course: 32 lessons in seven stages.** How the pieces move; reading and
+  writing moves; keeping your pieces; checkmate patterns; tactics; starting a
+  game; finishing one. Each lesson is an idea in a few sentences and then
+  positions to solve — 41 set up by hand and checked on the board by
+  `tests/course.test.mjs`, and practice sets from the puzzle pack at beginner
+  ratings. Notation has a stage of its own: a move written down to play on the
+  board, and a move shown on the board to write down. Lessons that another
+  screen already teaches (Notation, Vision, Endgames, Openings) say what to do
+  there and take you to it.
+- **The path.** Every stage with a tick against each lesson done and the next one
+  marked. Nothing is locked. Today names the next lesson.
+- **Puzzles that teach.** Weak spots and the course give a hint before the
+  answer — what kind of thing to look for, then which piece, with its square
+  ringed — and the reason after it, on the board's own squares ("Black's knight
+  on e2 forks White's king and rook on c1"). A wrong move is told what it
+  allowed, where that can be counted. A puzzle solved with a hint comes back
+  like one that was missed.
+- **A warning before a gift.** On Play, a move that lets the opponent take
+  something for nothing, or come out ahead in an exchange, or mate at once, is
+  asked about first: "After Qg4, your queen on g4 has nothing defending it:
+  Nxg4 takes it for free, about 9 points. Play it anyway?" It counts captures on
+  the board (`src/safety.js`); it does not see forks or pins, and it says
+  nothing where every move loses as much.
+- **Every game reviewed when it ends.** Three cards under the board: your best
+  moment, your biggest mistake (with "Try it yourself"), and one thing to
+  practise, which opens the lesson on it. The review is stored like any other —
+  this app's engine at Quick — so Progress, Drills and the Weak spots aims all
+  see it, and it is marked as the game played here so the opening book, the
+  deviation report and the puzzle search do not read the same game twice.
+- **Easier and Harder.** One level either way, beside the full list, and a
+  switch that moves the next game up a level after a win and down after a loss.
+  The level is kept between visits.
+- **Plain words.** A lead said in pieces as well as points — "about a rook's
+  worth" — on Play and in every sentence the coach and the review write.
+- **Sounds.** A click for a move, a knock for a capture, a note for a right or
+  wrong answer. Made by the page, so there is nothing to download; off in
+  Settings.
+- **This week, on Today.** Lessons, puzzles, games and sessions, set beside the
+  week before — and a sentence about what got better only where both weeks have
+  enough in them to say it.
+- **Two openings to begin with,** for somebody new: the Italian Game as White
+  and the defence against the early queen as Black, above the list of
+  twenty-five.
+
+The warning, the review after a game, the level that follows results and plain
+words are off for anybody already using the app, and switched on by the welcome
+for somebody new. Each has its own switch on Play or in Settings. The course is
+kept in a new stored area, `course`, which is in the backup file.
+
 ## 1.6.1 — 2026-11-14
 
 ### An empty app is not a lost history, and now says which it is

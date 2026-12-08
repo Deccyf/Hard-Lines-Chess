@@ -58,7 +58,9 @@ function deviationGames() {
   const stored = [
     ...(App.history?.games ?? []).map((g) => ({ at: g.at, side: g.colour, pgn: g.pgn, from: g.from,
       label: `against ${opponentWords(g)}` })),
-    ...(App.reviews?.games ?? []).map((g) => ({ at: g.at, side: g.side, pgn: g.pgn, from: null,
+    // A game played here and reviewed when it ended is already in the record
+    // above; its review is the same game, and is not read twice.
+    ...(App.reviews?.games ?? []).filter((g) => !g.played).map((g) => ({ at: g.at, side: g.side, pgn: g.pgn, from: null,
       label: `${g.white ?? '?'} vs ${g.black ?? '?'}` })),
   ].sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
 

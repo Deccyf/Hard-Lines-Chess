@@ -63,6 +63,29 @@ function capMateMoments(mistakes) {
  *
  * `cp` is from `mover`'s side. Mate distances are counted in MOVES, not plies.
  */
+/**
+ * PLAIN WORDS: a lead said in pieces as well as points. Points are exact and
+ * a beginner does not yet feel them; "about a rook's worth" is something they
+ * can see on the board. Off unless switched on (Settings, or the welcome for
+ * somebody new to the game), so every sentence anybody has already learnt to
+ * read stays as it was.
+ */
+const PlainWords = { on: false };
+
+/** About how much material a lead in points is, in pieces. */
+function materialWords(points) {
+  const p = Math.abs(points);
+  if (p < 0.75) return '';
+  if (p < 1.5) return 'about a pawn’s worth';
+  if (p < 2.5) return 'more than a pawn’s worth';
+  if (p < 3.75) return 'about a knight’s worth';
+  if (p < 4.5) return 'more than a knight’s worth';
+  if (p < 6.5) return 'about a rook’s worth';
+  if (p < 8.5) return 'more than a rook’s worth';
+  if (p < 11) return 'about a queen’s worth';
+  return 'more than a queen’s worth';
+}
+
 function plainEval(cp, mover) {
   const other = mover === 'White' ? 'Black' : 'White';
   if (cp === null || cp === undefined) return 'no score';
@@ -77,10 +100,12 @@ function plainEval(cp, mover) {
   }
   const points = Math.abs(cp) / 100;
   const leader = cp < 0 ? other : mover;
+  const worth = PlainWords.on ? materialWords(points) : '';
+  const plain = worth ? ` — ${worth}` : '';
   if (points < 0.5) return 'roughly equal';
-  if (points < 1.5) return `${leader} is slightly better (about ${points.toFixed(1)} of a point)`;
-  if (points < 3.0) return `${leader} is clearly better (about ${points.toFixed(1)} points ahead)`;
-  return `${leader} is winning (about ${points.toFixed(1)} points ahead)`;
+  if (points < 1.5) return `${leader} is slightly better (about ${points.toFixed(1)} of a point${plain})`;
+  if (points < 3.0) return `${leader} is clearly better (about ${points.toFixed(1)} points ahead${plain})`;
+  return `${leader} is winning (about ${points.toFixed(1)} points ahead${plain})`;
 }
 
 const severityFor = (loss) => SEVERITY.find((s) => loss >= s.at)?.name ?? null;

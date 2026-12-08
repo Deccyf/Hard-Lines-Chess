@@ -67,6 +67,14 @@ const DEFAULT_PREFS = {
   chessComUser: '',      // the name the last import was for
   catchUp: true,         // bring in new games when the app is opened
   chessComChecked: 0,    // when Chess.com was last asked whether there are any
+  // Learning — see src/app-v.js. Off unless chosen, or set by the welcome for
+  // somebody new to the game, so nothing changes under anybody already using it.
+  warn: false,           // ask before a move that gives something away
+  adapt: false,          // a level up after a win, down after a loss
+  autoReview: false,     // review each game when it ends
+  plain: false,          // leads said in pieces as well as points
+  sound: true,
+  playBand: null,        // the ladder level last played, kept for next time
 };
 
 const THINK = {
@@ -96,7 +104,7 @@ function applyPrefs() {
 }
 
 function allViews() {
-  return [Play.view, Openings.view, Review.view, Drill.view, Practice.view, Puzzles.view, Weak.view];
+  return [Play.view, Openings.view, Review.view, Drill.view, Practice.view, Puzzles.view, Weak.view, typeof Course === 'undefined' ? null : Course.view];
 }
 
 async function savePrefs() {
@@ -114,6 +122,7 @@ const el = (tag, className, text) => {
 
 const SECTIONS = [
   ['today', 'Today'],
+  ['course', 'Start here'],
   ['play', 'Play'],
   ['board', 'Analysis'],
   ['openings', 'Openings'],
@@ -152,7 +161,7 @@ const SECTIONS = [
 const GROUPS = [
   { id: 'today', label: 'Today', sections: ['today'] },
   { id: 'play', label: 'Play', sections: ['play', 'board', 'review'] },
-  { id: 'learn', label: 'Learn', sections: ['notation', 'openings', 'endgames', 'drills', 'vision'] },
+  { id: 'learn', label: 'Learn', sections: ['course', 'notation', 'openings', 'endgames', 'drills', 'vision'] },
   { id: 'train', label: 'Train', sections: ['puzzles', 'weak', 'storm'] },
   { id: 'watch', label: 'Watch', sections: ['watch'] },
   { id: 'you', label: 'Profile', sections: ['progress', 'settings'] },
@@ -190,6 +199,7 @@ function show(section) {
   if (section === 'progress') renderProgress();
   if (section === 'board') renderPractice();
   if (section === 'settings') renderSettings();
+  if (section === 'course') renderCourse();
   // ── NOTHING KEEPS RUNNING ON A SCREEN YOU HAVE LEFT ─────────────────────
   //
   // A GAME LEFT PLAYING IS A SEARCH LEFT RUNNING. The Watch screen advances
@@ -229,6 +239,8 @@ function renderToday() {
   if (note) note.textContent = Store.where();
   renderBackup();
   renderNewCopy();
+  renderWelcome();
+  renderWeekCard();
   renderSessionCard();
 
   const box = $('todayList');
@@ -239,6 +251,10 @@ function renderToday() {
   // WHERE YOU LEAVE THE BOOK goes first when there is one, because it is the
   // only row on this page derived from what you actually did rather than from
   // a schedule.
+  // THE COURSE, while there is a lesson to do: the next one, named.
+  const lesson = courseTodayRow();
+  if (lesson) rows.push(lesson);
+
   const leak = deviationTask();
   if (leak) rows.push(leak);
 
@@ -448,6 +464,7 @@ function renderBandPicker() {
 
 function describeBand() {
   $('bandNote').textContent = Play.band.maia ? humanNote(Play.band.maia) : bandNote(Play.band);
+  renderLevelSteps();
 }
 
 /**
@@ -462,6 +479,8 @@ function confirmAbandon(what) {
 
 function newPlayGame(fen = null) {
   Play.generation++;
+  if (typeof Warn !== 'undefined') { clearPlayWarning(); Warn.shown = 0; Warn.heeded = 0; }
+  if ($('playSummary')) { $('playSummary').hidden = true; $('playSummary').innerHTML = ''; }
   clearInterval(Play.ticker);
   stopClockTick();
   Play.thinking = false;
@@ -499,6 +518,7 @@ function newPlayGame(fen = null) {
   Play.lastEval = null;
   App.engine.reset();
   $('playEval').textContent = '—';
+  renderPlainEval(null);
   $('playAfter').hidden = true;
   $('playFrom').hidden = !fen;
   renderPlayStatus();
@@ -665,7 +685,7 @@ async function finishPlay(key) {
   // wins. It is still kept, marked, so the moves are not lost.
   if (!game.startFen) opponentRecord(game.band)[result]++;
   forgetDeviations();
-  App.history.games.push({
+  const record = {
     at: Date.now(),
     // The ladder's level, or the human-like one: a game has one or the other.
     ...opponentKept(game.band),
@@ -676,10 +696,13 @@ async function finishPlay(key) {
     takebacks: Play.superseded.length,
     control: game.control.id,
     pgn,
-  });
-  $('playAfterText').textContent = game.startFen
+    // How often the warning stopped a move, and how often you took it back.
+    ...(Warn.shown ? { warned: Warn.shown, heeded: Warn.heeded } : {}),
+  };
+  App.history.games.push(record);
+  $('playAfterText').textContent = (game.startFen
     ? 'The game is saved with its moves. Games from a set-up position are not counted in your record at that level.'
-    : 'The game is saved. It is in your record on the Today page.';
+    : 'The game is saved. It is in your record on the Today page.') + adaptAfterGame(game, result);
 
   const generation = Play.generation;
   await Store.set('history', App.history);
@@ -688,11 +711,22 @@ async function finishPlay(key) {
   // per game.
   if (generation !== Play.generation) return;
   refreshBook();
+  // Reviewed when it ends, if that is switched on: three cards under the board.
+  if (App.prefs.autoReview && record.plies >= 4) await reviewFinishedGame(record);
 }
 
-function onPlayerMove({ move, san }) {
+function onPlayerMove({ move, san, warned = false }) {
   if (Play.thinking || Play.over || Teach.looking || Play.view.locked) return;
   if (Play.view.board.turn !== Play.myColour) return;
+
+  // A MOVE THAT GIVES SOMETHING AWAY IS ASKED ABOUT FIRST, when the warning
+  // is on — see src/app-v.js. Nothing has happened to the board or the clock
+  // yet, so "Think again" simply leaves the position as it was.
+  if (Warn.pending) clearPlayWarning();
+  if (!warned) {
+    const danger = playMoveDanger(moveToUci(move));
+    if (danger) { showPlayWarning({ move, san }, danger); return; }
+  }
 
   const survived = chargeClock(Play.myColour);
   // A problem that was set is resolved by THIS move, before anything else
@@ -839,6 +873,7 @@ function finishEngineMove(result) {
     Play.lastEvalCp = null;
   }
   $('playEval').textContent = Play.lastEval;
+  renderPlainEval(Play.lastEvalCp);
 
   // SAN BEFORE the move is applied. It describes the move from the position
   // it was played in — the disambiguation especially — so writing it

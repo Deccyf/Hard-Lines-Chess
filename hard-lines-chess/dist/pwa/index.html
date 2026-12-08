@@ -733,6 +733,55 @@
     .layout.live > :last-child { order: -1; }
     .layout.live { display: flex; flex-direction: column; }
   }
+
+  /* ── start here ────────────────────────────────────────────────────── */
+  .welcome h3 { margin-top: 0; }
+  .welcome .step { margin-top: 12px; }
+  .welcome .step-label { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+  .welcome .seg-row { margin-top: 0; }
+  .path { display: grid; gap: 10px; }
+  .stage { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; }
+  .stage.current { border-color: var(--accent); }
+  .stage-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .stage-head h3 { margin: 0; font-size: 15px; }
+  .stage-count { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+  .stage-blurb { font-size: 13px; color: var(--ink-soft); margin: 4px 0 8px; line-height: 1.45; }
+  .stage .progress { margin-top: 0; margin-bottom: 8px; }
+  .lessons { display: grid; gap: 4px; }
+  .lesson-row {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    border: 0; background: transparent; color: var(--ink); padding: 7px 6px; border-radius: var(--radius-sm);
+    font-size: 14px; cursor: pointer;
+  }
+  .lesson-row:hover { background: var(--sunk); }
+  .lesson-row .tick {
+    width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-strong);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: none;
+  }
+  .lesson-row.done .tick { background: var(--good); border-color: var(--good); color: #fff; }
+  .lesson-row.next { font-weight: 600; }
+  .lesson-row.next .tick { border-color: var(--accent); }
+  .lesson-row .kind { margin-left: auto; font-size: 12px; color: var(--ink-faint); }
+  .choice { min-width: 76px; font-family: var(--mono, monospace); }
+  .choice.right { background: var(--good-tint); border-color: var(--good); }
+  .choice.wrong { opacity: .5; }
+
+  /* ── play: the warning and the summary ─────────────────────────────── */
+  .warn-box { margin-top: 12px; border: 1px solid var(--warn); border-radius: var(--radius-sm); padding: 10px 12px; background: color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+  .warn-box p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
+  .level-steps { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+  .level-now { flex: 1; text-align: center; font-weight: 600; font-size: 14px; }
+  .summary { display: grid; gap: 8px; margin-top: 12px; }
+  .summary-card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--panel); }
+  .summary-card .task-kind { display: block; margin-bottom: 2px; }
+  .summary-card p { margin: 2px 0 8px; font-size: 14px; line-height: 1.45; }
+  .summary-card.good .task-kind { color: var(--good); }
+  .summary-card.bad .task-kind { color: var(--danger); }
+  .week-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
+  .week-grid div { background: var(--sunk); border-radius: var(--radius-sm); padding: 8px 10px; }
+  .week-grid b { display: block; font-size: 18px; }
+  .week-grid span { font-size: 12px; color: var(--ink-soft); }
+  .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 </style>
 
 </head>
@@ -770,6 +819,10 @@
   <!-- TODAY -->
   <section id="section-today">
     <p class="lede">Your training for today. Items appear only when there is something to do.</p>
+    <!-- THE FIRST THING A NEW COPY SAYS IS HELLO. It used to be the backup card,
+         which is the right first word only to somebody who has used the app
+         before; the welcome asks, and offers the backup to the one who has. -->
+    <div id="welcome" class="panel welcome" hidden></div>
     <!-- A COPY WITH NOTHING IN IT SAYS SO, AND SAYS WHERE A HISTORY MIGHT BE.
          The web version and the Android app keep separate data, and so does
          every browser: a newly installed copy is empty, and until this panel
@@ -784,6 +837,7 @@
       <div class="row"><button class="btn danger" id="catchUpStop" type="button" hidden>Stop</button></div>
     </div>
     <div id="sessionCard" class="panel session-card" hidden></div>
+    <div id="weekCard" class="panel" hidden></div>
     <div id="todayList" class="tasks"></div>
     <div id="todayRecord" class="panel"></div>
     <div class="panel" id="dataPanel">
@@ -822,6 +876,44 @@
     </div>
   </section>
 
+  <!-- START HERE: the course -->
+  <section id="section-course" hidden>
+    <div id="courseHome">
+      <p class="lede">From the rules to your first opening, one idea at a time.</p>
+      <div class="panel" id="courseNextCard"></div>
+      <div id="coursePath" class="path"></div>
+    </div>
+    <div id="courseLessonWrap" hidden>
+      <div class="layout">
+        <div>
+          <div id="courseBoard"></div>
+          <div class="legend" id="courseLegend" hidden>
+            <span><i class="k-best"></i> the move</span>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <p class="task-kind" id="courseStageName"></p>
+            <h3 id="courseLessonTitle"></h3>
+            <p class="note" id="courseIdea"></p>
+            <p class="note" id="courseWhere"></p>
+            <p class="prompt" id="coursePrompt"></p>
+            <div class="row" id="courseChoices" hidden></div>
+            <p class="idea" id="courseAnswer"></p>
+            <div class="row">
+              <button class="btn primary" id="courseNext" type="button" hidden>Next</button>
+              <button class="btn" id="courseHint" type="button" hidden>Hint</button>
+              <button class="btn" id="courseShow" type="button" hidden>Show the answer</button>
+              <button class="btn" id="courseGo" type="button" hidden></button>
+              <button class="btn" id="courseMark" type="button" hidden>Mark as done</button>
+            </div>
+            <div class="row" style="margin-top:14px"><button class="btn" id="courseBack" type="button">Back to the course</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- PLAY -->
   <section id="section-play" hidden>
     <div class="layout">
@@ -847,10 +939,19 @@
             <div class="status teach" id="teachStatus"><b id="teachHead">Nothing set</b><span id="teachBody"></span></div>
             <div id="teachListWrap" hidden style="margin-top:8px"><h4>This game's problems</h4><div class="record" id="teachList"></div></div>
           </div>
+          <!-- A MOVE THAT GIVES SOMETHING AWAY IS ASKED ABOUT FIRST — see src/safety.js. -->
+          <div id="playWarn" class="warn-box" hidden>
+            <p id="playWarnText"></p>
+            <div class="row">
+              <button class="btn primary" id="playWarnBack" type="button">Think again</button>
+              <button class="btn" id="playWarnGo" type="button">Play it anyway</button>
+            </div>
+          </div>
           <p class="note" id="playFrom" hidden>Set-up position. Saved, but not counted in your record.</p>
           <div id="playAfter" hidden class="after">
             <p class="note" id="playAfterText">Saved. The moves are on your Today page.</p>
             <div class="row" style="margin-top:8px"><button class="btn" id="playAnalyse" type="button">Open the final position</button></div>
+            <div id="playSummary" class="summary" hidden></div>
           </div>
         </div>
       </div>
@@ -858,6 +959,11 @@
       <div>
         <div class="panel">
           <h2>Opponent</h2>
+          <div class="level-steps">
+            <button class="btn" id="levelEasier" type="button">Easier</button>
+            <span class="level-now" id="levelNow"></span>
+            <button class="btn" id="levelHarder" type="button">Harder</button>
+          </div>
           <label class="field">
             <span>Level</span>
             <select id="bandSelect"></select>
@@ -867,6 +973,9 @@
             <select id="timeControl"></select>
           </label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="bookToggle" checked><span>Open with moves from your own games<small id="bookNote"></small></span></label>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="adaptToggle"><span>Adjust the level after every game<small>A win moves you one level up, a loss one level down, so games stay close. Against the ladder only.</small></span></label>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="warnToggle"><span>Warn me before I give a piece away<small>Before a move that lets your opponent take something for free, or give mate, you are asked whether you meant it. It counts captures on the board; it does not see forks or pins.</small></span></label>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="autoReviewToggle"><span>Review each game when it ends<small>Your best moment, your biggest mistake and one thing to practise, worked out by this app's engine at Quick.</small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="teachToggle"><span>Coach mode<small>Before your move the coach checks for a trap and warns you, then reviews how you handled it. Two to four per game. Not counted in your record.</small></span></label>
           <details class="more">
             <summary>About the levels</summary>
@@ -904,6 +1013,7 @@
             <div><span class="k" id="playEvalKey">From your side, in points</span><span class="v" id="playEval">—</span></div>
           </div>
           <p class="note" id="playEvalNote">The engine's assessment. Positive means it considers you better.</p>
+          <p class="note" id="playEvalPlain" hidden></p>
         </div>
 
         <div class="panel">
@@ -1007,6 +1117,7 @@
 
   <!-- OPENINGS -->
   <section id="section-openings" hidden>
+    <div class="panel" id="openingStarters" hidden></div>
     <div id="openingBrowse">
       <!-- Where your games left the repertoire comes first: it is the only
            thing on this screen that knows anything about you. -->
@@ -1341,6 +1452,7 @@
             <p class="idea" id="weakAnswer"></p>
             <div class="row">
               <button class="btn primary" id="weakNext" type="button" hidden>Next</button>
+              <button class="btn" id="weakHint" type="button" hidden>Hint</button>
               <button class="btn" id="weakShow" type="button" hidden>Show the answer</button>
               <button class="btn" id="weakExplore" type="button" hidden>Open on the analysis board</button>
               <button class="btn" id="weakAskWhy" type="button" hidden>Ask the coach</button>
@@ -1753,6 +1865,13 @@
             <select id="settingThink"><option value="fast">Fast — 30,000 positions</option><option value="normal">Normal — 90,000 positions</option><option value="deep">Deep — 250,000 positions</option></select>
           </label>
           <p class="note">How hard the analysis board thinks, counted in positions rather than seconds so that a setting means the same thing on a phone as on a laptop. Opponents on Play have their own budget, fixed by level, and game review has its own setting.</p>
+        </div>
+        <div class="panel">
+          <h2>Learning</h2>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" id="settingPlain"><span>Plain words<small>Say how far ahead somebody is in pieces as well as points: "about a rook's worth".</small></span></label>
+            <label class="toggle"><input type="checkbox" id="settingSound"><span>Sounds<small>A click for a move, a knock for a capture, and a note for a right or wrong answer.</small></span></label>
+          </div>
         </div>
         <div class="panel">
           <button class="btn" id="settingReset" type="button">Restore defaults</button>
@@ -5725,7 +5844,7 @@ const STORE_VERSION = 2;
  * the move between stores cannot each forget a different one —
  * tests/store.test.mjs holds every Store.get and Store.set in the source to it.
  */
-const STORE_AREAS = ['prefs', 'openings', 'drills', 'history', 'reviews', 'puzzles', 'teaching', 'endgames', 'vision', 'storm', 'weakspots', 'daily'];
+const STORE_AREAS = ['prefs', 'openings', 'drills', 'history', 'reviews', 'puzzles', 'teaching', 'endgames', 'vision', 'storm', 'weakspots', 'daily', 'course'];
 
 /** Where the copy on this device is kept, and how long opening it may take. */
 const LOCAL_DB = { name: 'hardlines', table: 'state', openMs: 8000 };
@@ -7644,6 +7763,717 @@ function classifyMistake(input) {
 }
 
 
+// ── is it safe? ────────────────────────────────────────────────────────────
+//
+// The one question a beginner forgets to ask before every move, answered by
+// counting on the board: after this move, can the other side take something
+// and come out ahead, or give mate at once?
+//
+// It is a COUNT, NOT A SEARCH. Every capture the other side would have is
+// played out on the board — the cheapest recapture each time, until nobody
+// gains by going on — which is how a person counts attackers and defenders.
+// That finds a piece left loose and a piece defended too thinly. It does not
+// find a fork or a pin; those are what the puzzles are for. What it says, it
+// has counted.
+//
+// AND ONLY WHERE THERE WAS A BETTER MOVE. A position in which every move loses
+// something is not a mistake to warn about: the warning is for a move that
+// gives away at least two points more than some other move would have. So
+// `moveDanger` looks at every legal move when, and only when, the move asked
+// about is a bad one.
+//
+// Used three ways: the Play screen's warning before a move that hangs
+// something, the "is it safe?" lessons on Start here, and what a wrong answer
+// in a lesson or a puzzle is told it allowed.
+
+const SAFETY_VALUE = { [PAWN]: 100, [KNIGHT]: 300, [BISHOP]: 300, [ROOK]: 500, [QUEEN]: 900, [KING]: 0 };
+const SAFETY_WORD = { [PAWN]: 'pawn', [KNIGHT]: 'knight', [BISHOP]: 'bishop', [ROOK]: 'rook', [QUEEN]: 'queen', [KING]: 'king' };
+/** How much worse than the best other move a move has to be to be warned about: two points. */
+const SAFETY_MARGIN = 200;
+
+/**
+ * What the side to move nets by starting the exchange on `sq`, never less
+ * than nothing because nobody has to start it. Captures are made on the board
+ * — the cheapest each time — so a pinned defender never joins in and a piece
+ * behind another joins when the one in front has gone.
+ */
+function safetyExchangeAt(board, sq) {
+  const victim = board.squares[sq];
+  if (!victim) return 0;
+  let cheapest = 0, cheapestValue = Infinity;
+  for (const move of board.legalMoves()) {
+    if (moveTo(move) !== sq || !(moveFlags(move) & FLAG_CAPTURE)) continue;
+    const v = SAFETY_VALUE[typeOf(board.squares[moveFrom(move)])] || 10000;
+    if (v < cheapestValue) { cheapestValue = v; cheapest = move; }
+  }
+  if (!cheapest) return 0;
+  const gain = SAFETY_VALUE[typeOf(victim)];
+  if (!board.make(cheapest)) return 0;
+  const net = Math.max(0, gain - safetyExchangeAt(board, sq));
+  board.unmake();
+  return net;
+}
+
+/** What the capture `move` takes off the board, before anything is taken back. */
+function safetyTaken(board, move) {
+  const flags = moveFlags(move);
+  if (!(flags & FLAG_CAPTURE)) return movePromo(move) ? SAFETY_VALUE[movePromo(move)] - SAFETY_VALUE[PAWN] : 0;
+  const victim = flags & FLAG_EP ? PAWN : typeOf(board.squares[moveTo(move)]);
+  return SAFETY_VALUE[victim] + (movePromo(move) ? SAFETY_VALUE[movePromo(move)] - SAFETY_VALUE[PAWN] : 0);
+}
+
+/** What the side to move gains by the capture `move`, recaptures counted. */
+function safetyCaptureValue(board, move) {
+  const flags = moveFlags(move);
+  if (!(flags & FLAG_CAPTURE)) return 0;
+  const to = moveTo(move);
+  const victim = flags & FLAG_EP ? PAWN : typeOf(board.squares[to]);
+  const promo = movePromo(move) ? SAFETY_VALUE[movePromo(move)] - SAFETY_VALUE[PAWN] : 0;
+  if (!board.make(move)) return 0;
+  const net = SAFETY_VALUE[victim] + promo - safetyExchangeAt(board, to);
+  board.unmake();
+  return net;
+}
+
+/**
+ * The side to move's best capture: { gain, move, sq, piece, loose } — `loose`
+ * when nothing of the other side's defends the square — or null when no
+ * capture comes out ahead.
+ */
+function safetyBestCapture(board) {
+  let best = null;
+  for (const move of board.legalMoves()) {
+    if (!(moveFlags(move) & FLAG_CAPTURE)) continue;
+    const gain = safetyCaptureValue(board, move);
+    if (gain <= 0) continue;
+    if (!best || gain > best.gain) {
+      const sq = moveTo(move);
+      const owner = board.turn === WHITE ? BLACK : WHITE;
+      const piece = moveFlags(move) & FLAG_EP ? (PAWN | owner) : board.squares[sq];
+      best = { gain, move, sq, piece, loose: !board.attacked(sq, owner) };
+    }
+  }
+  return best;
+}
+
+/** A move that mates on the spot for the side to move, or null. */
+function safetyMateInOne(board) {
+  for (const move of board.legalMoves()) {
+    if (!board.make(move)) continue;
+    const mate = board.inCheck() && !hasLegalReply(board);
+    board.unmake();
+    if (mate) return move;
+  }
+  return null;
+}
+
+/**
+ * What one move costs, counted: { loss, mate, capture } where `loss` is what
+ * the other side's best capture nets afterwards less what the move itself
+ * took, `mate` is a mate in one it allows, and `capture` is that best capture.
+ *
+ * WHAT THE MOVE TOOK, NOT WHAT IT NETTED: a bishop that takes a defended
+ * knight took three points, and the pawn that takes the bishop back takes
+ * three. Counting the capture's own net (nothing) as well as the recapture
+ * would charge the same exchange twice and call a fair trade a blunder.
+ */
+function safetyCost(board, move) {
+  const took = safetyTaken(board, move);
+  if (!board.make(move)) return null;
+  let out;
+  if (board.outcome()) {
+    out = { loss: -took, mate: null, capture: null };
+  } else {
+    const mate = safetyMateInOne(board);
+    const capture = safetyBestCapture(board);
+    out = { loss: (capture?.gain ?? 0) - Math.max(0, took), mate, capture };
+  }
+  board.unmake();
+  return out;
+}
+
+/**
+ * Is this move a gift? `fen` is the position before it, `uci` the move.
+ *
+ * Returns null when it is not, and otherwise
+ *   { kind: 'mate' | 'piece', loss, piece, sq, loose, reply, replySan, better }
+ * — the mate it allows, or the piece the other side can take with what that
+ * nets them; `better` is how much less the best other move gives away.
+ */
+function moveDanger(fen, uci) {
+  let board;
+  try { board = new Board(fen); } catch { return null; }
+  const move = moveFromUci(board, uci);
+  if (!move) return null;
+  const cost = safetyCost(board, move);
+  if (!cost) return null;
+  const bad = cost.mate || cost.loss >= SAFETY_MARGIN;
+  if (!bad) return null;
+
+  // Only where something else was better: the other moves, counted the same way.
+  let bestOther = Infinity, mateFree = false;
+  for (const other of board.legalMoves()) {
+    if (other === move) continue;
+    const c = safetyCost(board, other);
+    if (!c) continue;
+    if (!c.mate) { mateFree = true; bestOther = Math.min(bestOther, c.loss); }
+  }
+
+  if (cost.mate) {
+    if (!mateFree) return null;
+    const after = new Board(fen);
+    after.make(move);
+    return { kind: 'mate', loss: Infinity, reply: moveToUci(cost.mate), replySan: toSan(after, cost.mate), better: Infinity };
+  }
+  if (!(bestOther <= cost.loss - SAFETY_MARGIN)) return null;
+  const after = new Board(fen);
+  after.make(move);
+  const c = cost.capture;
+  return {
+    kind: 'piece', loss: cost.loss, piece: c.piece, sq: c.sq, loose: c.loose,
+    reply: moveToUci(c.move), replySan: toSan(after, c.move), better: cost.loss - bestOther,
+  };
+}
+
+/** A danger, said to the person about to make the move. */
+function dangerWords(danger, san) {
+  if (!danger) return '';
+  if (danger.kind === 'mate') return `After ${san}, they have ${danger.replySan}, and that is checkmate.`;
+  const what = `your ${SAFETY_WORD[typeOf(danger.piece)]} on ${squareName(danger.sq)}`;
+  const points = Math.round(danger.loss / 100);
+  const worth = `${points} ${points === 1 ? 'point' : 'points'}`;
+  return danger.loose
+    ? `After ${san}, ${what} has nothing defending it: ${danger.replySan} takes it for free, about ${worth}.`
+    : `After ${san}, ${danger.replySan} wins ${what}: taking back does not make up for it, and you come out about ${worth} down.`;
+}
+
+/**
+ * Whether the side to move keeps everything after this move: nothing the
+ * other side can win by capturing, and no mate in one. The "is it safe?"
+ * lessons accept any move that does this.
+ */
+function moveIsSafe(fen, uci) {
+  let board;
+  try { board = new Board(fen); } catch { return false; }
+  const move = moveFromUci(board, uci);
+  if (!move) return false;
+  const cost = safetyCost(board, move);
+  return Boolean(cost) && !cost.mate && cost.loss < 100;
+}
+
+
+// ── Start here: the course ─────────────────────────────────────────────────
+//
+// Everything else in this app assumes you can already play: it reviews your
+// games, finds your weak spots, drills your mistakes. This is what comes
+// before that — the rules, how moves are written, keeping your pieces, the
+// first mates, the first tactics, how to start a game and how to finish one —
+// as short lessons, each one idea and then a few positions that use it.
+//
+// A LESSON IS AN IDEA AND THEN THE BOARD. The idea is a few sentences. The
+// positions are where it is learnt: every task is a move to find, and what
+// counts as right is checked on the board rather than looked up — "give mate"
+// accepts any mate, "make it safe" accepts any move after which nothing can
+// be taken for profit (src/safety.js counts that). A task that names a move
+// in notation accepts that move and no other, because reading it is the point.
+//
+// THE PRACTICE IS THE PUZZLE PACK. A lesson on forks ends with forks: real
+// positions from the Lichess database, tagged with the theme and rated by how
+// people did on them, taken from the bottom of the pack. Where there is no
+// pack (a copy opened from a file) those lessons say so instead.
+//
+// AND THE OTHER SCREENS ARE PART OF IT. Notation, board vision, the endgame
+// trainer and the openings already teach their subjects properly; a lesson
+// here says what to do there and why, and takes you to it.
+//
+// EVERY POSITION IS CHECKED. tests/course.test.mjs sets up every one, plays
+// every move a task names, finds a mate wherever one is promised and a safe
+// move wherever one is asked for — and a move that is NOT safe where the
+// lesson relies on there being a wrong answer.
+//
+// Nothing in this file touches the page.
+
+/**
+ * The stages, in order. Each lesson: { id, title, idea, tasks?, pack?, link? }
+ *   tasks — positions, each { fen, ask, goal } (see courseMoveIsRight)
+ *   pack  — { theme, max, count }: puzzles from the pack with that theme,
+ *           rated at most `max`
+ *   link  — { section, label }: another screen that teaches it
+ */
+const COURSE = [
+  {
+    id: 'rules',
+    title: 'How the pieces move',
+    blurb: 'Every piece, check and checkmate, and the three special moves.',
+    lessons: [
+      {
+        id: 'rook', title: 'The rook',
+        idea: 'The rook moves in straight lines, along a row or a column, as far as it likes. It cannot jump over anything. It takes a piece by landing on its square.',
+        tasks: [
+          { fen: '7k/8/n7/8/8/8/8/R3K3 w - - 0 1', ask: 'Take the black knight with your rook.', goal: { type: 'moves', moves: ['a1a6'] } },
+          { fen: '7k/8/8/8/8/8/4K3/R6b w - - 0 1', ask: 'The rook goes sideways just as well. Take the bishop.', goal: { type: 'moves', moves: ['a1h1'] } },
+        ],
+      },
+      {
+        id: 'bishop', title: 'The bishop',
+        idea: 'The bishop moves diagonally, as far as it likes. A bishop that starts on a light square stays on light squares all game, and one on a dark square stays on dark ones.',
+        tasks: [
+          { fen: '7k/8/8/8/8/2r5/8/K3B3 w - - 0 1', ask: 'Take the rook with your bishop.', goal: { type: 'moves', moves: ['e1c3'] } },
+          { fen: 'k7/8/8/8/6n1/8/8/K2B4 w - - 0 1', ask: 'Now take the knight.', goal: { type: 'moves', moves: ['d1g4'] } },
+        ],
+      },
+      {
+        id: 'queen', title: 'The queen',
+        idea: 'The queen moves like a rook and a bishop put together: straight or diagonally, as far as she likes. She is the strongest piece on the board.',
+        tasks: [
+          { fen: 'k7/8/8/7r/8/8/8/K2Q4 w - - 0 1', ask: 'Take the rook — diagonally.', goal: { type: 'moves', moves: ['d1h5'] } },
+          { fen: 'k7/8/8/8/8/8/8/K2Q3r w - - 0 1', ask: 'And now along the row.', goal: { type: 'moves', moves: ['d1h1'] } },
+        ],
+      },
+      {
+        id: 'knight', title: 'The knight',
+        idea: 'The knight moves in an L: two squares one way and one square to the side. It is the only piece that jumps — whatever stands in between does not matter.',
+        tasks: [
+          { fen: 'k7/8/8/8/8/5p2/8/K5N1 w - - 0 1', ask: 'Take the pawn with your knight.', goal: { type: 'moves', moves: ['g1f3'] } },
+          { fen: 'k7/8/8/2r5/2PPP3/2PNP3/2PPP3/K7 w - - 0 1', ask: 'Your knight is boxed in by its own pawns — but it jumps. Take the rook.', goal: { type: 'moves', moves: ['d3c5'] } },
+        ],
+      },
+      {
+        id: 'king', title: 'The king',
+        idea: 'The king moves one square in any direction. It may never move to a square where it could be taken. When it is attacked it is in check, and the check has to be dealt with at once.',
+        tasks: [
+          { fen: 'k3r3/8/8/8/8/8/8/4K3 w - - 0 1', ask: 'Your king is in check from the rook. Step out of it. (Staying on the rook’s column is not allowed — the board will not let you.)', goal: { type: 'legal' } },
+        ],
+      },
+      {
+        id: 'pawn', title: 'The pawn',
+        idea: 'A pawn moves straight forward one square — or two, the first time it moves. It is the only piece that takes differently from how it moves: one square diagonally forward.',
+        tasks: [
+          { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ask: 'Push the pawn in front of your king two squares.', goal: { type: 'moves', moves: ['e2e4'] } },
+          { fen: 'k7/8/8/8/3n4/4P3/8/K7 w - - 0 1', ask: 'Take the knight with your pawn.', goal: { type: 'moves', moves: ['e3d4'] } },
+        ],
+      },
+      {
+        id: 'checkmate', title: 'Check and checkmate',
+        idea: 'Check is an attack on the king. Checkmate is a check that cannot be escaped: the king cannot move, nothing can block, and the attacker cannot be taken. Checkmate ends the game — that is how chess is won.',
+        tasks: [
+          { fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', ask: 'Give checkmate in one move. The black king is shut in by its own pawns.', goal: { type: 'mate' } },
+          { fen: 'k7/8/1K6/8/8/8/8/7Q w - - 0 1', ask: 'Checkmate with the queen. Your king keeps the black king off the squares beside it.', goal: { type: 'mate' } },
+        ],
+      },
+      {
+        id: 'stalemate', title: 'Stalemate',
+        idea: 'If the side to move has no legal move and is NOT in check, it is stalemate, and the game is a draw. It is the commonest way to throw away a won game: you take every square from the king and forget to give check.',
+        tasks: [
+          { fen: 'k7/8/1K6/8/8/8/8/2Q5 w - - 0 1', ask: 'Checkmate in one. Careful: Qc7 takes every square too, but it is not check — that is stalemate.', goal: { type: 'mate' } },
+        ],
+      },
+      {
+        id: 'castling', title: 'Castling',
+        idea: 'Once a game, the king may castle: it moves two squares towards a rook, and the rook jumps over to the square beside it. Neither may have moved before, the squares between must be empty, and the king may not castle out of, through or into check. It puts the king in a corner and brings a rook out — in one move.',
+        tasks: [
+          { fen: '4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', ask: 'Castle on the short side: move your king two squares to the right.', goal: { type: 'play', san: 'O-O' } },
+          { fen: '4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', ask: 'Now castle on the long side, towards the rook on a1.', goal: { type: 'play', san: 'O-O-O' } },
+        ],
+      },
+      {
+        id: 'promotion', title: 'Promotion',
+        idea: 'A pawn that reaches the far side of the board must become another piece — almost always a queen. That is why a pawn near the end is worth far more than one point.',
+        tasks: [
+          { fen: 'k7/4P3/8/8/8/8/8/K7 w - - 0 1', ask: 'Push the pawn to the last row and make it a queen.', goal: { type: 'play', san: 'e8=Q+' } },
+        ],
+      },
+      {
+        id: 'enpassant', title: 'En passant',
+        idea: 'When a pawn moves two squares and lands right beside one of your pawns, your pawn may take it as if it had moved only one square — but only on the very next move. It is called en passant, "in passing".',
+        tasks: [
+          { fen: 'k7/8/8/3pP3/8/8/8/K7 w - d6 0 2', ask: 'Black’s pawn has just moved two squares, from d7 to d5. Take it en passant.', goal: { type: 'play', san: 'exd6' } },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'notation',
+    title: 'Reading and writing moves',
+    blurb: 'Square names, and how a move is written down — so lessons, reviews and books make sense.',
+    lessons: [
+      {
+        id: 'squares', title: 'Every square has a name',
+        idea: 'The columns are files, lettered a to h from White’s left. The rows are ranks, numbered 1 to 8 from White’s side. A square is its file and then its rank: e4 is the e-file, fourth rank.',
+        tasks: [
+          { fen: 'k7/8/8/8/8/8/8/K2R4 w - - 0 1', ask: 'Move your rook to d5.', goal: { type: 'moves', moves: ['d1d5'] } },
+          { fen: 'k7/8/8/8/8/8/8/K1B5 w - - 0 1', ask: 'Move your bishop to f4.', goal: { type: 'moves', moves: ['c1f4'] } },
+          { fen: 'k7/8/8/8/8/8/8/K1B5 w - - 0 1', ask: 'Move your king to b2.', goal: { type: 'moves', moves: ['a1b2'] } },
+        ],
+        link: { section: 'vision', label: 'Practise square names on Vision' },
+      },
+      {
+        id: 'letters', title: 'Pieces have letters',
+        idea: 'A move is written as the piece’s letter and the square it goes to: K king, Q queen, R rook, B bishop, N knight (K is taken). A pawn has no letter — just the square. So Nf3 is "knight to f3" and e4 is "pawn to e4".',
+        tasks: [
+          { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ask: 'Play Nf3.', goal: { type: 'play', san: 'Nf3' } },
+          { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2', ask: 'Play Bc4.', goal: { type: 'play', san: 'Bc4' } },
+          { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2', ask: 'Play d4.', goal: { type: 'play', san: 'd4' } },
+        ],
+      },
+      {
+        id: 'symbols', title: 'Takes, check and mate',
+        idea: 'An x means the move takes something: Nxe5 is "knight takes on e5". A + at the end means check, and # means checkmate. A pawn that takes is written with the file it came from: exd5.',
+        tasks: [
+          { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3', ask: 'Play Nxe5.', goal: { type: 'play', san: 'Nxe5' } },
+          { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3', ask: 'Play Bxf7+.', goal: { type: 'play', san: 'Bxf7+' } },
+          { fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', ask: 'Play Ra8#.', goal: { type: 'play', san: 'Ra8#' } },
+        ],
+      },
+      {
+        id: 'writing', title: 'Write it yourself',
+        idea: 'Now the other way round: a move is shown on the board with an arrow, and you say how it is written. Castling is O-O on the short side and O-O-O on the long side; a promotion adds = and the new piece.',
+        tasks: [
+          { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ask: 'How is the move on the arrow written?', goal: { type: 'choose', show: 'g1f3', options: ['Nf3', 'Ng3', 'f3'] } },
+          { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3', ask: 'How is the move on the arrow written?', goal: { type: 'choose', show: 'c4f7', options: ['Bf7', 'Bxf7', 'Bxf7+'] } },
+          { fen: '4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', ask: 'How is the move on the arrow written?', goal: { type: 'choose', show: 'e1g1', options: ['O-O-O', 'O-O', 'Kg1'] } },
+          { fen: 'k7/4P3/8/8/8/8/8/K7 w - - 0 1', ask: 'How is the move on the arrow written?', goal: { type: 'choose', show: 'e7e8q', options: ['e8', 'Qe8+', 'e8=Q+'] } },
+        ],
+      },
+      {
+        id: 'notation-all', title: 'All of notation, taken apart',
+        idea: 'The Notation screen writes down every move you make on its board and takes it apart symbol by symbol, with a lesson for each rule — including the rare ones, like two knights that can reach the same square.',
+        link: { section: 'notation', label: 'Open Notation' },
+      },
+    ],
+  },
+  {
+    id: 'safety',
+    title: 'Keep your pieces',
+    blurb: 'What pieces are worth, and the question to ask before every move.',
+    lessons: [
+      {
+        id: 'values', title: 'What the pieces are worth',
+        idea: 'Count in points: a pawn is 1, a knight 3, a bishop 3, a rook 5 and a queen 9. The king cannot be traded, so it has no number. Swapping a knight for a rook wins you two points; giving a queen for a knight loses six.',
+        tasks: [
+          { fen: 'k7/8/8/8/1n1Q3r/8/8/K7 w - - 0 1', ask: 'Your queen can take the knight or the rook. Take the one worth more.', goal: { type: 'moves', moves: ['d4h4'] } },
+        ],
+      },
+      {
+        id: 'free', title: 'Take what is free',
+        idea: 'A piece is free when it is attacked and nothing defends it. Before you take, look at who can take back: a defended piece is not free unless you take it with something worth less.',
+        tasks: [
+          { fen: 'k7/8/p7/1n3n2/8/3Q4/8/K7 w - - 0 1', ask: 'Both knights can be taken. One of them is defended. Take the free one.', goal: { type: 'win' } },
+        ],
+      },
+      {
+        id: 'loose', title: 'Is it safe?',
+        idea: 'Before every move, ask two questions. What does my opponent want to do next? And is anything of mine attacked and not defended? Most games between beginners are lost to a piece left where it could be taken — not to a clever plan.',
+        tasks: [
+          { fen: 'k7/8/8/3p4/4N3/8/8/K7 w - - 0 1', ask: 'Your knight is attacked by a pawn. Move it somewhere it cannot be taken.', goal: { type: 'safe' } },
+          { fen: 'k7/8/8/8/8/2b5/8/4R2K w - - 0 1', ask: 'The bishop attacks your rook. Save it.', goal: { type: 'safe' } },
+          { fen: 'k7/8/8/3q4/8/8/3N4/K7 w - - 0 1', ask: 'The queen attacks your knight. Most knight moves land on another square she attacks. Find a safe one.', goal: { type: 'safe' } },
+        ],
+      },
+      {
+        id: 'hanging', title: 'Punish a loose piece',
+        idea: 'Your opponent forgets to ask "is it safe?" too. These are real positions from real games where somebody left a piece loose. Find it and take it.',
+        pack: { theme: 'hangingPiece', max: 900, count: 5 },
+      },
+    ],
+  },
+  {
+    id: 'mates',
+    title: 'Checkmate patterns',
+    blurb: 'The mates that come up again and again.',
+    lessons: [
+      {
+        id: 'mate-one', title: 'Mate in one',
+        idea: 'Look at every check you have. For each one, ask where the king could go, what could block and what could take the checking piece. If the answer to all three is "nothing", it is mate.',
+        tasks: [
+          { fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', ask: 'Mate in one.', goal: { type: 'mate' } },
+        ],
+        pack: { theme: 'mateIn1', max: 900, count: 5 },
+      },
+      {
+        id: 'back-rank', title: 'The back rank',
+        idea: 'A king behind its own unmoved pawns has no way out. A rook or queen landing on its back row is then mate. It is why strong players give their king an escape square — a pawn moved one step — before it is needed.',
+        pack: { theme: 'backRankMate', max: 1100, count: 5 },
+      },
+      {
+        id: 'basic-mates', title: 'Mating with queen and with rook',
+        idea: 'With a queen or a rook and your king against a bare king you must be able to mate. The Endgames screen teaches the method for each — and its defender gives nothing away.',
+        link: { section: 'endgames', label: 'Open Endgames' },
+      },
+      {
+        id: 'mate-two', title: 'Mate in two',
+        idea: 'A check that forces the king to a square where a second check is mate. Start with every check, and for each one look at the only replies.',
+        pack: { theme: 'mateIn2', max: 1200, count: 4 },
+      },
+    ],
+  },
+  {
+    id: 'tactics',
+    title: 'Tactics',
+    blurb: 'Forks, pins, skewers and discovered attacks — how material is won.',
+    lessons: [
+      {
+        id: 'fork', title: 'The fork',
+        idea: 'One piece attacking two at once. Your opponent can only save one of them. Knights are the great forkers, because their attack is hard to see coming.',
+        pack: { theme: 'fork', max: 1000, count: 5 },
+      },
+      {
+        id: 'pin', title: 'The pin',
+        idea: 'A piece that cannot move without uncovering something more valuable behind it — the king, or a piece worth more. A pinned piece is a piece that is not really defending anything.',
+        pack: { theme: 'pin', max: 1100, count: 5 },
+      },
+      {
+        id: 'skewer', title: 'The skewer',
+        idea: 'A pin the other way round: the more valuable piece is in front. It has to move, and the piece behind it falls.',
+        pack: { theme: 'skewer', max: 1200, count: 4 },
+      },
+      {
+        id: 'discovered', title: 'The discovered attack',
+        idea: 'Move one piece out of the way and another one behind it attacks. The piece that moved can make its own threat at the same time — two attacks with one move.',
+        pack: { theme: 'discoveredAttack', max: 1200, count: 4 },
+      },
+    ],
+  },
+  {
+    id: 'opening',
+    title: 'Starting a game',
+    blurb: 'The three rules of the opening, then a first opening to learn.',
+    lessons: [
+      {
+        id: 'principles', title: 'Centre, pieces out, king safe',
+        idea: 'In the first ten moves: put a pawn or two in the centre; bring the knights and bishops out towards the middle; castle. Do not bring the queen out early — she gets chased — and do not move the same piece twice without a reason.',
+        tasks: [
+          { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ask: 'Start the game with a pawn move that takes a share of the centre.', goal: { type: 'moves', moves: ['e2e4', 'd2d4'] } },
+          { fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2', ask: 'Bring a knight or a bishop out towards the centre.', goal: { type: 'moves', moves: ['g1f3', 'b1c3', 'f1c4', 'f1b5'] } },
+          { fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', ask: 'Your king is still in the middle of the board. Make it safe.', goal: { type: 'play', san: 'O-O' } },
+          { fen: 'rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2', ask: 'You are Black. White’s queen has come out early and attacks your pawn on e5. Defend it while bringing a piece out.', goal: { type: 'moves', moves: ['b8c6'] } },
+        ],
+      },
+      {
+        id: 'first-opening', title: 'A first opening',
+        idea: 'Learn one opening for White and one answer for Black, and play them every game. The Italian Game is a good first one for White: it follows every rule above. Against 1.e4 as Black, answering 1...e5 and bringing your knights out does the same.',
+        link: { section: 'openings', label: 'Open the Italian Game', opening: 'italian-game' },
+      },
+    ],
+  },
+  {
+    id: 'endgames',
+    title: 'Finishing a game',
+    blurb: 'Kings and pawns, and turning an extra piece into a win.',
+    lessons: [
+      {
+        id: 'kp', title: 'King and pawn',
+        idea: 'With few pieces left the king becomes a fighting piece. Put it in front of your pawn, not behind it. The Endgames screen has the five positions every player has to know, refereed by a solved table.',
+        link: { section: 'endgames', label: 'Open Endgames' },
+      },
+      {
+        id: 'review-games', title: 'Now play, and learn from your games',
+        idea: 'Play a game, and the app reviews it when it ends: your best moment, your biggest mistake and one thing to practise. The Weak spots puzzles are then aimed at what goes wrong in your own games.',
+        link: { section: 'play', label: 'Play a game' },
+      },
+    ],
+  },
+];
+
+/** Every lesson, in course order, with its stage. */
+function courseLessons() {
+  const out = [];
+  for (const stage of COURSE) for (const lesson of stage.lessons) out.push({ ...lesson, stage: stage.id });
+  return out;
+}
+
+/** The lesson with this id, or null. */
+function courseLesson(id) {
+  return courseLessons().find((l) => l.id === id) ?? null;
+}
+
+/** What is stored, with anything an older copy is missing filled in. */
+function courseData(stored) {
+  const d = stored && typeof stored === 'object' ? stored : {};
+  return {
+    lessons: d.lessons && typeof d.lessons === 'object' ? d.lessons : {},
+    // { rules: 'yes'|'some'|'no', online: 'yes'|'no', at } — the welcome's answers.
+    profile: d.profile && typeof d.profile === 'object' ? d.profile : null,
+    // { at, level, results: [{ rating, ok }] } — the placement puzzles.
+    placement: d.placement && typeof d.placement === 'object' ? d.placement : null,
+    // The stage the placement said to begin at.
+    start: typeof d.start === 'string' ? d.start : null,
+  };
+}
+
+/** How far through a stage: { done, of }. */
+function courseStageProgress(data, stage) {
+  const lessons = stage.lessons;
+  return { done: lessons.filter((l) => data.lessons[l.id]?.done).length, of: lessons.length };
+}
+
+/**
+ * The next lesson to do: the first not done, from the stage the placement
+ * started you at, and then any left before it. Null when all are done.
+ */
+function courseNext(data) {
+  const all = courseLessons();
+  const from = Math.max(0, all.findIndex((l) => l.stage === data.start));
+  const order = [...all.slice(from), ...all.slice(0, from)];
+  return order.find((l) => !data.lessons[l.id]?.done) ?? null;
+}
+
+/**
+ * Where the placement says to begin, from the welcome's answers and the
+ * level the placement puzzles came to.
+ */
+function courseStartFor(profile, level) {
+  if (!profile || profile.rules === 'no') return 'rules';
+  if (profile.rules === 'some') return 'rules';
+  if (level === null || level === undefined) return 'notation';
+  if (level < 800) return 'safety';
+  if (level < 1100) return 'mates';
+  if (level < 1400) return 'tactics';
+  return 'opening';
+}
+
+/** The placement's puzzle ratings: where it starts, and how far a puzzle moves it. */
+const PLACEMENT = { start: 800, count: 5, low: 400, high: 1800 };
+
+/**
+ * The rating the next placement puzzle is aimed at. The level is moved after
+ * every answer by the same rule as the Weak spots level, which moves quickly
+ * while it has little to go on — so five puzzles go a long way.
+ */
+function placementTarget(level) {
+  return Math.max(PLACEMENT.low, Math.min(PLACEMENT.high, Math.round(level)));
+}
+
+/**
+ * Is this move right for this task, played from `fen`?
+ *
+ *   play  — exactly the move written in `san`
+ *   moves — one of the moves listed
+ *   legal — any legal move (the board refuses the rest)
+ *   mate  — any move that is checkmate
+ *   safe  — any move after which nothing can be taken for profit (safety.js)
+ *   win   — a capture that comes out ahead, and leaves nothing loose behind
+ *
+ * Returns { ok, why } — `why` says what a wrong move did, where that can be
+ * counted on the board: stalemate, a move that is not check, a piece left
+ * loose. 'choose' is not a board task; see courseChoiceIsRight.
+ */
+function courseMoveIsRight(goal, fen, uci) {
+  const board = new Board(fen);
+  const move = moveFromUci(board, uci);
+  if (!move) return { ok: false, why: 'That move is not legal here.' };
+  const san = toSan(board, move);
+  const after = new Board(fen);
+  after.make(move);
+  const outcome = after.outcome();
+  if (goal.type === 'legal') return { ok: true, why: '' };
+  if (goal.type === 'play') {
+    if (san === goal.san) return { ok: true, why: '' };
+    return { ok: false, why: `That move is written ${san}, not ${goal.san}.` };
+  }
+  if (goal.type === 'moves') {
+    if (goal.moves.includes(uci)) return { ok: true, why: '' };
+    return { ok: false, why: '' };
+  }
+  if (goal.type === 'mate') {
+    if (outcome === 'checkmate') return { ok: true, why: '' };
+    if (outcome === 'stalemate') return { ok: false, why: `${san} is stalemate: the king has no move but is not in check, and the game is a draw.` };
+    if (after.inCheck()) return { ok: false, why: `${san} is check, but the king can get out of it.` };
+    return { ok: false, why: `${san} is not even check.` };
+  }
+  if (goal.type === 'safe' || goal.type === 'win') {
+    const danger = moveDanger(fen, uci);
+    const safe = moveIsSafe(fen, uci);
+    if (goal.type === 'safe') {
+      if (safe) return { ok: true, why: '' };
+      return { ok: false, why: danger ? dangerWords(danger, san) : `After ${san} something of yours can still be taken.` };
+    }
+    const gain = safetyCaptureValue(board, move);
+    if (gain >= 200 && safe) return { ok: true, why: '' };
+    if (moveFlags(move) & FLAG_CAPTURE) {
+      return { ok: false, why: danger ? dangerWords(danger, san) : `${san} takes something, but it is taken back and you win nothing.` };
+    }
+    return { ok: false, why: `${san} does not take anything.` };
+  }
+  return { ok: false, why: '' };
+}
+
+/** The right option of a 'choose' task: the way the shown move is written. */
+function courseChoiceAnswer(goal, fen) {
+  const board = new Board(fen);
+  const move = moveFromUci(board, goal.show);
+  return move ? toSan(board, move) : null;
+}
+
+
+// ── sounds ─────────────────────────────────────────────────────────────────
+//
+// A move you can hear is a move you notice: the opponent's reply lands while
+// you are looking somewhere else, and a click says it happened. A capture
+// knocks, a check is sharper, and a right or wrong answer has a note of its
+// own, so a lesson can be followed without reading every sentence.
+//
+// MADE HERE, NOT FETCHED. Each sound is a few oscillators shaped by an
+// envelope, so there are no files to ship, cache or fail to load — the APK has
+// no network and the page works from a file. The browser's audio is started
+// only on the first tap, which is the only time it is allowed to start, and
+// every call is wrapped: a device without sound is a quiet app, not a broken
+// one.
+
+const Sound = {
+  on: true,
+  ctx: null,
+
+  context() {
+    if (!this.on) return null;
+    try {
+      if (!this.ctx) {
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return null;
+        this.ctx = new Ctor();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return this.ctx;
+    } catch {
+      return null;
+    }
+  },
+
+  /** One tone: frequency, length in seconds, wave, loudness, delay. */
+  tone(freq, length, { type = 'sine', gain = 0.12, at = 0, slide = 0 } = {}) {
+    const ctx = this.context();
+    if (!ctx) return;
+    try {
+      const start = ctx.currentTime + at;
+      const osc = ctx.createOscillator();
+      const amp = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), start + length);
+      amp.gain.setValueAtTime(0.0001, start);
+      amp.gain.exponentialRampToValueAtTime(gain, start + 0.005);
+      amp.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      osc.connect(amp).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + length + 0.02);
+    } catch { /* a quiet app, not a broken one */ }
+  },
+
+  move() { this.tone(420, 0.06, { type: 'triangle', gain: 0.10, slide: -180 }); },
+  capture() { this.tone(260, 0.09, { type: 'square', gain: 0.07, slide: -140 }); this.tone(140, 0.08, { type: 'sine', gain: 0.10, at: 0.01 }); },
+  check() { this.tone(660, 0.08, { type: 'triangle', gain: 0.09 }); this.tone(880, 0.10, { type: 'triangle', gain: 0.07, at: 0.06 }); },
+  good() { this.tone(523, 0.10, { gain: 0.10 }); this.tone(659, 0.10, { gain: 0.10, at: 0.08 }); this.tone(784, 0.16, { gain: 0.10, at: 0.16 }); },
+  bad() { this.tone(300, 0.14, { type: 'triangle', gain: 0.09 }); this.tone(220, 0.20, { type: 'triangle', gain: 0.09, at: 0.12 }); },
+
+  /** The sound for a move just made on a board. */
+  played(capture, check) {
+    if (check) this.check();
+    else if (capture) this.capture();
+    else this.move();
+  },
+};
+
+
 // ── puzzles aimed at what goes wrong in your games ─────────────────────────
 //
 // The Puzzles screen asks about moments out of your own games, and there are
@@ -9248,6 +10078,29 @@ function capMateMoments(mistakes) {
  *
  * `cp` is from `mover`'s side. Mate distances are counted in MOVES, not plies.
  */
+/**
+ * PLAIN WORDS: a lead said in pieces as well as points. Points are exact and
+ * a beginner does not yet feel them; "about a rook's worth" is something they
+ * can see on the board. Off unless switched on (Settings, or the welcome for
+ * somebody new to the game), so every sentence anybody has already learnt to
+ * read stays as it was.
+ */
+const PlainWords = { on: false };
+
+/** About how much material a lead in points is, in pieces. */
+function materialWords(points) {
+  const p = Math.abs(points);
+  if (p < 0.75) return '';
+  if (p < 1.5) return 'about a pawn’s worth';
+  if (p < 2.5) return 'more than a pawn’s worth';
+  if (p < 3.75) return 'about a knight’s worth';
+  if (p < 4.5) return 'more than a knight’s worth';
+  if (p < 6.5) return 'about a rook’s worth';
+  if (p < 8.5) return 'more than a rook’s worth';
+  if (p < 11) return 'about a queen’s worth';
+  return 'more than a queen’s worth';
+}
+
 function plainEval(cp, mover) {
   const other = mover === 'White' ? 'Black' : 'White';
   if (cp === null || cp === undefined) return 'no score';
@@ -9262,10 +10115,12 @@ function plainEval(cp, mover) {
   }
   const points = Math.abs(cp) / 100;
   const leader = cp < 0 ? other : mover;
+  const worth = PlainWords.on ? materialWords(points) : '';
+  const plain = worth ? ` — ${worth}` : '';
   if (points < 0.5) return 'roughly equal';
-  if (points < 1.5) return `${leader} is slightly better (about ${points.toFixed(1)} of a point)`;
-  if (points < 3.0) return `${leader} is clearly better (about ${points.toFixed(1)} points ahead)`;
-  return `${leader} is winning (about ${points.toFixed(1)} points ahead)`;
+  if (points < 1.5) return `${leader} is slightly better (about ${points.toFixed(1)} of a point${plain})`;
+  if (points < 3.0) return `${leader} is clearly better (about ${points.toFixed(1)} points ahead${plain})`;
+  return `${leader} is winning (about ${points.toFixed(1)} points ahead${plain})`;
 }
 
 const severityFor = (loss) => SEVERITY.find((s) => loss >= s.at)?.name ?? null;
@@ -12455,6 +13310,10 @@ function makeBoardView(el, options = {}) {
       if (!this.board.make(move)) return false;
       this.lastMove = move;
       this.refresh();
+      // Heard as well as seen — see src/sound.js. Only a move that animates:
+      // a board being set up a move at a time, without a slide, is not a move
+      // anybody needs to be told about.
+      if (animate && typeof Sound !== 'undefined') Sound.played(Boolean(flags & FLAG_CAPTURE), this.board.inCheck());
 
       if (!animate || !before) return true;
 
@@ -14122,7 +14981,9 @@ function buildBook() {
     key: `${where}:${at}:${mine}:${from ? 1 : 0}:${pgn.length}`, pgn, mine, from, at,
   });
   for (const g of App.history.games) if (g.pgn) sources.push(sourceOf('h', g.at, g.pgn, g.colour, g.from ?? null));
-  for (const r of App.reviews.games) if (r.pgn) sources.push(sourceOf('r', r.at, r.pgn, r.side, null));
+  // A review of a game played here (`played`) is the same game as its row in
+  // the record above, and counting it twice would double its replies.
+  for (const r of App.reviews.games) if (r.pgn && !r.played) sources.push(sourceOf('r', r.at, r.pgn, r.side, null));
 
   const fresh = new Map();
   for (const source of sources) {
@@ -14383,6 +15244,14 @@ const DEFAULT_PREFS = {
   chessComUser: '',      // the name the last import was for
   catchUp: true,         // bring in new games when the app is opened
   chessComChecked: 0,    // when Chess.com was last asked whether there are any
+  // Learning — see src/app-v.js. Off unless chosen, or set by the welcome for
+  // somebody new to the game, so nothing changes under anybody already using it.
+  warn: false,           // ask before a move that gives something away
+  adapt: false,          // a level up after a win, down after a loss
+  autoReview: false,     // review each game when it ends
+  plain: false,          // leads said in pieces as well as points
+  sound: true,
+  playBand: null,        // the ladder level last played, kept for next time
 };
 
 const THINK = {
@@ -14412,7 +15281,7 @@ function applyPrefs() {
 }
 
 function allViews() {
-  return [Play.view, Openings.view, Review.view, Drill.view, Practice.view, Puzzles.view, Weak.view];
+  return [Play.view, Openings.view, Review.view, Drill.view, Practice.view, Puzzles.view, Weak.view, typeof Course === 'undefined' ? null : Course.view];
 }
 
 async function savePrefs() {
@@ -14430,6 +15299,7 @@ const el = (tag, className, text) => {
 
 const SECTIONS = [
   ['today', 'Today'],
+  ['course', 'Start here'],
   ['play', 'Play'],
   ['board', 'Analysis'],
   ['openings', 'Openings'],
@@ -14468,7 +15338,7 @@ const SECTIONS = [
 const GROUPS = [
   { id: 'today', label: 'Today', sections: ['today'] },
   { id: 'play', label: 'Play', sections: ['play', 'board', 'review'] },
-  { id: 'learn', label: 'Learn', sections: ['notation', 'openings', 'endgames', 'drills', 'vision'] },
+  { id: 'learn', label: 'Learn', sections: ['course', 'notation', 'openings', 'endgames', 'drills', 'vision'] },
   { id: 'train', label: 'Train', sections: ['puzzles', 'weak', 'storm'] },
   { id: 'watch', label: 'Watch', sections: ['watch'] },
   { id: 'you', label: 'Profile', sections: ['progress', 'settings'] },
@@ -14506,6 +15376,7 @@ function show(section) {
   if (section === 'progress') renderProgress();
   if (section === 'board') renderPractice();
   if (section === 'settings') renderSettings();
+  if (section === 'course') renderCourse();
   // ── NOTHING KEEPS RUNNING ON A SCREEN YOU HAVE LEFT ─────────────────────
   //
   // A GAME LEFT PLAYING IS A SEARCH LEFT RUNNING. The Watch screen advances
@@ -14545,6 +15416,8 @@ function renderToday() {
   if (note) note.textContent = Store.where();
   renderBackup();
   renderNewCopy();
+  renderWelcome();
+  renderWeekCard();
   renderSessionCard();
 
   const box = $('todayList');
@@ -14555,6 +15428,10 @@ function renderToday() {
   // WHERE YOU LEAVE THE BOOK goes first when there is one, because it is the
   // only row on this page derived from what you actually did rather than from
   // a schedule.
+  // THE COURSE, while there is a lesson to do: the next one, named.
+  const lesson = courseTodayRow();
+  if (lesson) rows.push(lesson);
+
   const leak = deviationTask();
   if (leak) rows.push(leak);
 
@@ -14764,6 +15641,7 @@ function renderBandPicker() {
 
 function describeBand() {
   $('bandNote').textContent = Play.band.maia ? humanNote(Play.band.maia) : bandNote(Play.band);
+  renderLevelSteps();
 }
 
 /**
@@ -14778,6 +15656,8 @@ function confirmAbandon(what) {
 
 function newPlayGame(fen = null) {
   Play.generation++;
+  if (typeof Warn !== 'undefined') { clearPlayWarning(); Warn.shown = 0; Warn.heeded = 0; }
+  if ($('playSummary')) { $('playSummary').hidden = true; $('playSummary').innerHTML = ''; }
   clearInterval(Play.ticker);
   stopClockTick();
   Play.thinking = false;
@@ -14815,6 +15695,7 @@ function newPlayGame(fen = null) {
   Play.lastEval = null;
   App.engine.reset();
   $('playEval').textContent = '—';
+  renderPlainEval(null);
   $('playAfter').hidden = true;
   $('playFrom').hidden = !fen;
   renderPlayStatus();
@@ -14981,7 +15862,7 @@ async function finishPlay(key) {
   // wins. It is still kept, marked, so the moves are not lost.
   if (!game.startFen) opponentRecord(game.band)[result]++;
   forgetDeviations();
-  App.history.games.push({
+  const record = {
     at: Date.now(),
     // The ladder's level, or the human-like one: a game has one or the other.
     ...opponentKept(game.band),
@@ -14992,10 +15873,13 @@ async function finishPlay(key) {
     takebacks: Play.superseded.length,
     control: game.control.id,
     pgn,
-  });
-  $('playAfterText').textContent = game.startFen
+    // How often the warning stopped a move, and how often you took it back.
+    ...(Warn.shown ? { warned: Warn.shown, heeded: Warn.heeded } : {}),
+  };
+  App.history.games.push(record);
+  $('playAfterText').textContent = (game.startFen
     ? 'The game is saved with its moves. Games from a set-up position are not counted in your record at that level.'
-    : 'The game is saved. It is in your record on the Today page.';
+    : 'The game is saved. It is in your record on the Today page.') + adaptAfterGame(game, result);
 
   const generation = Play.generation;
   await Store.set('history', App.history);
@@ -15004,11 +15888,22 @@ async function finishPlay(key) {
   // per game.
   if (generation !== Play.generation) return;
   refreshBook();
+  // Reviewed when it ends, if that is switched on: three cards under the board.
+  if (App.prefs.autoReview && record.plies >= 4) await reviewFinishedGame(record);
 }
 
-function onPlayerMove({ move, san }) {
+function onPlayerMove({ move, san, warned = false }) {
   if (Play.thinking || Play.over || Teach.looking || Play.view.locked) return;
   if (Play.view.board.turn !== Play.myColour) return;
+
+  // A MOVE THAT GIVES SOMETHING AWAY IS ASKED ABOUT FIRST, when the warning
+  // is on — see src/app-v.js. Nothing has happened to the board or the clock
+  // yet, so "Think again" simply leaves the position as it was.
+  if (Warn.pending) clearPlayWarning();
+  if (!warned) {
+    const danger = playMoveDanger(moveToUci(move));
+    if (danger) { showPlayWarning({ move, san }, danger); return; }
+  }
 
   const survived = chargeClock(Play.myColour);
   // A problem that was set is resolved by THIS move, before anything else
@@ -15155,6 +16050,7 @@ function finishEngineMove(result) {
     Play.lastEvalCp = null;
   }
   $('playEval').textContent = Play.lastEval;
+  renderPlainEval(Play.lastEvalCp);
 
   // SAN BEFORE the move is applied. It describes the move from the position
   // it was played in — the disambiguation especially — so writing it
@@ -15282,6 +16178,7 @@ function openingCardState(opening) {
 }
 
 function renderOpenings() {
+  renderOpeningStarters();
   if (Openings.current) return;
   renderDeviations();
 
@@ -18182,6 +19079,7 @@ const PIECE_STYLES = [
 
 function renderSettings() {
   const p = App.prefs;
+  renderLearningSettings();
 
   const boards = $('settingBoards');
   boards.innerHTML = '';
@@ -18623,7 +19521,8 @@ function scannableGames() {
     out.push({ kind: 'play', at: g.at, pgn: g.pgn, side: g.colour, from: g.from ?? null, label: g.maia ? `the human-like ${g.maia} opponent` : `the ${bandLabelFor(g.band)} opponent`, against: 'app' });
   }
   for (const r of App.reviews.games) {
-    if (!r.pgn) continue;
+    // Searched as the played game it is — see reviewFinishedGame().
+    if (!r.pgn || r.played) continue;
     if (App.puzzles.scanned.includes(puzzleKey('review', r.at))) continue;
     out.push({ kind: 'review', at: r.at, pgn: r.pgn, side: r.side, from: null, label: `${r.white} vs ${r.black}`, against: 'elsewhere' });
   }
@@ -22014,7 +22913,9 @@ function deviationGames() {
   const stored = [
     ...(App.history?.games ?? []).map((g) => ({ at: g.at, side: g.colour, pgn: g.pgn, from: g.from,
       label: `against ${opponentWords(g)}` })),
-    ...(App.reviews?.games ?? []).map((g) => ({ at: g.at, side: g.side, pgn: g.pgn, from: null,
+    // A game played here and reviewed when it ended is already in the record
+    // above; its review is the same game, and is not read twice.
+    ...(App.reviews?.games ?? []).filter((g) => !g.played).map((g) => ({ at: g.at, side: g.side, pgn: g.pgn, from: null,
       label: `${g.white ?? '?'} vs ${g.black ?? '?'}` })),
   ].sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
 
@@ -23133,6 +24034,7 @@ function nextWeakPuzzle() {
   $('weakLegend').hidden = true;
   $('weakNext').hidden = true;
   $('weakShow').hidden = true;
+  $('weakHint').hidden = true;
   $('weakExplore').hidden = true;
   $('weakAskWhy').hidden = true;
   $('weakAnswer').textContent = '';
@@ -23154,6 +24056,7 @@ function nextWeakPuzzle() {
     if (Weak.turn !== turn || !Weak.current) return;
     weakTheirMove(opened.theirUci);
     $('weakShow').hidden = false;
+    $('weakHint').hidden = false;
   }, WEAK_REPLY_MS);
 }
 
@@ -23181,10 +24084,15 @@ function onWeakMove({ move, san, uci }) {
     // the position is still there for another look.
     cur.missed = true;
     Weak.view.draw();
-    $('weakAnswer').textContent = `Not ${san}. Have another look, or ask for the answer — either way this one counts as missed.`;
+    // WHAT IT ALLOWED, where that can be said for certain: a piece left to be
+    // taken, a mate, a capture the reply makes (src/app-v.js).
+    const allowed = wrongMoveWords(step.fen, uci, san);
+    $('weakAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look, ask for a hint, or ask for the answer — this one counts as missed either way.`;
+    if (typeof Sound !== 'undefined') Sound.bad();
     return;
   }
 
+  Weak.view.marks = [];
   Weak.view.apply(move);
   const last = cur.step === cur.opened.line.length - 1;
   if (last) { finishWeakPuzzle(); return; }
@@ -23218,6 +24126,8 @@ async function finishWeakPuzzle() {
   Weak.turn++;
   Weak.view.interactive = false;
   $('weakShow').hidden = true;
+  $('weakHint').hidden = true;
+  Weak.view.marks = [];
 
   const { opened } = cur;
   const solved = !cur.missed;
@@ -23266,8 +24176,12 @@ async function finishWeakPuzzle() {
     : (solved ? '' : ' It comes back tomorrow.');
   const level = cur.kind === 'again' ? '' : ` Rated ${opened.rating}; your level ${data.level === before ? `stays at ${before}` : `goes from ${before} to ${data.level}`}.`;
   const head = solved ? 'Solved.'
-    : (cur.shown ? `The move is ${step.san}.` : 'Found — on a second look, so it counts as missed.');
-  $('weakAnswer').textContent = `${head}${cur.shown ? line : ''}${was}${level}${back}`;
+    : (cur.shown ? `The move is ${step.san}.` : (cur.hints ? 'Found — with a hint, so it counts as missed.' : 'Found — on a second look, so it counts as missed.'));
+  // THE REASON, ALWAYS: what the move before it gave away, said on the
+  // board's own squares, before the theme names and the level.
+  const why = puzzleWhy(opened);
+  $('weakAnswer').textContent = `${head}${cur.shown ? line : ''}${why ? ` ${why}` : ''}${was}${level}${back}`;
+  if (typeof Sound !== 'undefined') { if (solved) Sound.good(); else Sound.bad(); }
   $('weakPrompt').textContent = solved ? 'That is the one.' : (cur.shown ? 'Here is the answer.' : 'That is the one.');
 
   const lastOfSet = Weak.set.at >= Weak.set.slots.length - 1;
@@ -24134,6 +25048,1152 @@ function describePlayReadout() {
 const humanShare = (chance) => `${Math.max(1, Math.round(chance * 100))}%`;
 
 
+// ── Start here: the screen ─────────────────────────────────────────────────
+//
+// src/course.js holds the lessons and decides what is right. This is the
+// page's side of it:
+//
+//   THE WELCOME. A copy nobody has used yet opens on two questions — do you
+//   know how the pieces move, have you played online — and then five puzzles
+//   to find a level, or straight into the rules for somebody who has never
+//   played. The answers set where the course starts, the level of the Weak
+//   spots puzzles and of the opponent on Play, and switch on the helps a new
+//   player wants: the warning before a gift, the review after every game, the
+//   level that follows your results, plain words.
+//
+//   THE PATH. Seven stages, each a list of lessons with a tick against the
+//   ones done, and the next one to do marked. Nothing is locked: the path says
+//   what to do next, it does not stop anybody looking ahead.
+//
+//   A LESSON. The idea, then each position in turn on one board. A wrong move
+//   is told what it did where that can be counted, and the board stays for
+//   another go; a hint says what to look for and then which piece; the answer
+//   can be asked for. A lesson is done when it has been seen through, and says
+//   how many were right first time.
+
+const Course = {
+  view: null,
+  lesson: null,      // the lesson on the board
+  mode: null,        // 'lesson' | 'placement'
+  items: [],         // what the lesson asks, in order
+  at: 0,
+  cur: null,         // { item, missed, hints, over, step, opened }
+  turn: 0,           // which item a late timer belongs to
+  right: 0,          // right first time, this lesson
+  placement: null,   // { level, counted, results, taken } while placing
+  after: null,       // the lesson Next goes on to, once a lesson is finished
+};
+
+/** How long a reply is left to be seen before the board is yours again. */
+const COURSE_REPLY_MS = 450;
+/** How many puzzles from the pack the course remembers having shown. */
+const COURSE_SEEN_KEEP = 2000;
+
+// ── the welcome, on Today ───────────────────────────────────────────────────
+
+/** Whether this copy is new to somebody: nothing played or reviewed, and no answers yet. */
+function welcomeDue() {
+  return Boolean(App.course) && !App.course.profile && !App.history.games.length && !App.reviews.games.length
+    && !Object.keys(App.course.lessons).length;
+}
+
+const Welcome = { rules: null, online: null };
+
+function renderWelcome() {
+  const box = $('welcome');
+  if (!box) return;
+  box.hidden = !welcomeDue();
+  if (box.hidden) return;
+  box.innerHTML = '';
+  box.appendChild(el('h3', null, 'Welcome. Where are you starting from?'));
+  box.appendChild(el('p', 'note', 'Two questions, so the app starts at the right place for you. Nothing leaves this device.'));
+
+  const ask = (label, options, key) => {
+    const step = el('div', 'step');
+    step.appendChild(el('p', 'step-label', label));
+    const row = el('div', 'row');
+    for (const [value, text] of options) {
+      const b = el('button', 'btn' + (Welcome[key] === value ? ' primary' : ''), text);
+      b.type = 'button';
+      b.dataset.answer = `${key}:${value}`;
+      b.addEventListener('click', () => { Welcome[key] = value; renderWelcome(); });
+      row.appendChild(b);
+    }
+    step.appendChild(row);
+    box.appendChild(step);
+  };
+  ask('Do you know how all the pieces move?', [['yes', 'Yes'], ['some', 'Some of them'], ['no', 'Not yet']], 'rules');
+  if (Welcome.rules) ask('Have you played games before — online or at a board?', [['yes', 'Yes'], ['no', 'Not really']], 'online');
+
+  if (Welcome.rules && Welcome.online) {
+    const step = el('div', 'step');
+    const row = el('div', 'row');
+    if (Welcome.rules === 'no') {
+      step.appendChild(el('p', 'note', 'Then the course starts with how the pieces move: one piece at a time, each with a couple of positions to try.'));
+      const go = el('button', 'btn primary', 'Start with the rules');
+      go.id = 'welcomeGo';
+      go.addEventListener('click', () => finishWelcome({ place: false }));
+      row.appendChild(go);
+    } else {
+      step.appendChild(el('p', 'note', 'Five puzzles to find your level — they get harder when you solve one and easier when you miss. The course, the puzzles and the opponent on Play then start from there.'));
+      const go = el('button', 'btn primary', 'Find my level');
+      go.id = 'welcomeGo';
+      go.addEventListener('click', () => finishWelcome({ place: true }));
+      const skip = el('button', 'btn', 'Skip, start the course');
+      skip.id = 'welcomeSkip';
+      skip.addEventListener('click', () => finishWelcome({ place: false }));
+      row.appendChild(go);
+      row.appendChild(skip);
+    }
+    step.appendChild(row);
+    box.appendChild(step);
+  }
+
+  const back = el('p', 'note');
+  back.innerHTML = 'Used this app before on another device? ';
+  const restore = el('button', 'linkish', 'Bring your history across with a backup file');
+  restore.type = 'button';
+  restore.addEventListener('click', () => $('backupOpen').click());
+  back.appendChild(restore);
+  box.appendChild(back);
+}
+
+/**
+ * The answers are in. Keep them, switch on the helps a new player wants, and
+ * go to the course — through the placement puzzles when asked for.
+ */
+async function finishWelcome({ place }) {
+  const profile = { rules: Welcome.rules, online: Welcome.online, at: Date.now() };
+  App.course.profile = profile;
+  App.course.start = courseStartFor(profile, null);
+  const p = App.prefs;
+  p.warn = true;
+  p.autoReview = true;
+  p.adapt = true;
+  // Plain words for anybody still learning what a point is worth.
+  p.plain = profile.rules !== 'yes' || profile.online === 'no';
+  PlainWords.on = p.plain;
+  // An opponent to begin with: the weakest for somebody new to the rules, a
+  // little stronger for somebody who has played. The level then follows the
+  // results.
+  if (profile.rules === 'no' || profile.online === 'no') setPlayBand(BANDS[profile.rules === 'no' ? 0 : 2]);
+  for (const id of ['adaptToggle', 'warnToggle', 'autoReviewToggle']) $(id).checked = true;
+  await Store.set('prefs', p);
+  await Store.set('course', App.course);
+  show('course');
+  if (place) startPlacement();
+  else { const next = courseNext(App.course); if (next) startLesson(next.id); }
+}
+
+// ── the path ────────────────────────────────────────────────────────────────
+
+function renderCourse() {
+  if (Course.mode) return;  // a lesson is on the board
+  $('courseHome').hidden = false;
+  $('courseLessonWrap').hidden = true;
+  const data = App.course;
+  const next = courseNext(data);
+
+  const card = $('courseNextCard');
+  card.innerHTML = '';
+  if (next) {
+    const stage = COURSE.find((s) => s.id === next.stage);
+    card.appendChild(el('p', 'task-kind', `Next · ${stage.title}`));
+    card.appendChild(el('h3', null, next.title));
+    card.appendChild(el('p', 'note', next.idea));
+    const row = el('div', 'row');
+    const go = el('button', 'btn primary', 'Start');
+    go.id = 'courseStart';
+    go.type = 'button';
+    go.addEventListener('click', () => startLesson(next.id));
+    row.appendChild(go);
+    if (!data.placement && Weak.about) {
+      const place = el('button', 'btn', 'Find my level first');
+      place.type = 'button';
+      place.addEventListener('click', startPlacement);
+      row.appendChild(place);
+    }
+    card.appendChild(row);
+  } else {
+    card.appendChild(el('h3', null, 'The course is done'));
+    card.appendChild(el('p', 'note', 'Every lesson has been seen through. From here, play — each game is reviewed when it ends — and the Weak spots puzzles are aimed at what goes wrong in your games.'));
+  }
+  if (data.placement) {
+    const placed = el('p', 'note', `Your placement came to about ${data.placement.level} on the puzzles' scale (${data.placement.results.filter((r) => r.ok).length} of ${data.placement.results.length} solved), so the course started at "${COURSE.find((s) => s.id === data.start)?.title ?? 'the beginning'}". Every stage is open.`);
+    placed.id = 'coursePlaced';
+    card.appendChild(placed);
+  }
+
+  const path = $('coursePath');
+  path.innerHTML = '';
+  for (const stage of COURSE) {
+    const { done, of } = courseStageProgress(data, stage);
+    const box = el('div', 'stage' + (next?.stage === stage.id ? ' current' : ''));
+    const head = el('div', 'stage-head');
+    head.appendChild(el('h3', null, stage.title));
+    head.appendChild(el('span', 'stage-count', `${done} of ${of}`));
+    box.appendChild(head);
+    box.appendChild(el('p', 'stage-blurb', stage.blurb));
+    const bar = el('div', 'progress');
+    const fill = el('span');
+    fill.style.width = `${Math.round((done / of) * 100)}%`;
+    bar.appendChild(fill);
+    box.appendChild(bar);
+    const list = el('div', 'lessons');
+    for (const lesson of stage.lessons) {
+      const isDone = Boolean(data.lessons[lesson.id]?.done);
+      const row = el('button', 'lesson-row' + (isDone ? ' done' : '') + (next?.id === lesson.id ? ' next' : ''));
+      row.type = 'button';
+      row.dataset.lesson = lesson.id;
+      row.appendChild(el('span', 'tick', isDone ? '✓' : ''));
+      row.appendChild(el('span', null, lesson.title));
+      const n = (lesson.tasks?.length ?? 0) + (lesson.pack?.count ?? 0);
+      const kind = n ? `${n} ${n === 1 ? 'position' : 'positions'}` : 'another screen';
+      row.appendChild(el('span', 'kind', kind));
+      row.addEventListener('click', () => startLesson(lesson.id));
+      list.appendChild(row);
+    }
+    box.appendChild(list);
+    path.appendChild(box);
+  }
+}
+
+// ── a lesson ────────────────────────────────────────────────────────────────
+
+/** Open a lesson: its idea, and its positions in order. */
+async function startLesson(id) {
+  const lesson = courseLesson(id);
+  if (!lesson) return;
+  Course.mode = 'lesson';
+  Course.lesson = lesson;
+  Course.after = null;
+  Course.items = (lesson.tasks ?? []).map((task) => ({ kind: 'task', task }));
+  Course.at = 0;
+  Course.right = 0;
+  Course.cur = null;
+  showLessonFrame(lesson);
+
+  if (lesson.pack) {
+    $('coursePrompt').textContent = 'Finding the puzzles…';
+    try {
+      const pack = Weak.pack ?? await loadPuzzlePack();
+      Course.items.push(...coursePackItems(pack, lesson.pack));
+    } catch (e) {
+      if (!Course.items.length && !lesson.link) {
+        $('coursePrompt').textContent = '';
+        $('courseAnswer').textContent = `This lesson's positions come from the puzzle pack. ${e.message}`;
+        return;
+      }
+    }
+  }
+  if (Course.lesson !== lesson) return;
+  if (!Course.items.length) { showLessonLink(lesson); return; }
+  nextCourseItem();
+}
+
+/** Up to `count` puzzles with the theme, at or under the lesson's ceiling and near your level. */
+function coursePackItems(pack, { theme, max, count }) {
+  const seen = new Set(App.course.seen ?? []);
+  for (const id of App.weak.done) seen.add(id);
+  const around = Math.max(400, Math.min(max - 100, App.weak.level - 150));
+  const items = [];
+  for (let tries = 0; items.length < count && tries < count * 4; tries++) {
+    const index = pickPackPuzzle(pack, { theme, around, taken: seen, reach: 600 });
+    if (index < 0) break;
+    const puzzle = readPackRow(pack.rows[index], pack.themes);
+    seen.add(puzzle?.id ?? packRowId(pack.rows[index]));
+    if (!puzzle || puzzle.rating > max) continue;
+    const opened = openPackPuzzle(puzzle);
+    if (opened) items.push({ kind: 'pack', opened });
+  }
+  return items;
+}
+
+function showLessonFrame(lesson) {
+  $('courseHome').hidden = true;
+  $('courseLessonWrap').hidden = false;
+  const stage = COURSE.find((s) => s.id === lesson.stage);
+  $('courseStageName').textContent = stage ? stage.title : 'Placement';
+  $('courseLessonTitle').textContent = lesson.title;
+  $('courseIdea').textContent = lesson.idea;
+  $('courseWhere').textContent = '';
+  $('coursePrompt').textContent = '';
+  $('courseAnswer').textContent = '';
+  $('courseChoices').hidden = true;
+  $('courseLegend').hidden = true;
+  for (const id of ['courseNext', 'courseHint', 'courseShow', 'courseGo', 'courseMark']) $(id).hidden = true;
+  Course.view.setFen('8/8/8/8/8/8/8/8 w - - 0 1');
+  window.scrollTo?.({ top: 0 });
+}
+
+/** A lesson that is another screen: what to do there, and the way to it. */
+function showLessonLink(lesson) {
+  Course.cur = null;
+  const link = lesson.link;
+  $('coursePrompt').textContent = 'This one is taught on another screen.';
+  $('courseGo').hidden = false;
+  $('courseGo').textContent = link.label;
+  $('courseGo').onclick = () => {
+    markLessonDone(lesson, null);
+    leaveLesson();
+    show(link.section);
+    if (link.opening) {
+      const opening = OPENINGS.find((o) => o.id === link.opening);
+      if (opening) startOpening(opening, 'learn');
+    }
+  };
+  $('courseMark').hidden = Boolean(App.course.lessons[lesson.id]?.done);
+  $('courseMark').onclick = async () => { await markLessonDone(lesson, null); leaveLesson(); renderCourse(); };
+}
+
+function leaveLesson() {
+  Course.after = null;
+  Course.mode = null;
+  Course.lesson = null;
+  Course.cur = null;
+  Course.turn++;
+  Course.placement = null;
+}
+
+/** The side to move in a position, as a word. */
+const sideToMove = (fen) => (fen.split(' ')[1] === 'b' ? 'Black' : 'White');
+
+function nextCourseItem() {
+  const item = Course.items[Course.at];
+  if (!item) { finishLesson(); return; }
+  const turn = ++Course.turn;
+  Course.cur = { item, missed: false, hints: 0, over: false, step: 0, opened: item.opened ?? null };
+  for (const id of ['courseNext', 'courseShow', 'courseHint', 'courseGo', 'courseMark']) $(id).hidden = true;
+  $('courseAnswer').textContent = '';
+  $('courseChoices').hidden = true;
+  $('courseLegend').hidden = true;
+  Course.view.marks = [];
+  const total = Course.items.length;
+  $('courseWhere').textContent = Course.mode === 'placement'
+    ? `Puzzle ${Course.at + 1} of ${total}.`
+    : `Position ${Course.at + 1} of ${total}${item.kind === 'pack' ? ' · from a real game' : ''}.`;
+
+  if (item.kind === 'task') {
+    const { task } = item;
+    Course.view.orientation = sideToMove(task.fen) === 'White' ? WHITE : BLACK;
+    $('coursePrompt').textContent = task.ask;
+    if (task.goal.type === 'choose') {
+      Course.view.interactive = false;
+      Course.view.setFen(task.fen, { arrows: arrowsFor(null, task.goal.show) });
+      renderCourseChoices(task);
+      return;
+    }
+    Course.view.interactive = true;
+    Course.view.setFen(task.fen);
+    $('courseShow').hidden = false;
+    $('courseHint').hidden = !courseTaskAnswer(task);
+    return;
+  }
+
+  // A puzzle from the pack: their move first, played in front of you.
+  const { opened } = item;
+  const side = opened.side === 'white' ? 'White' : 'Black';
+  $('coursePrompt').textContent = `They have just played ${opened.theirSan}. Find the best move for ${side}.`;
+  Course.view.orientation = opened.side === 'white' ? WHITE : BLACK;
+  Course.view.interactive = false;
+  Course.view.setFen(opened.before);
+  setTimeout(() => {
+    if (Course.turn !== turn) return;
+    Course.view.interactive = true;
+    const move = moveFromUci(Course.view.board, opened.theirUci);
+    if (!move || !Course.view.apply(move)) Course.view.refresh();
+    $('courseShow').hidden = false;
+    $('courseHint').hidden = Course.mode === 'placement';
+  }, COURSE_REPLY_MS);
+}
+
+/** The buttons of a "how is it written" question. */
+function renderCourseChoices(task) {
+  const box = $('courseChoices');
+  box.innerHTML = '';
+  box.hidden = false;
+  const answer = courseChoiceAnswer(task.goal, task.fen);
+  for (const option of task.goal.options) {
+    const b = el('button', 'btn choice', option);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      const cur = Course.cur;
+      if (!cur || cur.over) return;
+      if (option === answer) {
+        b.classList.add('right');
+        courseItemDone(true, `Yes: ${answer}.`);
+      } else {
+        cur.missed = true;
+        b.classList.add('wrong');
+        b.disabled = true;
+        $('courseAnswer').textContent = `Not ${option}. ${choiceWhy(option, answer)}`;
+        if (typeof Sound !== 'undefined') Sound.bad();
+      }
+    });
+    box.appendChild(b);
+  }
+}
+
+/** Why one way of writing a move is not the other, in the one way it differs. */
+function choiceWhy(option, answer) {
+  if (answer.startsWith('O-O') && option.startsWith('O-O')) return answer === 'O-O' ? 'The king went to the short side: O-O.' : 'The king went to the long side: O-O-O.';
+  if (answer.startsWith('O-O')) return 'A king moving two squares with the rook jumping over it is castling, written with O’s.';
+  if (/[+#]$/.test(answer) && option === answer.replace(/[+#]$/, '')) return 'The move gives check, so it ends with +.';
+  if (answer.includes('x') && !option.includes('x')) return 'The move takes something, so it has an x in it.';
+  if (answer.includes('=')) return 'A pawn reaching the end becomes a piece, and = says which.';
+  if (/^[a-h]/.test(answer) !== /^[a-h]/.test(option)) return /^[a-h]/.test(answer) ? 'It is a pawn that moves, and a pawn has no letter.' : 'A piece’s move starts with its letter.';
+  return 'Look again at which square it goes to.';
+}
+
+/** A move that answers this task — for "show the answer" and the hints — or null. */
+function courseTaskAnswer(task) {
+  const board = new Board(task.fen);
+  for (const move of board.legalMoves()) {
+    const uci = moveToUci(move);
+    if (task.goal.type === 'play' && toSan(board, move) === task.goal.san) return uci;
+    if (task.goal.type === 'moves' && task.goal.moves.includes(uci)) return uci;
+  }
+  if (!['mate', 'safe', 'win', 'legal'].includes(task.goal.type)) return null;
+  for (const move of board.legalMoves()) {
+    const uci = moveToUci(move);
+    if (courseMoveIsRight(task.goal, task.fen, uci).ok) return uci;
+  }
+  return null;
+}
+
+function onCourseMove({ move, san, uci }) {
+  const cur = Course.cur;
+  if (!cur || cur.over || !Course.view.interactive) return;
+
+  if (cur.item.kind === 'task') {
+    const { task } = cur.item;
+    const said = courseMoveIsRight(task.goal, task.fen, uci);
+    if (!said.ok) {
+      cur.missed = true;
+      Course.view.draw();
+      const why = said.why || (task.goal.type === 'moves' ? '' : wrongMoveWords(task.fen, uci, san));
+      $('courseAnswer').textContent = `Not ${san}.${why ? ` ${why}` : ''} Try again.`;
+      if (typeof Sound !== 'undefined') Sound.bad();
+      return;
+    }
+    Course.view.marks = [];
+    Course.view.apply(move);
+    Course.view.interactive = false;
+    courseItemDone(!cur.missed, cur.missed ? `${san} — that is it.` : `Yes, ${san}.`);
+    return;
+  }
+
+  // A puzzle from the pack. In the placement only the first move is asked.
+  const { opened } = cur;
+  const step = opened.line[cur.step];
+  if (!packMoveIsRight(step, uci)) {
+    if (Course.mode === 'placement') {
+      cur.missed = true;
+      placementAnswered(false, `Not ${san}. The move was ${step.san}.`);
+      Course.view.setFen(step.fen, { arrows: arrowsFor(null, step.uci) });
+      $('courseLegend').hidden = false;
+      return;
+    }
+    cur.missed = true;
+    Course.view.draw();
+    const allowed = wrongMoveWords(step.fen, uci, san);
+    $('courseAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look.`;
+    if (typeof Sound !== 'undefined') Sound.bad();
+    return;
+  }
+  Course.view.marks = [];
+  Course.view.apply(move);
+  if (Course.mode === 'placement') { placementAnswered(true, `Yes, ${san}.`); return; }
+  if (cur.step === opened.line.length - 1) {
+    const why = puzzleWhy(opened);
+    courseItemDone(!cur.missed, `${cur.missed ? `${san} — found.` : `Yes, ${san}.`}${why ? ` ${why}` : ''}`);
+    return;
+  }
+  const reply = opened.line[cur.step + 1];
+  cur.step += 2;
+  Course.view.interactive = false;
+  $('courseAnswer').textContent = `Yes, ${san}. They answer ${reply.san}. And now?`;
+  const turn = Course.turn;
+  setTimeout(() => {
+    if (Course.turn !== turn) return;
+    Course.view.interactive = true;
+    const m = moveFromUci(Course.view.board, reply.uci);
+    if (!m || !Course.view.apply(m)) Course.view.refresh();
+  }, COURSE_REPLY_MS);
+}
+
+/** One position over: say so, count it, and offer the next. */
+function courseItemDone(firstTime, words) {
+  const cur = Course.cur;
+  cur.over = true;
+  Course.turn++;
+  if (firstTime) Course.right++;
+  if (cur.opened) {
+    App.course.seen = [...(App.course.seen ?? []), cur.opened.id].slice(-COURSE_SEEN_KEEP);
+  }
+  $('courseAnswer').textContent = words;
+  for (const id of ['courseShow', 'courseHint']) $(id).hidden = true;
+  $('courseNext').hidden = false;
+  $('courseNext').textContent = Course.at >= Course.items.length - 1 ? 'Finish the lesson' : 'Next';
+  if (typeof Sound !== 'undefined') { if (firstTime) Sound.good(); }
+}
+
+function courseHint() {
+  const cur = Course.cur;
+  if (!cur || cur.over) return;
+  let hints;
+  if (cur.item.kind === 'task') {
+    const uci = courseTaskAnswer(cur.item.task);
+    if (!uci) return;
+    hints = puzzleHints(cur.item.task.goal.type === 'mate' ? ['mateIn1'] : [], uci, cur.item.task.fen);
+    // A task's first hint is the question it already asks; the useful one is the piece.
+    hints = hints.slice(1).length ? hints.slice(1) : hints;
+  } else {
+    const step = cur.opened.line[cur.step];
+    hints = puzzleHints(cur.opened.themes, step.uci, step.fen);
+  }
+  cur.hints++;
+  cur.missed = true;
+  const hint = hints[Math.min(cur.hints, hints.length) - 1];
+  if (hint.marks) { Course.view.marks = hint.marks; Course.view.draw(); }
+  $('courseAnswer').textContent = `Hint: ${hint.text}`;
+  $('courseHint').hidden = cur.hints >= hints.length;
+}
+
+function courseShowAnswer() {
+  const cur = Course.cur;
+  if (!cur || cur.over) return;
+  cur.missed = true;
+  let uci, fen, extra = '';
+  if (cur.item.kind === 'task') {
+    uci = courseTaskAnswer(cur.item.task);
+    fen = cur.item.task.fen;
+  } else {
+    const step = cur.opened.line[cur.step];
+    uci = step.uci; fen = step.fen;
+    if (cur.opened.line.length > 1) extra = ` The line runs ${packLineText(cur.opened)}.`;
+    const why = puzzleWhy(cur.opened);
+    if (why) extra += ` ${why}`;
+  }
+  if (!uci) return;
+  const board = new Board(fen);
+  const san = toSan(board, moveFromUci(board, uci));
+  Course.view.interactive = false;
+  Course.view.setFen(fen, { arrows: arrowsFor(null, uci) });
+  $('courseLegend').hidden = false;
+  if (Course.mode === 'placement') { placementAnswered(false, `The move was ${san}.`); return; }
+  courseItemDone(false, `The move is ${san}.${extra}`);
+}
+
+function courseNextPressed() {
+  if (Course.after) { const id = Course.after; Course.after = null; startLesson(id); return; }
+  if (Course.mode === 'placement') { Course.at++; nextPlacement(); return; }
+  Course.at++;
+  nextCourseItem();
+}
+
+async function markLessonDone(lesson, score) {
+  const had = App.course.lessons[lesson.id];
+  App.course.lessons[lesson.id] = {
+    done: true,
+    at: Date.now(),
+    ...(score ? { right: score.right, of: score.of } : {}),
+    times: (had?.times ?? 0) + 1,
+  };
+  await Store.set('course', App.course);
+}
+
+async function finishLesson() {
+  const lesson = Course.lesson;
+  const of = Course.items.length;
+  const right = Course.right;
+  await markLessonDone(lesson, { right, of });
+  Course.cur = null;
+  for (const id of ['courseShow', 'courseHint', 'courseNext']) $(id).hidden = true;
+  $('courseChoices').hidden = true;
+  $('coursePrompt').textContent = `Lesson done: ${right} of ${of} right first time.`;
+  $('courseAnswer').textContent = right < of / 2
+    ? 'Worth doing again tomorrow — the positions that went wrong are the ones that teach most.'
+    : (right === of ? 'Every one first time.' : 'Good. On to the next.');
+  if (typeof Sound !== 'undefined' && right === of) Sound.good();
+  const next = courseNext(App.course);
+  if (lesson.link) {
+    $('courseGo').hidden = false;
+    $('courseGo').textContent = lesson.link.label;
+    $('courseGo').onclick = () => { leaveLesson(); show(lesson.link.section); };
+  }
+  if (next) {
+    $('courseNext').hidden = false;
+    $('courseNext').textContent = `Next lesson: ${next.title}`;
+    Course.after = next.id;
+  }
+}
+
+// ── the placement ───────────────────────────────────────────────────────────
+
+async function startPlacement() {
+  show('course');
+  Course.mode = 'placement';
+  Course.lesson = { id: 'placement', title: 'Finding your level', idea: 'Five puzzles from real games. Solve one and the next is harder; miss one and the next is easier. Only the first move counts here.' };
+  Course.items = [];
+  Course.at = 0;
+  showLessonFrame(Course.lesson);
+  $('courseStageName').textContent = 'Placement';
+  $('coursePrompt').textContent = 'Finding the puzzles…';
+  let pack;
+  try { pack = Weak.pack ?? await loadPuzzlePack(); } catch (e) {
+    $('coursePrompt').textContent = '';
+    $('courseAnswer').textContent = `${e.message} The course starts from the beginning instead.`;
+    Course.mode = null;
+    return;
+  }
+  Course.placement = { level: PLACEMENT.start, counted: 0, results: [], taken: new Set(App.weak.done), pack };
+  nextPlacement();
+}
+
+function nextPlacement() {
+  const p = Course.placement;
+  if (!p) return;
+  if (p.results.length >= PLACEMENT.count) { finishPlacement(); return; }
+  const index = pickPackPuzzle(p.pack, { around: placementTarget(p.level), taken: p.taken });
+  if (index < 0) { finishPlacement(); return; }
+  const puzzle = readPackRow(p.pack.rows[index], p.pack.themes);
+  p.taken.add(puzzle?.id ?? packRowId(p.pack.rows[index]));
+  const opened = puzzle ? openPackPuzzle(puzzle) : null;
+  if (!opened) { nextPlacement(); return; }
+  Course.items[p.results.length] = { kind: 'pack', opened };
+  Course.items.length = PLACEMENT.count;
+  Course.at = p.results.length;
+  nextCourseItem();
+}
+
+function placementAnswered(ok, words) {
+  const p = Course.placement;
+  const cur = Course.cur;
+  if (!p || !cur || cur.over) return;
+  cur.over = true;
+  Course.turn++;
+  Course.view.interactive = false;
+  const rating = cur.opened.rating;
+  p.level = nextWeakLevel(p.level, p.counted, rating, ok);
+  p.counted++;
+  p.results.push({ rating, ok });
+  $('courseAnswer').textContent = `${words} That one was rated ${rating}.`;
+  for (const id of ['courseShow', 'courseHint']) $(id).hidden = true;
+  $('courseNext').hidden = false;
+  $('courseNext').textContent = p.results.length >= PLACEMENT.count ? 'See where to start' : 'Next';
+  if (typeof Sound !== 'undefined') { if (ok) Sound.good(); else Sound.bad(); }
+}
+
+async function finishPlacement() {
+  const p = Course.placement;
+  const level = Math.round(p.level / 10) * 10;
+  App.course.placement = { at: Date.now(), level, results: p.results };
+  App.course.start = courseStartFor(App.course.profile ?? { rules: 'yes' }, level);
+  // The Weak spots level starts here rather than at 1000 — unless it already
+  // rests on puzzles of its own.
+  if (App.weak.counted < 5) { App.weak.level = level; await Store.set('weakspots', App.weak); }
+  // And the opponent: a few hundred under the puzzle level, because a puzzle
+  // says there is something to find and a game does not. It moves after every
+  // game from there.
+  const target = Math.max(0, level - 500);
+  let at = 0;
+  BANDS.forEach((b, i) => { if (Math.abs(b.elo - target) < Math.abs(BANDS[at].elo - target)) at = i; });
+  setPlayBand(BANDS[at]);
+  await Store.set('course', App.course);
+  const stage = COURSE.find((s) => s.id === App.course.start);
+  Course.placement = null;
+  Course.mode = null;
+  Course.cur = null;
+  $('courseLessonWrap').hidden = true;
+  renderCourse();
+  const note = el('p', 'note good-note', `${p.results.filter((r) => r.ok).length} of ${p.results.length} solved: about ${level} on the puzzles' scale. The course starts at "${stage.title}", the Weak spots puzzles at ${level}, and your opponent on Play at level ${bandLabel(BANDS[at], at, BANDS)}.`);
+  note.id = 'placementResult';
+  // Said once, in full, rather than here and again in the card's own line.
+  $('courseNextCard').querySelector('#coursePlaced')?.remove();
+  $('courseNextCard').prepend(note);
+}
+
+// ── Today: the next lesson, and the week ────────────────────────────────────
+
+/** The row on Today for the course, while there is a next lesson and it was started. */
+function courseTodayRow() {
+  if (!App.course?.profile) return null;
+  const next = courseNext(App.course);
+  if (!next) return null;
+  const stage = COURSE.find((s) => s.id === next.stage);
+  const done = Object.values(App.course.lessons).filter((l) => l.done).length;
+  return {
+    kind: 'Start here',
+    title: next.title,
+    note: `${stage.title} · ${done} of ${courseLessons().length} lessons done.`,
+    action: 'Continue',
+    go: () => { show('course'); startLesson(next.id); },
+  };
+}
+
+/**
+ * The week, set beside the week before: days a session was finished, lessons,
+ * puzzles and games — and one sentence about what got better, said only where
+ * there is enough to say it. Hidden in a week with nothing in it.
+ */
+function renderWeekCard() {
+  const box = $('weekCard');
+  if (!box) return;
+  const now = Date.now(), DAY = 86400000;
+  const inWeek = (t, back) => Number.isFinite(t) && t > now - (back + 1) * 7 * DAY && t <= now - back * 7 * DAY;
+  const count = (back) => {
+    const days = Object.entries(App.daily?.days ?? {}).filter(([key, d]) => d?.done && inWeek(new Date(key + 'T12:00:00').getTime(), back)).length;
+    const lessons = Object.values(App.course?.lessons ?? {}).filter((l) => inWeek(l.at, back)).length;
+    const log = (App.weak?.log ?? []).filter((r) => inWeek(r.t, back) && r.k !== 'again');
+    const games = App.history.games.filter((g) => inWeek(g.at, back)).length;
+    const reviewed = App.reviews.games.filter((g) => inWeek(g.at, back) && Array.isArray(g.mistakes) && g.counted > 0);
+    const mistakes = reviewed.length ? reviewed.reduce((s, g) => s + g.mistakes.length, 0) / reviewed.length : null;
+    return { days, lessons, puzzles: log.length, solved: log.filter((r) => r.ok).length, games, reviewed: reviewed.length, mistakes };
+  };
+  const now7 = count(0), last7 = count(1);
+  const any = (c) => c.days + c.lessons + c.puzzles + c.games > 0;
+  box.hidden = !any(now7);
+  if (box.hidden) return;
+  box.innerHTML = '<h3>This week</h3>';
+  const grid = el('div', 'week-grid');
+  const stat = (n, label) => { const d = el('div'); d.appendChild(el('b', null, String(n))); d.appendChild(el('span', null, label)); grid.appendChild(d); };
+  stat(now7.lessons, now7.lessons === 1 ? 'lesson' : 'lessons');
+  stat(`${now7.solved}/${now7.puzzles}`, 'puzzles solved');
+  stat(now7.games, now7.games === 1 ? 'game' : 'games');
+  stat(now7.days, now7.days === 1 ? 'day’s session' : 'days’ sessions');
+  box.appendChild(grid);
+
+  // WHAT GOT BETTER, only where both weeks have enough in them to compare.
+  const said = [];
+  if (now7.reviewed >= 3 && last7.reviewed >= 3 && now7.mistakes < last7.mistakes - 0.5) {
+    said.push(`Fewer mistakes a game: ${now7.mistakes.toFixed(1)}, down from ${last7.mistakes.toFixed(1)} the week before.`);
+  }
+  if (now7.puzzles >= 10 && last7.puzzles >= 10 && now7.solved / now7.puzzles > last7.solved / last7.puzzles + 0.1) {
+    said.push(`More puzzles solved first time: ${Math.round((100 * now7.solved) / now7.puzzles)}%, up from ${Math.round((100 * last7.solved) / last7.puzzles)}%.`);
+  }
+  if (now7.lessons > last7.lessons && now7.lessons >= 2) said.push(`${now7.lessons} lessons, more than the week before.`);
+  if (said.length) box.appendChild(el('p', 'note good-note', said.join(' ')));
+  else if (!any(last7)) box.appendChild(el('p', 'note', 'Next week this sets itself beside this one.'));
+}
+
+// ── Openings: where to begin ────────────────────────────────────────────────
+
+/** For somebody new: one opening for each side, before the list of twenty-five. */
+function renderOpeningStarters() {
+  const box = $('openingStarters');
+  if (!box) return;
+  const p = App.course?.profile;
+  const early = ['rules', 'notation', 'safety', 'mates'].includes(App.course?.start ?? '');
+  box.hidden = !(p && (p.rules !== 'yes' || p.online === 'no' || early));
+  if (box.hidden) return;
+  box.innerHTML = '';
+  box.appendChild(el('h3', null, 'New to openings? Start with these'));
+  box.appendChild(el('p', 'note', 'One for White and one answer for Black, learnt properly, beat twenty-five half-known. Both follow the rules of the opening: centre, pieces out, king safe.'));
+  const row = el('div', 'row');
+  for (const [id, label] of [['italian-game', 'Italian Game (as White)'], ['scholars-mate-defence', 'Stopping the early queen (as Black)']]) {
+    const opening = OPENINGS.find((o) => o.id === id);
+    if (!opening) continue;
+    const b = el('button', 'btn', label);
+    b.type = 'button';
+    b.addEventListener('click', () => startOpening(opening, 'learn'));
+    row.appendChild(b);
+  }
+  box.appendChild(row);
+}
+
+function setupCourse() {
+  $('courseBack').addEventListener('click', () => { leaveLesson(); renderCourse(); });
+  $('courseShow').addEventListener('click', courseShowAnswer);
+  $('courseHint').addEventListener('click', courseHint);
+  $('courseNext').addEventListener('click', courseNextPressed);
+}
+
+
+// ── learning from every move: hints, reasons, warnings, the game summary ────
+//
+// Four things a beginner needs that a trainer for players who already play
+// could leave out, all built from what this app already measures:
+//
+//   - A PUZZLE THAT TEACHES. A hint before the answer (what kind of thing to
+//     look for, then which piece), the reason after it (the fork, the pin,
+//     the piece that was loose, said on the board's own squares), and for a
+//     wrong move, what that move allows.
+//   - A WARNING BEFORE A GIFT. On Play, a move that leaves something to be
+//     taken for nothing, or lets the opponent mate, is asked about before it
+//     is made (src/safety.js counts it).
+//   - A GAME THAT EXPLAINS ITSELF. When a game ends it is reviewed, and the
+//     review is put in three cards: your best moment, your biggest mistake,
+//     and one thing to practise — each a tap from the board.
+//   - AN OPPONENT AT THE RIGHT LEVEL. Easier and Harder, and, if wanted, a
+//     level that moves after every game so that games stay close.
+
+// ── puzzles: hints, reasons, and what a wrong move allowed ──────────────────
+
+/** The first hint for each theme: what to look for, never where. */
+const HINT_FOR_THEME = {
+  mateIn1: 'There is a mate in one. Look at every check you have.',
+  mateIn2: 'There is a forced mate in two. Start with the checks.',
+  mateIn3: 'There is a forced mate. Start with the checks, and look at the only replies.',
+  mateIn4: 'There is a forced mate. Start with the checks.',
+  backRankMate: 'Look at the king behind its own pawns. Can anything reach its back row?',
+  fork: 'One of your pieces can attack two things at once.',
+  pin: 'Something of theirs is standing in front of something worth more.',
+  skewer: 'Attack the valuable piece; it has to move, and what is behind it falls.',
+  discoveredAttack: 'Move one piece out of the way of another.',
+  hangingPiece: 'Something of theirs is attacked and not defended.',
+  trappedPiece: 'One of their pieces has nowhere safe to go.',
+  exposedKing: 'Their king has too few defenders. Go after it.',
+  doubleCheck: 'A check from two pieces at once can only be met by moving the king.',
+  sacrifice: 'The move gives something away — and gets more back.',
+  promotion: 'A pawn is close to becoming a queen.',
+  deflection: 'Draw a defender away from what it is guarding.',
+  attraction: 'Lure their king, or a piece, onto a bad square.',
+  capturingDefender: 'Take the piece that is doing the defending.',
+};
+const HINT_ORDER = ['mateIn1', 'mateIn2', 'mateIn3', 'mateIn4', 'backRankMate', 'fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck', 'hangingPiece', 'trappedPiece', 'capturingDefender', 'deflection', 'attraction', 'promotion', 'exposedKing', 'sacrifice'];
+
+/**
+ * The hints for one move of a puzzle, in order: what kind of thing to look
+ * for, and then which piece does it (with that piece's square ringed).
+ * `themes` are the puzzle's; `uci` the move wanted; `fen` where it is played.
+ */
+function puzzleHints(themes, uci, fen) {
+  const hints = [];
+  const theme = HINT_ORDER.find((t) => (themes ?? []).includes(t));
+  hints.push({ text: theme ? HINT_FOR_THEME[theme] : 'Look at every check, then every capture, then every threat — in that order.' });
+  try {
+    const board = new Board(fen);
+    const from = nameToSquare(uci.slice(0, 2));
+    const piece = board.squares[from];
+    if (piece) {
+      hints.push({ text: `It is your ${EXPLAIN_NAME[typeOf(piece)]} on ${uci.slice(0, 2)} that moves.`, marks: [from] });
+    }
+  } catch { /* a hint is a help, not a requirement */ }
+  return hints;
+}
+
+/**
+ * Why a puzzle's answer works, in a sentence, read off the board: the
+ * classifier names what the move before it gave away (a fork allowed, a piece
+ * left loose), and it is said from the solver's side. '' when there is nothing
+ * it can name for certain — the line itself is then the reason.
+ */
+function puzzleWhy(opened) {
+  try {
+    const motif = classifyMistake({
+      fenBefore: opened.before,
+      playedUci: opened.theirUci,
+      replyLine: opened.line.map((s) => s.uci),
+      cpLoss: 500,
+      mate: (opened.themes ?? []).some((t) => t === 'mate' || t.startsWith('mateIn')) ? 'allowed' : null,
+    });
+    const solver = opened.side === 'white' ? 'White' : 'Black';
+    const other = solver === 'White' ? 'Black' : 'White';
+    return tacticSentence(motif, solver, other);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * What a wrong move allows, for the person who just tried it. Counted first
+ * (a piece left to be taken, a mate allowed — src/safety.js); otherwise the
+ * engine is asked, briefly, for the reply, and only a mate or a capture is
+ * said. '' when there is nothing certain to say, and the screen then just
+ * says it is not the move.
+ */
+function wrongMoveWords(fen, uci, san) {
+  const danger = moveDanger(fen, uci);
+  if (danger) return dangerWords(danger, san);
+  try {
+    const board = new Board(fen);
+    const move = moveFromUci(board, uci);
+    if (!move || !board.make(move) || board.outcome()) return '';
+    const r = App.engine.search(board, { nodes: 20000, maxDepth: 6 });
+    if (!r?.move) return '';
+    const replySan = toSan(board, r.move);
+    if (r.score > MATE_EDGE) return `After ${san}, they have a forced mate, starting with ${replySan}.`;
+    if (moveFlags(r.move) & FLAG_CAPTURE) {
+      const victim = board.squares[moveTo(r.move)];
+      if (victim && typeOf(victim) !== PAWN) return `After ${san}, they answer ${replySan} and take your ${EXPLAIN_NAME[typeOf(victim)]}.`;
+    }
+  } catch { /* nothing certain, so nothing said */ }
+  return '';
+}
+
+/** Weak spots: the next hint for the puzzle on the board. A hint counts the puzzle as missed. */
+function showWeakHint() {
+  const cur = Weak.current;
+  if (!cur || cur.over) return;
+  const step = cur.opened.line[cur.step];
+  const hints = puzzleHints(cur.opened.themes, step.uci, step.fen);
+  cur.hints = (cur.hints ?? 0) + 1;
+  cur.missed = true;
+  const hint = hints[Math.min(cur.hints, hints.length) - 1];
+  if (hint.marks) { Weak.view.marks = hint.marks; Weak.view.draw(); }
+  $('weakAnswer').textContent = `Hint: ${hint.text} (A puzzle solved with a hint comes back, like one that was missed.)`;
+  $('weakHint').hidden = cur.hints >= hints.length;
+}
+
+// ── Play: a warning before a gift ───────────────────────────────────────────
+
+/** The move waiting on an answer to the warning: { move, san, uci, view }. */
+const Warn = { pending: null, shown: 0, heeded: 0 };
+
+/**
+ * Whether a move needs asking about first. Asked only in a game against the
+ * computer, on your move, when the warning is switched on; and the answer is
+ * the move's danger, or null.
+ */
+function playMoveDanger(uci) {
+  if (!App.prefs.warn || Play.over || Teach.looking) return null;
+  try { return moveDanger(Play.view.board.fen(), uci); } catch { return null; }
+}
+
+function showPlayWarning(played, danger) {
+  Warn.pending = played;
+  Warn.shown++;
+  $('playWarnText').textContent = `${dangerWords(danger, played.san)} Play it anyway?`;
+  $('playWarn').hidden = false;
+  Play.view.selected = -1;
+  // Their reply, in the colour the analysis board uses for what the other side would play.
+  Play.view.arrows = [{ from: nameToSquare(danger.reply.slice(0, 2)), to: nameToSquare(danger.reply.slice(2, 4)), kind: 'threat' }];
+  Play.view.draw();
+  if (typeof Sound !== 'undefined') Sound.bad();
+}
+
+function clearPlayWarning() {
+  Warn.pending = null;
+  $('playWarn').hidden = true;
+  if (Play.view) { Play.view.arrows = []; Play.view.draw(); }
+}
+
+// ── Play: easier, harder, and a level that follows your results ────────────
+
+/** Where the ladder level on the picker is, or -1 for a human-like one. */
+const ladderIndex = () => (Play.band.maia ? -1 : BANDS.findIndex((b) => b.elo === Play.band.elo));
+
+function renderLevelSteps() {
+  const at = ladderIndex();
+  $('levelNow').textContent = Play.band.maia ? humanName(Play.band.maia) : `Level ${bandLabel(BANDS[at], at, BANDS)}`;
+  $('levelEasier').disabled = at <= 0;
+  $('levelHarder').disabled = at < 0 || at >= BANDS.length - 1;
+}
+
+/** One rung up or down the ladder: a new game, asked about first when there is one to lose. */
+function stepLevel(by) {
+  const at = ladderIndex();
+  const to = BANDS[at + by];
+  if (at < 0 || !to) return;
+  if (!confirmAbandon(by < 0 ? 'Making it easier' : 'Making it harder')) return;
+  setPlayBand(to);
+  newPlayGame();
+}
+
+/** The ladder level, kept so the next visit starts where this one left off. */
+function setPlayBand(band) {
+  Play.band = band;
+  App.prefs.playBand = band.maia ? null : band.elo;
+  Store.set('prefs', App.prefs);
+  renderBandPicker();
+}
+
+/**
+ * After a game against the ladder: one rung up for a win, one down for a
+ * loss, when that is switched on. Returns the sentence that says so, or ''.
+ */
+function adaptAfterGame(game, result) {
+  if (!App.prefs.adapt || game.band.maia || game.startFen || game.teach) return '';
+  const at = BANDS.findIndex((b) => b.elo === game.band.elo);
+  if (at < 0) return '';
+  const to = result === 'w' ? at + 1 : (result === 'l' ? at - 1 : at);
+  if (to === at || !BANDS[to]) return '';
+  // Only if nobody has picked another opponent since this game started.
+  if (Play.band !== game.band) return '';
+  setPlayBand(BANDS[to]);
+  const name = bandLabel(BANDS[to], to, BANDS);
+  return result === 'w' ? ` You won, so the next game is one level harder: ${name}.` : ` The next game is one level easier: ${name}.`;
+}
+
+// ── Play: the game, reviewed when it ends ───────────────────────────────────
+
+/**
+ * Review the game that just ended, file it like any review, and put the three
+ * cards up. THE SAME REVIEW AS ANY OTHER: this app's engine at Quick, through
+ * reviewGame(), stored with its judge and budget so Progress and the walk read
+ * it the way they read every game. It is marked `played` with the time of the
+ * game on the record, so the opening book and the deviation report — which
+ * already read the record — do not read the same game twice, and the puzzle
+ * search knows it has been searched.
+ */
+async function reviewFinishedGame(record) {
+  const box = $('playSummary');
+  box.hidden = false;
+  box.innerHTML = '<p class="note">Reviewing the game…</p>';
+  const generation = Play.generation;
+  let parsed;
+  try { parsed = parsePgn(record.pgn); } catch { box.hidden = true; return; }
+  const side = record.colour;
+  if (parsed.plies.filter((p) => p.colour === side).length < 2) {
+    box.innerHTML = '<p class="note">Too short to review.</p>';
+    return;
+  }
+  const depth = 7;
+  const budget = REVIEW_BUDGET[depth];
+  let result;
+  try {
+    result = await reviewGame(parsed, side, { nodes: budget.nodes, depth, judge: reviewJudge('app') });
+  } catch (e) {
+    box.innerHTML = `<p class="note">The review stopped part-way: ${esc(e?.message ?? String(e))}. The game is saved; Game review can look at it.</p>`;
+    return;
+  }
+  const opponent = record.maia ? `Human-like ${record.maia}` : `Level ${bandLabelFor(record.band)}`;
+  const game = {
+    at: record.at,
+    white: side === 'white' ? 'You' : opponent,
+    black: side === 'black' ? 'You' : opponent,
+    result: record.result === 'w' ? (side === 'white' ? '1-0' : '0-1') : record.result === 'l' ? (side === 'white' ? '0-1' : '1-0') : '1/2-1/2',
+    side,
+    plies: parsed.plies.length,
+    pgn: record.pgn,
+    source: 'played',
+    played: record.at,
+  };
+  writeJudgement(game, result, { depth, nodes: budget.nodes, judge: 'app' });
+  App.reviews.games.push(game);
+  record.reviewed = true;
+  await addMistakesToDrills(result.mistakes, { worstOnly: true, judge: 'app' });
+  await addTactics(result.tactics, { source: 'play', label: `the ${opponent} opponent`, at: record.at, against: 'app', judge: 'app' });
+  await Store.set('reviews', App.reviews);
+  await Store.set('history', App.history);
+  if (generation !== Play.generation && !Play.over) return;
+  renderGameSummary(parsed, side, result);
+}
+
+/** The three cards: best moment, biggest mistake, one thing to practise. */
+function renderGameSummary(parsed, side, result) {
+  const box = $('playSummary');
+  box.innerHTML = '';
+  const mine = (result.judged ?? []).filter((j) => j.colour === side);
+  const worst = [...result.mistakes].sort((a, b) => (b.loss ?? 0) - (a.loss ?? 0))[0] ?? null;
+  // Your best moment: a tactic you took when it was there, or else the move of
+  // yours that the engine also chose and that did most for the position.
+  const took = (result.tactics ?? []).find((t) => t.found);
+  let best = null;
+  if (took) best = mine.find((j) => j.fen === took.fen) ?? null;
+  if (!best) {
+    const swing = (j) => (side === 'white' ? 1 : -1) * ((j.whiteCpAfter ?? 0) - (j.whiteCpBefore ?? 0));
+    best = mine.filter((j) => j.best && j.best.uci === j.uci).sort((a, b) => swing(b) - swing(a))[0] ?? null;
+  }
+
+  const card = (kind, cls, text, button, go) => {
+    const c = el('div', 'summary-card ' + cls);
+    c.appendChild(el('span', 'task-kind', kind));
+    c.appendChild(el('p', null, text));
+    if (button) {
+      const b = el('button', 'btn', button);
+      b.type = 'button';
+      b.addEventListener('click', go);
+      c.appendChild(b);
+    }
+    box.appendChild(c);
+  };
+  const moveName = (j) => `${j.moveNumber}${j.colour === 'white' ? '.' : '...'} ${j.san}`;
+  const openAt = (ply, tryIt) => () => {
+    Review.side = side;
+    Review.parsed = parsed;
+    Review.result = result;
+    show('review');
+    $('reviewStatus').textContent = '';
+    renderReviewResult();
+    const j = (result.judged ?? []).find((x) => x.ply === ply);
+    if (j) {
+      showJudged(j, { scroll: false, fill: 'later' });
+      if (tryIt) toggleReviewTry();
+    }
+    $('reviewBoardWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  if (best) {
+    card('Your best moment', 'good', took
+      ? `${moveName(best)} — they went wrong, and you found the move that punished it.`
+      : `${moveName(best)} was the engine's own choice, and the move that did most for your position.`, 'See it', openAt(best.ply, false));
+  }
+  if (worst) {
+    const what = worst.reason ? ` ${worst.reason}` : '';
+    card('Your biggest mistake', 'bad', `${worst.moveNumber}${side === 'white' ? '.' : '...'} ${worst.san}.${what}`, 'Try it yourself', openAt(worst.ply, true));
+  } else {
+    card('Your biggest mistake', 'good', 'None: the review found no mistake of yours in this game.', null, null);
+  }
+  const theme = (result.mistakes ?? []).flatMap((m) => m.themes ?? []).find((t) => t && t !== 'lostMaterial');
+  const aim = theme ? WEAK_AIMS[theme]?.[0] : null;
+  const lesson = aim ? courseLessons().find((l) => l.pack?.theme === aim) : null;
+  if (lesson) {
+    card('One thing to practise', '', `${PUZZLE_THEME_WORDS[aim]?.many ? weakCapital(PUZZLE_THEME_WORDS[aim].many) : lesson.title}: it is what went wrong in this game. The lesson "${lesson.title}" has positions on it.`, 'Practise it', () => { show('course'); startLesson(lesson.id); });
+  } else if (worst) {
+    card('One thing to practise', '', 'Before every move, ask: what does my opponent want, and is anything of mine loose?', 'Practise it', () => { show('course'); startLesson('loose'); });
+  }
+  if (result.accuracy !== null && result.accuracy !== undefined) {
+    box.appendChild(el('p', 'note', `${result.mistakes.length} ${result.mistakes.length === 1 ? 'mistake' : 'mistakes'} in your ${result.counted} moves. The whole game is under Game review, and its mistakes are in Drills.`));
+  }
+}
+
+// ── the switches, and Play's own wiring ─────────────────────────────────────
+
+function setupLearning() {
+  PlainWords.on = Boolean(App.prefs.plain);
+  Sound.on = App.prefs.sound !== false;
+
+  // The level kept from last time.
+  if (Number.isFinite(App.prefs.playBand)) {
+    const band = BANDS.find((b) => b.elo === App.prefs.playBand);
+    if (band) Play.band = band;
+  }
+  renderBandPicker();
+
+  $('levelEasier').addEventListener('click', () => stepLevel(-1));
+  $('levelHarder').addEventListener('click', () => stepLevel(1));
+  const toggle = (id, key) => {
+    const box = $(id);
+    box.checked = Boolean(App.prefs[key]);
+    box.addEventListener('change', () => { App.prefs[key] = box.checked; Store.set('prefs', App.prefs); });
+  };
+  toggle('adaptToggle', 'adapt');
+  toggle('warnToggle', 'warn');
+  toggle('autoReviewToggle', 'autoReview');
+
+  $('playWarnBack').addEventListener('click', () => { Warn.heeded++; clearPlayWarning(); });
+  $('playWarnGo').addEventListener('click', () => {
+    const played = Warn.pending;
+    clearPlayWarning();
+    if (played) onPlayerMove({ ...played, warned: true });
+  });
+
+  $('weakHint').addEventListener('click', showWeakHint);
+
+  const plain = $('settingPlain');
+  plain.addEventListener('change', () => { App.prefs.plain = plain.checked; PlainWords.on = plain.checked; savePrefs(); });
+  const sound = $('settingSound');
+  sound.addEventListener('change', () => { App.prefs.sound = sound.checked; Sound.on = sound.checked; savePrefs(); if (sound.checked) Sound.good(); });
+}
+
+/** The two learning switches on Settings, drawn from the preferences. */
+function renderLearningSettings() {
+  $('settingPlain').checked = Boolean(App.prefs.plain);
+  $('settingSound').checked = App.prefs.sound !== false;
+}
+
+/** Play's evaluation, in pieces, when plain words are on. */
+function renderPlainEval(cp) {
+  const box = $('playEvalPlain');
+  if (!box) return;
+  const words = PlainWords.on && Number.isFinite(cp) && Math.abs(cp) < MATE_EDGE ? materialWords(cp / 100) : '';
+  box.hidden = !words;
+  if (words) box.textContent = cp > 0 ? `You are ${words} ahead.` : `You are ${words} behind.`;
+}
+
+
 // ── a backup file ──────────────────────────────────────────────────────────
 //
 // Everything the app keeps, in one file that can be put somewhere else.
@@ -24200,6 +26260,7 @@ const BACKUP_SHAPES = {
   storm: (v) => v === null || isPlainObject(v),
   weakspots: (v) => v === null || (isPlainObject(v) && listOrAbsent(v.done) && listOrAbsent(v.again) && listOrAbsent(v.log)),
   daily: (v) => v === null || (isPlainObject(v) && (v.days === undefined || isPlainObject(v.days))),
+  course: (v) => v === null || (isPlainObject(v) && (v.lessons === undefined || isPlainObject(v.lessons)) && listOrAbsent(v.seen)),
 };
 
 /** The Android app's own file handling, where the page is running inside it. */
@@ -24415,7 +26476,8 @@ function copyHoldsNothing() {
   const any = (v) => (Array.isArray(v) ? v.length > 0 : (v !== null && typeof v === 'object' ? Object.keys(v).length > 0 : Boolean(v)));
   const of = (name) => Store.cache[name];
   return !any(of('openings')?.cards) && !any(of('teaching')?.games) && !any(of('endgames')) && !any(of('vision'))
-    && !any(of('storm')) && !any(of('weakspots')?.log) && !any(of('weakspots')?.done) && !any(of('daily')?.days);
+    && !any(of('storm')) && !any(of('weakspots')?.log) && !any(of('weakspots')?.done) && !any(of('daily')?.days)
+    && !any(of('course')?.lessons);
 }
 
 /**
@@ -25040,6 +27102,7 @@ async function loadStored() {
   Storm.best = await Store.get('storm', null);
   App.teaching.games ??= [];
   App.prefs = { ...DEFAULT_PREFS, ...(await Store.get('prefs', {})) };
+  App.course = courseData(await Store.get('course', null));
 
   // Restore anything a stored shape is missing, so a document written by an
   // older version of this page cannot crash a newer one.
@@ -25084,6 +27147,7 @@ async function boot() {
   Notation.view = makeBoardView($('notationBoard'), { onMove: onNotationMove });
   Practice.view = makeBoardView($('practiceBoard'), { onMove: onPracticeMove });
   Practice.bar = makeEvalBar($('practiceEval'));
+  Course.view = makeBoardView($('courseBoard'), { interactive: false, onMove: onCourseMove });
   applyPrefs();
 
   // Play
@@ -25382,6 +27446,8 @@ async function boot() {
     }
   });
 
+  setupLearning();
+  setupCourse();
   newPlayGame();
   show('today');
 

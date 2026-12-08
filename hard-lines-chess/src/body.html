@@ -31,6 +31,10 @@
   <!-- TODAY -->
   <section id="section-today">
     <p class="lede">Your training for today. Items appear only when there is something to do.</p>
+    <!-- THE FIRST THING A NEW COPY SAYS IS HELLO. It used to be the backup card,
+         which is the right first word only to somebody who has used the app
+         before; the welcome asks, and offers the backup to the one who has. -->
+    <div id="welcome" class="panel welcome" hidden></div>
     <!-- A COPY WITH NOTHING IN IT SAYS SO, AND SAYS WHERE A HISTORY MIGHT BE.
          The web version and the Android app keep separate data, and so does
          every browser: a newly installed copy is empty, and until this panel
@@ -45,6 +49,7 @@
       <div class="row"><button class="btn danger" id="catchUpStop" type="button" hidden>Stop</button></div>
     </div>
     <div id="sessionCard" class="panel session-card" hidden></div>
+    <div id="weekCard" class="panel" hidden></div>
     <div id="todayList" class="tasks"></div>
     <div id="todayRecord" class="panel"></div>
     <div class="panel" id="dataPanel">
@@ -83,6 +88,44 @@
     </div>
   </section>
 
+  <!-- START HERE: the course -->
+  <section id="section-course" hidden>
+    <div id="courseHome">
+      <p class="lede">From the rules to your first opening, one idea at a time.</p>
+      <div class="panel" id="courseNextCard"></div>
+      <div id="coursePath" class="path"></div>
+    </div>
+    <div id="courseLessonWrap" hidden>
+      <div class="layout">
+        <div>
+          <div id="courseBoard"></div>
+          <div class="legend" id="courseLegend" hidden>
+            <span><i class="k-best"></i> the move</span>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <p class="task-kind" id="courseStageName"></p>
+            <h3 id="courseLessonTitle"></h3>
+            <p class="note" id="courseIdea"></p>
+            <p class="note" id="courseWhere"></p>
+            <p class="prompt" id="coursePrompt"></p>
+            <div class="row" id="courseChoices" hidden></div>
+            <p class="idea" id="courseAnswer"></p>
+            <div class="row">
+              <button class="btn primary" id="courseNext" type="button" hidden>Next</button>
+              <button class="btn" id="courseHint" type="button" hidden>Hint</button>
+              <button class="btn" id="courseShow" type="button" hidden>Show the answer</button>
+              <button class="btn" id="courseGo" type="button" hidden></button>
+              <button class="btn" id="courseMark" type="button" hidden>Mark as done</button>
+            </div>
+            <div class="row" style="margin-top:14px"><button class="btn" id="courseBack" type="button">Back to the course</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- PLAY -->
   <section id="section-play" hidden>
     <div class="layout">
@@ -108,10 +151,19 @@
             <div class="status teach" id="teachStatus"><b id="teachHead">Nothing set</b><span id="teachBody"></span></div>
             <div id="teachListWrap" hidden style="margin-top:8px"><h4>This game's problems</h4><div class="record" id="teachList"></div></div>
           </div>
+          <!-- A MOVE THAT GIVES SOMETHING AWAY IS ASKED ABOUT FIRST — see src/safety.js. -->
+          <div id="playWarn" class="warn-box" hidden>
+            <p id="playWarnText"></p>
+            <div class="row">
+              <button class="btn primary" id="playWarnBack" type="button">Think again</button>
+              <button class="btn" id="playWarnGo" type="button">Play it anyway</button>
+            </div>
+          </div>
           <p class="note" id="playFrom" hidden>Set-up position. Saved, but not counted in your record.</p>
           <div id="playAfter" hidden class="after">
             <p class="note" id="playAfterText">Saved. The moves are on your Today page.</p>
             <div class="row" style="margin-top:8px"><button class="btn" id="playAnalyse" type="button">Open the final position</button></div>
+            <div id="playSummary" class="summary" hidden></div>
           </div>
         </div>
       </div>
@@ -119,6 +171,11 @@
       <div>
         <div class="panel">
           <h2>Opponent</h2>
+          <div class="level-steps">
+            <button class="btn" id="levelEasier" type="button">Easier</button>
+            <span class="level-now" id="levelNow"></span>
+            <button class="btn" id="levelHarder" type="button">Harder</button>
+          </div>
           <label class="field">
             <span>Level</span>
             <select id="bandSelect"></select>
@@ -128,6 +185,9 @@
             <select id="timeControl"></select>
           </label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="bookToggle" checked><span>Open with moves from your own games<small id="bookNote"></small></span></label>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="adaptToggle"><span>Adjust the level after every game<small>A win moves you one level up, a loss one level down, so games stay close. Against the ladder only.</small></span></label>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="warnToggle"><span>Warn me before I give a piece away<small>Before a move that lets your opponent take something for free, or give mate, you are asked whether you meant it. It counts captures on the board; it does not see forks or pins.</small></span></label>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="autoReviewToggle"><span>Review each game when it ends<small>Your best moment, your biggest mistake and one thing to practise, worked out by this app's engine at Quick.</small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="teachToggle"><span>Coach mode<small>Before your move the coach checks for a trap and warns you, then reviews how you handled it. Two to four per game. Not counted in your record.</small></span></label>
           <details class="more">
             <summary>About the levels</summary>
@@ -165,6 +225,7 @@
             <div><span class="k" id="playEvalKey">From your side, in points</span><span class="v" id="playEval">—</span></div>
           </div>
           <p class="note" id="playEvalNote">The engine's assessment. Positive means it considers you better.</p>
+          <p class="note" id="playEvalPlain" hidden></p>
         </div>
 
         <div class="panel">
@@ -268,6 +329,7 @@
 
   <!-- OPENINGS -->
   <section id="section-openings" hidden>
+    <div class="panel" id="openingStarters" hidden></div>
     <div id="openingBrowse">
       <!-- Where your games left the repertoire comes first: it is the only
            thing on this screen that knows anything about you. -->
@@ -602,6 +664,7 @@
             <p class="idea" id="weakAnswer"></p>
             <div class="row">
               <button class="btn primary" id="weakNext" type="button" hidden>Next</button>
+              <button class="btn" id="weakHint" type="button" hidden>Hint</button>
               <button class="btn" id="weakShow" type="button" hidden>Show the answer</button>
               <button class="btn" id="weakExplore" type="button" hidden>Open on the analysis board</button>
               <button class="btn" id="weakAskWhy" type="button" hidden>Ask the coach</button>
@@ -1014,6 +1077,13 @@
             <select id="settingThink"><option value="fast">Fast — 30,000 positions</option><option value="normal">Normal — 90,000 positions</option><option value="deep">Deep — 250,000 positions</option></select>
           </label>
           <p class="note">How hard the analysis board thinks, counted in positions rather than seconds so that a setting means the same thing on a phone as on a laptop. Opponents on Play have their own budget, fixed by level, and game review has its own setting.</p>
+        </div>
+        <div class="panel">
+          <h2>Learning</h2>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" id="settingPlain"><span>Plain words<small>Say how far ahead somebody is in pieces as well as points: "about a rook's worth".</small></span></label>
+            <label class="toggle"><input type="checkbox" id="settingSound"><span>Sounds<small>A click for a move, a knock for a capture, and a note for a right or wrong answer.</small></span></label>
+          </div>
         </div>
         <div class="panel">
           <button class="btn" id="settingReset" type="button">Restore defaults</button>

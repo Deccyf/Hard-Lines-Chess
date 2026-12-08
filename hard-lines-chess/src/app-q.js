@@ -339,6 +339,7 @@ function nextWeakPuzzle() {
   $('weakLegend').hidden = true;
   $('weakNext').hidden = true;
   $('weakShow').hidden = true;
+  $('weakHint').hidden = true;
   $('weakExplore').hidden = true;
   $('weakAskWhy').hidden = true;
   $('weakAnswer').textContent = '';
@@ -360,6 +361,7 @@ function nextWeakPuzzle() {
     if (Weak.turn !== turn || !Weak.current) return;
     weakTheirMove(opened.theirUci);
     $('weakShow').hidden = false;
+    $('weakHint').hidden = false;
   }, WEAK_REPLY_MS);
 }
 
@@ -387,10 +389,15 @@ function onWeakMove({ move, san, uci }) {
     // the position is still there for another look.
     cur.missed = true;
     Weak.view.draw();
-    $('weakAnswer').textContent = `Not ${san}. Have another look, or ask for the answer — either way this one counts as missed.`;
+    // WHAT IT ALLOWED, where that can be said for certain: a piece left to be
+    // taken, a mate, a capture the reply makes (src/app-v.js).
+    const allowed = wrongMoveWords(step.fen, uci, san);
+    $('weakAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look, ask for a hint, or ask for the answer — this one counts as missed either way.`;
+    if (typeof Sound !== 'undefined') Sound.bad();
     return;
   }
 
+  Weak.view.marks = [];
   Weak.view.apply(move);
   const last = cur.step === cur.opened.line.length - 1;
   if (last) { finishWeakPuzzle(); return; }
@@ -424,6 +431,8 @@ async function finishWeakPuzzle() {
   Weak.turn++;
   Weak.view.interactive = false;
   $('weakShow').hidden = true;
+  $('weakHint').hidden = true;
+  Weak.view.marks = [];
 
   const { opened } = cur;
   const solved = !cur.missed;
@@ -472,8 +481,12 @@ async function finishWeakPuzzle() {
     : (solved ? '' : ' It comes back tomorrow.');
   const level = cur.kind === 'again' ? '' : ` Rated ${opened.rating}; your level ${data.level === before ? `stays at ${before}` : `goes from ${before} to ${data.level}`}.`;
   const head = solved ? 'Solved.'
-    : (cur.shown ? `The move is ${step.san}.` : 'Found — on a second look, so it counts as missed.');
-  $('weakAnswer').textContent = `${head}${cur.shown ? line : ''}${was}${level}${back}`;
+    : (cur.shown ? `The move is ${step.san}.` : (cur.hints ? 'Found — with a hint, so it counts as missed.' : 'Found — on a second look, so it counts as missed.'));
+  // THE REASON, ALWAYS: what the move before it gave away, said on the
+  // board's own squares, before the theme names and the level.
+  const why = puzzleWhy(opened);
+  $('weakAnswer').textContent = `${head}${cur.shown ? line : ''}${why ? ` ${why}` : ''}${was}${level}${back}`;
+  if (typeof Sound !== 'undefined') { if (solved) Sound.good(); else Sound.bad(); }
   $('weakPrompt').textContent = solved ? 'That is the one.' : (cur.shown ? 'Here is the answer.' : 'That is the one.');
 
   const lastOfSet = Weak.set.at >= Weak.set.slots.length - 1;

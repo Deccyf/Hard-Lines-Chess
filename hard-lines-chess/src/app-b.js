@@ -68,6 +68,7 @@ function openingCardState(opening) {
 }
 
 function renderOpenings() {
+  renderOpeningStarters();
   if (Openings.current) return;
   renderDeviations();
 

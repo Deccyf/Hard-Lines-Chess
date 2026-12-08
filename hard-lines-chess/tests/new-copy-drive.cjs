@@ -155,8 +155,10 @@ const PRETEND_APP = ({ file, arrived }) => {
     webNote.includes('If your games are in another copy, they are still there: nothing has been lost, they are just not in this one.'), true);
   check('A: and how they are brought across',
     webNote.endsWith('A backup file brings them across. In the other copy, go to Today, find “Your data” and press “Save a backup file”. Then press the button below and choose that file.'), true);
+  // Only the welcome comes before it — a copy nobody has used is asked first
+  // where it is starting from, and the welcome links to the same restore.
   check('A: it is above the day\'s work, not under it', await a.evaluate(() => {
-    const first = [...document.querySelectorAll('#section-today > *')].find((e) => !e.hidden && e.getClientRects().length > 0 && !e.classList.contains('lede'));
+    const first = [...document.querySelectorAll('#section-today > *')].filter((e) => !e.hidden && e.getClientRects().length > 0 && !e.classList.contains('lede') && e.id !== 'welcome')[0];
     return first?.id;
   }), 'newCopy');
   check('A: “Your data” says what this copy holds, in so many words', await text(a, 'storeHolds'), 'This copy holds nothing yet.');

@@ -420,6 +420,7 @@ const PIECE_STYLES = [
 
 function renderSettings() {
   const p = App.prefs;
+  renderLearningSettings();
 
   const boards = $('settingBoards');
   boards.innerHTML = '';

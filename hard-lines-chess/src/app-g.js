@@ -70,7 +70,9 @@ function buildBook() {
     key: `${where}:${at}:${mine}:${from ? 1 : 0}:${pgn.length}`, pgn, mine, from, at,
   });
   for (const g of App.history.games) if (g.pgn) sources.push(sourceOf('h', g.at, g.pgn, g.colour, g.from ?? null));
-  for (const r of App.reviews.games) if (r.pgn) sources.push(sourceOf('r', r.at, r.pgn, r.side, null));
+  // A review of a game played here (`played`) is the same game as its row in
+  // the record above, and counting it twice would double its replies.
+  for (const r of App.reviews.games) if (r.pgn && !r.played) sources.push(sourceOf('r', r.at, r.pgn, r.side, null));
 
   const fresh = new Map();
   for (const source of sources) {
