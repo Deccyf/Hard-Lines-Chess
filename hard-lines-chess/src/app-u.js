@@ -455,7 +455,7 @@ function onCourseMove({ move, san, uci }) {
   Course.view.apply(move);
   if (Course.mode === 'placement') { placementAnswered(true, `Yes, ${san}.`); return; }
   if (cur.step === opened.line.length - 1) {
-    const why = puzzleWhy(opened);
+    const why = opened.themes.some((t) => t.startsWith('mateIn')) ? '' : puzzleWhy(opened);
     courseItemDone(!cur.missed, `${cur.missed ? `${san} — found.` : `Yes, ${san}.`}${why ? ` ${why}` : ''}`);
     return;
   }
@@ -522,7 +522,7 @@ function courseShowAnswer() {
     const step = cur.opened.line[cur.step];
     uci = step.uci; fen = step.fen;
     if (cur.opened.line.length > 1) extra = ` The line runs ${packLineText(cur.opened)}.`;
-    const why = puzzleWhy(cur.opened);
+    const why = cur.opened.themes.some((t) => t.startsWith('mateIn')) ? '' : puzzleWhy(cur.opened);
     if (why) extra += ` ${why}`;
   }
   if (!uci) return;

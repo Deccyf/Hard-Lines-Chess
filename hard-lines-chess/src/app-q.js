@@ -483,9 +483,10 @@ async function finishWeakPuzzle() {
   const head = solved ? 'Solved.'
     : (cur.shown ? `The move is ${step.san}.` : (cur.hints ? 'Found — with a hint, so it counts as missed.' : 'Found — on a second look, so it counts as missed.'));
   // THE REASON, ALWAYS: what the move before it gave away, said on the
-  // board's own squares, before the theme names and the level.
-  const why = puzzleWhy(opened);
-  $('weakAnswer').textContent = `${head}${cur.shown ? line : ''}${why ? ` ${why}` : ''}${was}${level}${back}`;
+  // board's own squares, after the theme names and before the level.
+  // A mate's reason is its theme ("It was mate in one"), so it is not said twice.
+  const why = (opened.themes ?? []).some((t) => t.startsWith('mateIn')) ? '' : puzzleWhy(opened);
+  $('weakAnswer').textContent = `${head}${cur.shown ? line : ''}${was}${why ? ` ${why}` : ''}${level}${back}`;
   if (typeof Sound !== 'undefined') { if (solved) Sound.good(); else Sound.bad(); }
   $('weakPrompt').textContent = solved ? 'That is the one.' : (cur.shown ? 'Here is the answer.' : 'That is the one.');
 
