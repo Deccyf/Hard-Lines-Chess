@@ -776,4 +776,32 @@
   .week-grid b { display: block; font-size: 18px; }
   .week-grid span { font-size: 12px; color: var(--ink-soft); }
   .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+
+  /* ── openings, step by step ────────────────────────────────────────── */
+  .walk { list-style: none; margin: 0 auto; padding: 0; max-width: 440px; }
+  .walk button {
+    display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; width: 100%; min-height: 64px; padding: 0 12px 0 0;
+    border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer;
+  }
+  .walk .sqr { width: 64px; align-self: stretch; min-height: 64px; display: grid; place-items: center; font-size: 38px; line-height: 1; background: var(--board-light); color: #1b1f24; }
+  .walk li:nth-child(even) .sqr { background: var(--board-dark); }
+  .walk li:first-child .sqr { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+  .walk li:last-child .sqr { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+  .walk li.done .sqr { font-size: 26px; }
+  .walk li.next .sqr { box-shadow: inset 0 0 0 4px var(--accent); }
+  .walk li:not(.done):not(.next) .sqr { color: rgba(0, 0, 0, .38); }
+  .walk b { display: block; font-size: 15px; font-weight: 600; }
+  .walk li.next b { color: var(--accent); }
+  .walk small { color: var(--ink-soft); font-size: 13px; }
+  .walk button:hover b { text-decoration: underline; }
+  .path-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .path-top .progress { flex: 1; margin: 0; height: 10px; border-radius: 5px; }
+  .path-top .progress span { border-radius: 5px; transition: width .3s ease; }
+  .path-lives { font-size: 20px; letter-spacing: 2px; white-space: nowrap; }
+  .path-options { display: grid; gap: 8px; margin: 10px 0; }
+  .path-options .btn { text-align: left; white-space: normal; height: auto; line-height: 1.45; padding: 10px 12px; font-weight: 400; }
+  .path-options .right { background: var(--good-tint); border-color: var(--good); opacity: 1; }
+  .path-options .wrong { text-decoration: line-through; }
+  .path-day { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); margin-top: 10px; }
+  .path-day b { color: var(--ink); }
 </style>

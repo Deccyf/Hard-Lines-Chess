@@ -68,8 +68,9 @@ function openingCardState(opening) {
 }
 
 function renderOpenings() {
+  if (Openings.current || Path.where) return;
   renderOpeningStarters();
-  if (Openings.current) return;
+  renderPathHome();
   renderDeviations();
 
   const box = $('openingList');
@@ -103,6 +104,11 @@ function renderOpenings() {
       learn.addEventListener('click', () => startOpening(opening, 'learn'));
       const drill = el('button', 'btn' + (due ? ' primary' : ''), 'Test me');
       drill.addEventListener('click', () => startOpening(opening, 'drill'));
+      const { done: stepsDone, of: steps } = pathProgress(pathData(), opening);
+      const step = el('button', 'btn', stepsDone ? `Step by step · ${stepsDone} of ${steps}` : 'Step by step');
+      step.dataset.path = opening.id;
+      step.addEventListener('click', () => openPath(opening));
+      row.appendChild(step);
       row.appendChild(learn);
       row.appendChild(drill);
       item.appendChild(row);
@@ -113,14 +119,9 @@ function renderOpenings() {
   }
 }
 
-function openingBranchLine(opening, branch) {
-  if (branch === null) return { line: opening.line, ideas: opening.ideas };
-  const v = opening.variations[branch];
-  return { line: v.line, ideas: [...opening.ideas.slice(0, v.at), ...v.ideas] };
-}
-
 function startOpening(opening, mode, { branch = null, fromPly = 0 } = {}) {
   clearTimeout(Openings.timer);
+  hidePath();
   Openings.current = opening;
   Openings.branch = branch;
   Object.assign(Openings, openingBranchLine(opening, branch));
@@ -360,6 +361,15 @@ function onOpeningMove({ move, san }) {
   scheduleStep(260);
 }
 
+/** Put a run from memory on a line's card. False when it was clean and the card had already been set today. */
+function scoreOpeningRun(key, clean) {
+  const today = dayStamp();
+  const card = App.openings.cards[key] ?? SRS.fresh();
+  if (clean && card.set_on === today) return false;
+  App.openings.cards[key] = { ...SRS.review(card, clean), set_on: today };
+  return true;
+}
+
 async function finishOpening() {
   Openings.view.locked = false;
   renderOpeningStep();
@@ -377,12 +387,10 @@ async function finishOpening() {
     // minute used to take a card from tomorrow to a fortnight out. A clean
     // run on a day the card was already set CONFIRMS it and moves nothing; a
     // failed run always counts, whatever day it is.
-    const today = dayStamp();
     const clean = Openings.wrong === 0;
-    if (clean && card.set_on === today) {
+    if (!scoreOpeningRun(key, clean)) {
       $('openingResult').textContent = `Clean again. ${what} was already scheduled today, so this run confirms it rather than pushing it further out.`;
     } else {
-      App.openings.cards[key] = { ...SRS.review(card, clean), set_on: today };
       await Store.set('openings', App.openings);
       $('openingResult').textContent = clean
         ? `Clean run. ${what} comes back later rather than sooner.`

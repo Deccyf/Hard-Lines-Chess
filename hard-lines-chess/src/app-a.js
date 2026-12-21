@@ -104,7 +104,7 @@ function applyPrefs() {
 }
 
 function allViews() {
-  return [Play.view, Openings.view, Review.view, Drill.view, Practice.view, Puzzles.view, Weak.view, typeof Course === 'undefined' ? null : Course.view];
+  return [Play.view, Openings.view, Review.view, Drill.view, Practice.view, Puzzles.view, Weak.view, typeof Course === 'undefined' ? null : Course.view, typeof Path === 'undefined' ? null : Path.view];
 }
 
 async function savePrefs() {
@@ -258,7 +258,13 @@ function renderToday() {
   const leak = deviationTask();
   if (leak) rows.push(leak);
 
-  const openings = dueOpenings();
+  // THE OPENING BEING LEARNT, by its next lesson — and then only the lines
+  // already met are offered below it: twenty-four openings not started are not
+  // something owed to somebody who has picked one.
+  const path = pathTodayRow();
+  if (path) rows.push(path);
+
+  const openings = dueOpenings().filter((o) => !path || (App.openings.cards[o.id]?.seen ?? 0) > 0);
   if (openings.length) {
     rows.push({
       kind: 'Openings',

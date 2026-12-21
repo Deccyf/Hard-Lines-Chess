@@ -95,6 +95,7 @@ async function loadStored() {
   // Restore anything a stored shape is missing, so a document written by an
   // older version of this page cannot crash a newer one.
   App.openings.cards ??= {};
+  App.openings.path = openingPathData(App.openings.path);
   App.drills.items ??= [];
   App.history.bands ??= {};
   App.history.maia ??= {};
@@ -135,6 +136,7 @@ async function boot() {
   Notation.view = makeBoardView($('notationBoard'), { onMove: onNotationMove });
   Practice.view = makeBoardView($('practiceBoard'), { onMove: onPracticeMove });
   Practice.bar = makeEvalBar($('practiceEval'));
+  Path.view = makeBoardView($('pathBoard'), { interactive: false, onMove: onPathMove });
   Course.view = makeBoardView($('courseBoard'), { interactive: false, onMove: onCourseMove });
   applyPrefs();
 
@@ -436,6 +438,7 @@ async function boot() {
 
   setupLearning();
   setupCourse();
+  setupPath();
   newPlayGame();
   show('today');
 

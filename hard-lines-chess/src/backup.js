@@ -52,7 +52,7 @@ const listOrAbsent = (v) => v === undefined || Array.isArray(v);
  */
 const BACKUP_SHAPES = {
   prefs: isPlainObject,
-  openings: (v) => isPlainObject(v) && (v.cards === undefined || isPlainObject(v.cards)),
+  openings: (v) => isPlainObject(v) && (v.cards === undefined || isPlainObject(v.cards)) && (v.path === undefined || isPlainObject(v.path)),
   drills: (v) => isPlainObject(v) && listOrAbsent(v.items),
   history: (v) => isPlainObject(v) && listOrAbsent(v.games) && (v.bands === undefined || isPlainObject(v.bands))
     && (v.maia === undefined || isPlainObject(v.maia)),
@@ -279,7 +279,7 @@ function copyHoldsNothing() {
   if (held.games || held.drills || held.puzzles || held.played) return false;
   const any = (v) => (Array.isArray(v) ? v.length > 0 : (v !== null && typeof v === 'object' ? Object.keys(v).length > 0 : Boolean(v)));
   const of = (name) => Store.cache[name];
-  return !any(of('openings')?.cards) && !any(of('teaching')?.games) && !any(of('endgames')) && !any(of('vision'))
+  return !any(of('openings')?.cards) && !any(of('openings')?.path?.done) && !any(of('teaching')?.games) && !any(of('endgames')) && !any(of('vision'))
     && !any(of('storm')) && !any(of('weakspots')?.log) && !any(of('weakspots')?.done) && !any(of('daily')?.days)
     && !any(of('course')?.lessons);
 }

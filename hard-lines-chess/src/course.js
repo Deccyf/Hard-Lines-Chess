@@ -288,7 +288,7 @@ const COURSE = [
       {
         id: 'first-opening', title: 'A first opening',
         idea: 'Learn one opening for White and one answer for Black, and play them every game. The Italian Game is a good first one for White: it follows every rule above. Against 1.e4 as Black, answering 1...e5 and bringing your knights out does the same.',
-        link: { section: 'openings', label: 'Open the Italian Game', opening: 'italian-game' },
+        link: { section: 'openings', label: 'Learn the Italian Game, step by step', opening: 'italian-game' },
       },
     ],
   },

@@ -781,6 +781,34 @@
   .week-grid b { display: block; font-size: 18px; }
   .week-grid span { font-size: 12px; color: var(--ink-soft); }
   .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+
+  /* ── openings, step by step ────────────────────────────────────────── */
+  .walk { list-style: none; margin: 0 auto; padding: 0; max-width: 440px; }
+  .walk button {
+    display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; width: 100%; min-height: 64px; padding: 0 12px 0 0;
+    border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer;
+  }
+  .walk .sqr { width: 64px; align-self: stretch; min-height: 64px; display: grid; place-items: center; font-size: 38px; line-height: 1; background: var(--board-light); color: #1b1f24; }
+  .walk li:nth-child(even) .sqr { background: var(--board-dark); }
+  .walk li:first-child .sqr { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+  .walk li:last-child .sqr { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+  .walk li.done .sqr { font-size: 26px; }
+  .walk li.next .sqr { box-shadow: inset 0 0 0 4px var(--accent); }
+  .walk li:not(.done):not(.next) .sqr { color: rgba(0, 0, 0, .38); }
+  .walk b { display: block; font-size: 15px; font-weight: 600; }
+  .walk li.next b { color: var(--accent); }
+  .walk small { color: var(--ink-soft); font-size: 13px; }
+  .walk button:hover b { text-decoration: underline; }
+  .path-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .path-top .progress { flex: 1; margin: 0; height: 10px; border-radius: 5px; }
+  .path-top .progress span { border-radius: 5px; transition: width .3s ease; }
+  .path-lives { font-size: 20px; letter-spacing: 2px; white-space: nowrap; }
+  .path-options { display: grid; gap: 8px; margin: 10px 0; }
+  .path-options .btn { text-align: left; white-space: normal; height: auto; line-height: 1.45; padding: 10px 12px; font-weight: 400; }
+  .path-options .right { background: var(--good-tint); border-color: var(--good); opacity: 1; }
+  .path-options .wrong { text-decoration: line-through; }
+  .path-day { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); margin-top: 10px; }
+  .path-day b { color: var(--ink); }
 </style>
 
 </head>
@@ -1116,8 +1144,9 @@
 
   <!-- OPENINGS -->
   <section id="section-openings" hidden>
-    <div class="panel" id="openingStarters" hidden></div>
     <div id="openingBrowse">
+      <div class="panel" id="pathHome"></div>
+      <div class="panel" id="openingStarters" hidden></div>
       <!-- Where your games left the repertoire comes first: it is the only
            thing on this screen that knows anything about you. -->
       <div class="panel" id="deviationPanel" hidden>
@@ -1156,6 +1185,50 @@
         <p class="note">Every line and branch has been checked move by move against this app's engine, and none leaves
           you worse than about half a point.</p>
       </details>
+    </div>
+
+    <!-- STEP BY STEP: an opening as a pawn's walk up the board, a lesson a square. -->
+    <div id="pathMap" hidden>
+      <div class="panel">
+        <div class="opening-head">
+          <h2 id="pathName"></h2>
+          <span class="opening-eco" id="pathSide"></span>
+        </div>
+        <p class="note" id="pathSaid"></p>
+        <div class="row">
+          <button class="btn primary" id="pathStart" type="button"></button>
+          <button class="btn" id="pathWalk" type="button">Read the line through</button>
+          <button class="btn" id="pathMapClose" type="button">All openings</button>
+        </div>
+      </div>
+      <ol class="walk" id="pathSquares"></ol>
+    </div>
+
+    <div id="pathLesson" hidden>
+      <div class="path-top">
+        <button class="btn" id="pathLeave" type="button" aria-label="Leave the lesson">✕</button>
+        <div class="progress" role="progressbar" aria-label="How far through the lesson" aria-valuemin="0" aria-valuemax="100" id="pathBar"><span id="pathFill"></span></div>
+        <span class="path-lives" id="pathLives" hidden></span>
+      </div>
+      <div class="layout">
+        <div><div id="pathBoard"></div></div>
+        <div>
+          <div class="panel">
+            <p class="task-kind" id="pathKind"></p>
+            <p class="prompt" id="pathAsk"></p>
+            <div class="path-options" id="pathOptions" hidden></div>
+            <p class="idea" id="pathAnswer" aria-live="polite"></p>
+            <div class="row">
+              <button class="btn primary" id="pathNext" type="button" hidden>Next</button>
+              <button class="btn" id="pathHint" type="button" hidden>Hint</button>
+              <button class="btn" id="pathShow" type="button" hidden>Show me</button>
+            </div>
+            <!-- The reasons come after what to do, so that on a phone the
+                 instruction is under the board and not below the fold. -->
+            <div id="pathReasons"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="openingStudy" hidden>
@@ -8251,7 +8324,7 @@ const COURSE = [
       {
         id: 'first-opening', title: 'A first opening',
         idea: 'Learn one opening for White and one answer for Black, and play them every game. The Italian Game is a good first one for White: it follows every rule above. Against 1.e4 as Black, answering 1...e5 and bringing your knights out does the same.',
-        link: { section: 'openings', label: 'Open the Italian Game', opening: 'italian-game' },
+        link: { section: 'openings', label: 'Learn the Italian Game, step by step', opening: 'italian-game' },
       },
     ],
   },
@@ -8402,6 +8475,309 @@ function courseChoiceAnswer(goal, fen) {
   const board = new Board(fen);
   const move = moveFromUci(board, goal.show);
   return move ? toSan(board, move) : null;
+}
+
+
+// ── openings, step by step ─────────────────────────────────────────────────
+//
+// The Openings screen could walk you through a line and then test the whole
+// of it. Between those two there was nothing, and twelve moves at once is a
+// lot to be left alone with. This cuts every opening in openings.js into
+// lessons of a few minutes: meet three or four of your moves, say what one of
+// them is for, play them back from the start; then the whole line; then each
+// way the opponent leaves it; then all of it mixed up.
+//
+// THE PATH IS A PAWN'S. Seven or eight lessons, a square each, and on the
+// last one it queens.
+//
+// NOTHING HERE IS NEW CHESS. Every move and every reason comes from
+// openings.js, which verify-openings.mjs checks on a board. This file decides
+// what is asked, in what order, and when it is asked again.
+//
+// THREE RULES ABOUT ASKING:
+//
+//   1. A MISS COMES BACK BEFORE THE LESSON ENDS, and again until it is right
+//      first time. The mixed test is the exception: three misses end it.
+//   2. EVERY MOVE HAS ITS OWN MEMORY. A line is not forgotten as a whole, one
+//      move in it is, so each of your moves carries its own card on the
+//      app's one scheduler, and practice asks for the moves that are due.
+//   3. ONCE A DAY IS ENOUGH TO MOVE A CARD ON. Right three times in one
+//      sitting is one thing remembered; a miss always counts.
+//
+// Nothing in this file touches the page.
+
+/** How many of your moves one lesson may introduce on the main line. */
+const PATH_CHUNK = 4;
+/** Misses allowed in the mixed test, how much it asks, and how much a practice asks. */
+const PATH_LIVES = 3;
+const PATH_MIXED = 12;
+const PATH_PRACTICE = 12;
+/** XP: for a lesson, for one with no misses on top, for the mixed test, for a practice. */
+const PATH_XP = { lesson: 10, clean: 5, mixed: 20, practice: 10 };
+const PATH_GOALS = [10, 20, 40];
+
+/** What is kept, with anything missing or unreadable filled in. */
+function openingPathData(stored) {
+  const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const src = plain(stored);
+  return {
+    current: typeof src.current === 'string' ? src.current : null,
+    done: plain(src.done),        // lesson id -> { at, right, of, times }
+    moves: plain(src.moves),      // move key -> its card
+    xp: Number.isFinite(src.xp) && src.xp > 0 ? src.xp : 0,
+    goal: PATH_GOALS.includes(src.goal) ? src.goal : 20,
+    days: plain(src.days),        // day -> { xp, done, run }, counted by daily.js
+    best: Number.isFinite(src.best) ? src.best : 0,
+  };
+}
+
+/** The moves and reasons of one line: the main one, or a branch written out from move one. */
+function openingBranchLine(opening, branch) {
+  if (branch === null) return { line: opening.line, ideas: opening.ideas };
+  const v = opening.variations[branch];
+  return { line: v.line, ideas: [...opening.ideas.slice(0, v.at), ...v.ideas] };
+}
+
+/** A position as far as a repertoire cares: the board, whose move, castling, en passant. */
+const pathPlace = (fen) => fen.split(' ').slice(0, 4).join(' ');
+
+/**
+ * Your moves in one line, in order: the position each is played from, the
+ * reply before it with its reason, and the key its memory is kept under.
+ * The key has the opening in it, because the first position of every opening
+ * is the same and the move is not.
+ */
+function pathNodes(opening, branch = null) {
+  const { line, ideas } = openingBranchLine(opening, branch);
+  const mine = opening.side === 'white' ? 0 : 1;
+  const board = new Board();
+  const nodes = [];
+  let before = null;
+  line.forEach((san, ply) => {
+    const fen = board.fen();
+    const move = sanToMove(board, san);
+    if (ply % 2 === mine) {
+      nodes.push({
+        opening: opening.id, branch, ply, fen, san, uci: moveToUci(move), idea: ideas[ply],
+        before: before?.fen ?? null, theirUci: before?.uci ?? null, theirSan: before?.san ?? null, theirIdea: before?.idea ?? null,
+        key: `${opening.id}|${pathPlace(fen)}|${san}`,
+      });
+    }
+    before = { fen, uci: moveToUci(move), san, idea: ideas[ply] };
+    board.make(move);
+  });
+  return nodes;
+}
+
+/** Every line of an opening, main line first, as { branch, at, name, nodes }. */
+function pathLines(opening) {
+  return [
+    { branch: null, at: 0, name: 'Main line', nodes: pathNodes(opening) },
+    ...(opening.variations ?? []).map((v, branch) => ({ branch, at: v.at, name: v.name, nodes: pathNodes(opening, branch) })),
+  ];
+}
+
+/**
+ * An opening's lessons, in order:
+ *   learn  — a stretch of the main line, `from`..`to` in your moves
+ *   line   — the whole main line from memory
+ *   branch — one way they leave it
+ *   mixed  — any of it, out of order, with three misses
+ */
+function pathLessons(opening) {
+  const mine = pathNodes(opening).length;
+  const parts = Math.ceil(mine / PATH_CHUNK);
+  const out = [];
+  let from = 0;
+  for (let i = 0; i < parts; i++) {
+    const to = from + Math.ceil((mine - from) / (parts - i));
+    out.push({ id: `${opening.id}/learn/${i}`, kind: 'learn', from, to, title: `Your moves ${from + 1} to ${to}` });
+    from = to;
+  }
+  out.push({ id: `${opening.id}/line`, kind: 'line', title: 'The whole line, from memory' });
+  (opening.variations ?? []).forEach((v, branch) => {
+    out.push({ id: `${opening.id}/branch/${branch}`, kind: 'branch', branch, title: v.name });
+  });
+  out.push({ id: `${opening.id}/mixed`, kind: 'mixed', title: 'All of it, mixed up' });
+  return out;
+}
+
+/** How far along an opening's path somebody is, and the lesson that is next (null when all are done). */
+function pathProgress(data, opening) {
+  const lessons = pathLessons(opening);
+  return {
+    lessons,
+    done: lessons.filter((l) => data.done[l.id]).length,
+    of: lessons.length,
+    next: lessons.find((l) => !data.done[l.id]) ?? null,
+  };
+}
+
+/** The first sentence of a reason — or two, when the first is too short to say anything by itself. */
+function pathReason(idea) {
+  const parts = String(idea).split(/(?<=[.?!]) (?=[A-Z])/);
+  let text = parts[0];
+  if (text.length < 70 && parts[1]) text += ` ${parts[1]}`;
+  return text;
+}
+
+function pathShuffle(list, rng) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** The piece a written move moves: its letter, 'O' for castling, 'P' for a pawn. */
+const pathPiece = (san) => (/^[KQRBNO]/.test(san) ? san[0] : 'P');
+
+/**
+ * "What is this move for?" — the right reason among two that belong to other
+ * moves of the same opening. ANOTHER PIECE'S REASONS, so that a wrong option
+ * is wrong about the move on the board and not merely less apt: two bishop
+ * moves can share a purpose, a bishop move and a pawn push here do not.
+ * Null where the opening has not two such reasons to offer.
+ */
+function pathWhy(node, { san, idea, uci, fen, theirs = false }, pool, rng) {
+  const answer = pathReason(idea);
+  const others = [];
+  for (const p of pathShuffle(pool, rng)) {
+    const reason = pathReason(p.idea);
+    if (pathPiece(p.san) === pathPiece(san) || reason === answer || others.includes(reason)) continue;
+    others.push(reason);
+    if (others.length === 2) break;
+  }
+  if (others.length < 2) return null;
+  return { type: 'why', node, san, uci, fen, theirs, answer, idea, options: pathShuffle([answer, ...others], rng) };
+}
+
+/** What a lesson asks, in order. */
+function pathItems(opening, lesson, rng = Math.random) {
+  const lines = pathLines(opening);
+  const main = lines[0].nodes;
+  const show = (node) => ({ type: 'show', node });
+  const play = (node) => ({ type: 'play', node });
+
+  if (lesson.kind === 'line') return main.map(play);
+
+  if (lesson.kind === 'learn') {
+    const taught = main.slice(lesson.from, lesson.to);
+    // The move asked about is not the last one shown, which is still in mind —
+    // nor castling, whose reason begins with the word.
+    const asked = pathShuffle(taught.slice(0, -1).filter((n) => pathPiece(n.san) !== 'O'), rng)[0] ?? taught[0];
+    const why = pathWhy(asked, asked, main, rng);
+    return [...taught.map(show), ...(why ? [why] : []), ...main.slice(0, lesson.to).map(play)];
+  }
+
+  if (lesson.kind === 'branch') {
+    const { at, nodes } = lines[lesson.branch + 1];
+    const taught = nodes.filter((n) => n.ply >= at);
+    // What THEY are up to, set beside what the other departures are up to.
+    const first = taught[0];
+    const theirs = lines.slice(1).map((l) => l.nodes.find((n) => n.ply >= l.at)).filter(Boolean)
+      .map((n) => ({ san: n.theirSan, idea: n.theirIdea }));
+    const why = pathWhy(first, { san: first.theirSan, idea: first.theirIdea, uci: first.theirUci, fen: first.before, theirs: true }, theirs, rng)
+      ?? pathWhy(first, first, taught, rng);
+    return [...taught.map(show), ...(why ? [why] : []), ...taught.map(play)];
+  }
+
+  // MIXED: every way the game can go is in it, starting with your answer to
+  // each departure, and then whatever else fills it up. A position that two
+  // lines share is asked once.
+  const seen = new Set();
+  const once = (nodes) => nodes.filter((n) => !seen.has(pathPlace(n.fen)) && seen.add(pathPlace(n.fen)));
+  const answers = once(lines.slice(1).map((l) => l.nodes.find((n) => n.ply >= l.at)).filter(Boolean));
+  const rest = once(pathShuffle(lines.flatMap((l) => l.nodes.filter((n) => n.ply >= Math.max(2, l.at))), rng));
+  return pathShuffle([...answers, ...rest.slice(0, Math.max(0, PATH_MIXED - answers.length))], rng).map(play);
+}
+
+/** The moves whose memory is due, from every opening begun, oldest first: up to one practice's worth. */
+function pathDue(data, openings, limit = PATH_PRACTICE) {
+  const out = [];
+  for (const opening of openings) {
+    if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
+    const met = new Set();
+    for (const { nodes } of pathLines(opening)) {
+      for (const node of nodes) {
+        if (met.has(node.key) || !data.moves[node.key]) continue;
+        met.add(node.key);
+        if (SRS.isDue(data.moves[node.key])) out.push(node);
+      }
+    }
+  }
+  return out.sort((a, b) => (data.moves[a.key].due ?? 0) - (data.moves[b.key].due ?? 0)).slice(0, limit);
+}
+
+/** One move remembered, or not. A clean answer moves its card once a day, unless it is due; a miss always counts. */
+function pathRemember(data, key, clean, today) {
+  const card = data.moves[key] ?? SRS.fresh();
+  if (clean && card.set_on === today && !SRS.isDue(card)) return;
+  data.moves[key] = { ...SRS.review(card, clean), set_on: today };
+}
+
+/**
+ * Another move of this opening that belongs in this position — the same place
+ * reached by two lines that go on differently. It is not the move asked for,
+ * and it is not wrong either.
+ */
+function pathAlsoRight(opening, node, san) {
+  const bare = (s) => s.replace(/[+#]$/, '');
+  if (bare(san) === bare(node.san)) return false;
+  return pathLines(opening).some((l) => l.nodes.some((n) => pathPlace(n.fen) === pathPlace(node.fen) && bare(n.san) === bare(san)));
+}
+
+// ── a lesson being done ────────────────────────────────────────────────────
+
+/** Start a run through some items. `lives` is null where a miss is asked again instead. */
+function pathRun(items, { lives = null } = {}) {
+  return { queue: [...items], at: 0, missed: false, right: 0, of: items.filter((i) => i.type !== 'show').length, lives, out: false };
+}
+
+/** The item being asked, or null at the end. */
+const pathItem = (run) => (run.out ? null : run.queue[run.at] ?? null);
+
+/** The item on the board was missed. Counted once however many tries it takes. */
+function pathMiss(run) {
+  if (run.missed || pathItem(run)?.type === 'show') return;
+  run.missed = true;
+  if (run.lives !== null) run.lives -= 1;
+}
+
+/** The item on the board is finished with: on to the next, and a missed one goes to the back. */
+function pathNext(run) {
+  const item = run.queue[run.at];
+  if (!item) return;
+  if (item.type !== 'show') {
+    if (!run.missed && !item.again) run.right += 1;
+    if (run.missed && run.lives === null) run.queue.push({ ...item, again: true });
+  }
+  if (run.lives !== null && run.lives <= 0) run.out = true;
+  run.at += 1;
+  run.missed = false;
+}
+
+/** How far along a run is, 0 to 1. A miss makes the lesson longer, never the bar shorter than it was at the last step. */
+const pathShare = (run) => (run.queue.length ? run.at / run.queue.length : 1);
+
+/** What finishing something is worth. */
+function pathWorth(kind, run) {
+  if (run.out) return 0;
+  if (kind === 'mixed') return PATH_XP.mixed;
+  if (kind === 'practice') return PATH_XP.practice;
+  return PATH_XP.lesson + (run.of > 0 && run.right === run.of ? PATH_XP.clean : 0);
+}
+
+/** Add XP to the day, and mark the day once it reaches the goal — a day once reached stays reached. */
+function pathEarn(data, xp, now = Date.now()) {
+  const key = dayKey(now);
+  const day = { ...(data.days[key] ?? {}) };
+  day.xp = (day.xp ?? 0) + xp;
+  day.done = Boolean(day.done) || day.xp >= data.goal;
+  data.xp += xp;
+  markDay(data, key, day);
+  return day;
 }
 
 
@@ -15280,7 +15656,7 @@ function applyPrefs() {
 }
 
 function allViews() {
-  return [Play.view, Openings.view, Review.view, Drill.view, Practice.view, Puzzles.view, Weak.view, typeof Course === 'undefined' ? null : Course.view];
+  return [Play.view, Openings.view, Review.view, Drill.view, Practice.view, Puzzles.view, Weak.view, typeof Course === 'undefined' ? null : Course.view, typeof Path === 'undefined' ? null : Path.view];
 }
 
 async function savePrefs() {
@@ -15434,7 +15810,13 @@ function renderToday() {
   const leak = deviationTask();
   if (leak) rows.push(leak);
 
-  const openings = dueOpenings();
+  // THE OPENING BEING LEARNT, by its next lesson — and then only the lines
+  // already met are offered below it: twenty-four openings not started are not
+  // something owed to somebody who has picked one.
+  const path = pathTodayRow();
+  if (path) rows.push(path);
+
+  const openings = dueOpenings().filter((o) => !path || (App.openings.cards[o.id]?.seen ?? 0) > 0);
   if (openings.length) {
     rows.push({
       kind: 'Openings',
@@ -16177,8 +16559,9 @@ function openingCardState(opening) {
 }
 
 function renderOpenings() {
+  if (Openings.current || Path.where) return;
   renderOpeningStarters();
-  if (Openings.current) return;
+  renderPathHome();
   renderDeviations();
 
   const box = $('openingList');
@@ -16212,6 +16595,11 @@ function renderOpenings() {
       learn.addEventListener('click', () => startOpening(opening, 'learn'));
       const drill = el('button', 'btn' + (due ? ' primary' : ''), 'Test me');
       drill.addEventListener('click', () => startOpening(opening, 'drill'));
+      const { done: stepsDone, of: steps } = pathProgress(pathData(), opening);
+      const step = el('button', 'btn', stepsDone ? `Step by step · ${stepsDone} of ${steps}` : 'Step by step');
+      step.dataset.path = opening.id;
+      step.addEventListener('click', () => openPath(opening));
+      row.appendChild(step);
       row.appendChild(learn);
       row.appendChild(drill);
       item.appendChild(row);
@@ -16222,14 +16610,9 @@ function renderOpenings() {
   }
 }
 
-function openingBranchLine(opening, branch) {
-  if (branch === null) return { line: opening.line, ideas: opening.ideas };
-  const v = opening.variations[branch];
-  return { line: v.line, ideas: [...opening.ideas.slice(0, v.at), ...v.ideas] };
-}
-
 function startOpening(opening, mode, { branch = null, fromPly = 0 } = {}) {
   clearTimeout(Openings.timer);
+  hidePath();
   Openings.current = opening;
   Openings.branch = branch;
   Object.assign(Openings, openingBranchLine(opening, branch));
@@ -16469,6 +16852,15 @@ function onOpeningMove({ move, san }) {
   scheduleStep(260);
 }
 
+/** Put a run from memory on a line's card. False when it was clean and the card had already been set today. */
+function scoreOpeningRun(key, clean) {
+  const today = dayStamp();
+  const card = App.openings.cards[key] ?? SRS.fresh();
+  if (clean && card.set_on === today) return false;
+  App.openings.cards[key] = { ...SRS.review(card, clean), set_on: today };
+  return true;
+}
+
 async function finishOpening() {
   Openings.view.locked = false;
   renderOpeningStep();
@@ -16486,12 +16878,10 @@ async function finishOpening() {
     // minute used to take a card from tomorrow to a fortnight out. A clean
     // run on a day the card was already set CONFIRMS it and moves nothing; a
     // failed run always counts, whatever day it is.
-    const today = dayStamp();
     const clean = Openings.wrong === 0;
-    if (clean && card.set_on === today) {
+    if (!scoreOpeningRun(key, clean)) {
       $('openingResult').textContent = `Clean again. ${what} was already scheduled today, so this run confirms it rather than pushing it further out.`;
     } else {
-      App.openings.cards[key] = { ...SRS.review(card, clean), set_on: today };
       await Store.set('openings', App.openings);
       $('openingResult').textContent = clean
         ? `Clean run. ${what} comes back later rather than sooner.`
@@ -25339,7 +25729,7 @@ function showLessonLink(lesson) {
     show(link.section);
     if (link.opening) {
       const opening = OPENINGS.find((o) => o.id === link.opening);
-      if (opening) startOpening(opening, 'learn');
+      if (opening) openPath(opening);
     }
   };
   $('courseMark').hidden = Boolean(App.course.lessons[lesson.id]?.done);
@@ -25796,7 +26186,7 @@ function renderOpeningStarters() {
     if (!opening) continue;
     const b = el('button', 'btn', label);
     b.type = 'button';
-    b.addEventListener('click', () => startOpening(opening, 'learn'));
+    b.addEventListener('click', () => openPath(opening));
     row.appendChild(b);
   }
   box.appendChild(row);
@@ -26194,6 +26584,477 @@ function renderPlainEval(cp) {
 }
 
 
+// ── openings, step by step: the screen ─────────────────────────────────────
+//
+// src/opening-path.js decides what is asked and when it is asked again. This
+// puts it on a board. Three views inside Openings:
+//
+//   the panel at the top — the opening being learnt, what is due for
+//                          practice, and today's XP
+//   the map              — the opening as a pawn's walk, a square a lesson
+//   a lesson             — one thing at a time, on one board
+//
+// A MOVE IS ALWAYS PLAYED, never only read. A move being taught is drawn as
+// an arrow and you play it; later the arrow is not there.
+//
+// THE BOARD CARRIES ON WHERE IT CAN. When the next question is the next move
+// of the same line, their reply is simply played; only a question from
+// somewhere else sets the board up again.
+
+const Path = {
+  view: null,
+  where: null,       // null | 'map' | 'lesson'
+  opening: null,     // the opening on the map
+  lesson: null,      // the lesson, or { kind: 'practice' }
+  run: null,
+  ready: false,      // the board is taking an answer
+  settled: false,    // the item on the board has been answered
+  tries: 0,
+  turn: 0,           // which item a late timer belongs to
+};
+
+const PATH_REPLY_MS = 420;
+const PATH_ON_MS = 650;
+
+const pathData = () => (App.openings.path ??= openingPathData(null));
+const pathOpening = (id) => OPENINGS.find((o) => o.id === id) ?? null;
+
+// ── the panel on Openings ──────────────────────────────────────────────────
+
+function renderPathHome() {
+  const box = $('pathHome');
+  const data = pathData();
+  box.innerHTML = '';
+  const opening = pathOpening(data.current);
+  const due = pathDue(data, OPENINGS).length;
+  const button = (text, go, primary = false, id = null) => {
+    const b = el('button', 'btn' + (primary ? ' primary' : ''), text);
+    b.type = 'button';
+    if (id) b.id = id;
+    b.addEventListener('click', go);
+    return b;
+  };
+  const row = el('div', 'row');
+
+  if (!opening) {
+    box.appendChild(el('h2', null, 'Learn an opening step by step'));
+    box.appendChild(el('p', 'note', 'Pick an opening and take it a few minutes at a time: three or four moves, why they are played, then from memory — and then what to do when your opponent plays something else. Press “Step by step” on any opening below.'));
+    if ($('openingStarters').hidden) row.appendChild(button('Start with the Italian Game', () => openPath(pathOpening('italian-game')), true));
+  } else {
+    const { done, of, next } = pathProgress(data, opening);
+    box.appendChild(el('p', 'task-kind', `You are learning · ${done} of ${of}`));
+    box.appendChild(el('h2', null, opening.name));
+    box.appendChild(el('p', 'note', next ? `Next: ${next.title}.` : 'Every lesson is done. Practice keeps it, and another opening is there when you want one.'));
+    if (next) row.appendChild(button(done ? 'Continue' : 'Start', () => startPathLesson(opening, next), true, 'pathContinue'));
+    row.appendChild(button('See the path', () => openPath(opening)));
+  }
+  // OFFERED FOR WHAT IS DUE, from every opening begun and not only this one.
+  if (due) row.appendChild(button(`Practise ${due} ${due === 1 ? 'move' : 'moves'}`, startPathPractice, false, 'pathPractise'));
+  box.appendChild(row);
+  if (data.xp) box.appendChild(pathDayLine());
+}
+
+/** Today's XP against the goal, the run of days, and the goal itself. */
+function pathDayLine() {
+  const data = pathData();
+  const line = el('div', 'path-day');
+  const xp = data.days[dayKey()]?.xp ?? 0;
+  const { run } = dailyRun(data.days);
+  const today = el('span');
+  today.innerHTML = `Today <b>${xp} of ${data.goal} XP</b>`;
+  line.appendChild(today);
+  if (run > 0) {
+    const days = el('span');
+    days.innerHTML = `<b>${run}</b> ${run === 1 ? 'day' : 'days running'}`;
+    line.appendChild(days);
+  }
+  const label = el('label');
+  label.appendChild(document.createTextNode('Daily goal '));
+  const pick = el('select');
+  pick.id = 'pathGoal';
+  for (const goal of PATH_GOALS) {
+    const o = el('option', null, `${goal} XP`);
+    o.value = goal;
+    o.selected = goal === data.goal;
+    pick.appendChild(o);
+  }
+  pick.addEventListener('change', () => {
+    data.goal = Number(pick.value);
+    // A lower goal may already have been met today; a higher one takes nothing back.
+    if (xp) pathEarn(data, 0);
+    Store.set('openings', App.openings);
+    renderPathHome();
+  });
+  label.appendChild(pick);
+  line.appendChild(label);
+  return line;
+}
+
+/** The row on Today for the opening being learnt: its next lesson, or the moves due. */
+function pathTodayRow() {
+  const data = pathData();
+  const opening = pathOpening(data?.current);
+  if (!opening) return null;
+  const { done, of, next } = pathProgress(data, opening);
+  const due = pathDue(data, OPENINGS).length;
+  if (!next && !due) return null;
+  // What was learnt comes before anything new, once there is enough of it.
+  const practise = due && (!next || due >= 6);
+  return {
+    kind: 'Opening, step by step',
+    title: practise ? `${due} opening ${due === 1 ? 'move' : 'moves'} to practise` : `${esc(opening.name)}: ${esc(next.title)}`,
+    note: practise ? 'Moves you have learnt, asked again as they start to fade.' : `${done} of ${of} lessons done.`,
+    action: practise ? 'Practise' : 'Continue',
+    go: () => { show('openings'); if (practise) startPathPractice(); else startPathLesson(opening, next); },
+  };
+}
+
+// ── which view is up ───────────────────────────────────────────────────────
+
+/** Put away the map and the lesson, whatever is going on in them. */
+function hidePath() {
+  Path.where = null;
+  Path.run = null;
+  Path.lesson = null;
+  Path.ready = false;
+  Path.turn++;
+  $('pathMap').hidden = true;
+  $('pathLesson').hidden = true;
+}
+
+function showPathView(where) {
+  if (Openings.current) closeOpening();
+  hidePath();
+  Path.where = where;
+  $('openingBrowse').hidden = true;
+  $('openingStudy').hidden = true;
+  $(where === 'map' ? 'pathMap' : 'pathLesson').hidden = false;
+  window.scrollTo?.({ top: 0 });
+}
+
+function closePath() {
+  hidePath();
+  $('openingBrowse').hidden = false;
+  renderOpenings();
+}
+
+// ── the map ────────────────────────────────────────────────────────────────
+
+/** Open an opening's path, and make it the one being learnt. */
+function openPath(opening) {
+  if (pathData().current !== opening.id) {
+    pathData().current = opening.id;
+    Store.set('openings', App.openings);
+  }
+  Path.opening = opening;
+  showPathView('map');
+  const { lessons, done, of, next } = pathProgress(pathData(), opening);
+  const white = opening.side === 'white';
+  $('pathName').textContent = opening.name;
+  $('pathSide').textContent = `You play ${white ? 'White' : 'Black'}`;
+  $('pathSaid').textContent = next
+    ? `${of} short lessons, a square at a time. ${done ? `${done} done. ` : ''}Your pawn queens on the last one.`
+    : 'Your pawn has queened: every lesson is done. Any of them can be taken again.';
+  $('pathStart').hidden = !next;
+  if (next) {
+    $('pathStart').textContent = done ? 'Continue' : 'Start';
+    $('pathStart').onclick = () => startPathLesson(opening, next);
+  }
+  $('pathWalk').onclick = () => startOpening(opening, 'learn');
+
+  const list = $('pathSquares');
+  list.innerHTML = '';
+  for (const lesson of lessons) {
+    const had = pathData().done[lesson.id];
+    const isNext = next?.id === lesson.id;
+    const li = el('li', had ? 'done' : (isNext ? 'next' : ''));
+    const b = el('button');
+    b.type = 'button';
+    b.dataset.lesson = lesson.id;
+    // The pawn stands on the next square; what it has passed is ticked; the
+    // queen waits at the end — and is what it has become when all is done.
+    const mark = lesson.kind === 'mixed' ? (isNext ? '♟' : '♛') : (had ? '✓' : (isNext ? '♟' : ''));
+    const square = el('span', 'sqr', mark ? mark + '\uFE0E' : '');
+    square.setAttribute('aria-hidden', 'true');
+    b.appendChild(square);
+    const words = el('span');
+    words.appendChild(el('b', null, lesson.kind === 'branch' ? `If they play: ${lesson.title}` : lesson.title));
+    words.appendChild(el('small', null, had
+      ? (lesson.kind === 'mixed' ? 'Passed' : `Done · ${had.right} of ${had.of} first time`)
+      : (isNext ? 'Next' : { learn: 'New moves', line: 'A test', branch: 'New moves', mixed: 'A test, with three misses allowed' }[lesson.kind])));
+    b.appendChild(words);
+    b.addEventListener('click', () => startPathLesson(opening, lesson));
+    li.appendChild(b);
+    list.appendChild(li);
+  }
+}
+
+// ── a lesson ───────────────────────────────────────────────────────────────
+
+function startPathLesson(opening, lesson) {
+  pathData().current = opening.id;
+  showPathView('lesson');
+  Path.opening = opening;
+  Path.lesson = lesson;
+  Path.run = pathRun(pathItems(opening, lesson), { lives: lesson.kind === 'mixed' ? PATH_LIVES : null });
+  askPathItem();
+}
+
+/** The moves that are due, whichever openings they are from. */
+function startPathPractice() {
+  const due = pathDue(pathData(), OPENINGS);
+  if (!due.length) return;
+  showPathView('lesson');
+  Path.lesson = { kind: 'practice', title: 'Practice' };
+  Path.run = pathRun(due.map((node) => ({ type: 'play', node })));
+  askPathItem();
+}
+
+function renderPathTop() {
+  const percent = Math.round(pathShare(Path.run) * 100);
+  $('pathFill').style.width = `${percent}%`;
+  $('pathBar').setAttribute('aria-valuenow', percent);
+  const { lives } = Path.run;
+  $('pathLives').hidden = lives === null;
+  if (lives !== null) {
+    $('pathLives').textContent = '♟\uFE0E'.repeat(Math.max(0, lives));
+    $('pathLives').setAttribute('aria-label', `${lives} ${lives === 1 ? 'miss' : 'misses'} left`);
+  }
+}
+
+function askPathItem() {
+  const item = pathItem(Path.run);
+  renderPathTop();
+  if (!item) { finishPathRun(); return; }
+  const turn = ++Path.turn;
+  const { node } = item;
+  const opening = pathOpening(node.opening);
+  const view = Path.view;
+  Path.ready = false;
+  Path.settled = false;
+  Path.tries = 0;
+  for (const id of ['pathNext', 'pathHint', 'pathShow']) $(id).hidden = true;
+  $('pathOptions').hidden = true;
+  $('pathAnswer').textContent = '';
+  $('pathAsk').textContent = '';
+  $('pathReasons').innerHTML = '';
+  $('pathKind').textContent = item.again ? 'Once more' : { show: 'A new move', why: 'What is it for?', play: 'From memory' }[item.type];
+
+  const orientation = opening.side === 'white' ? WHITE : BLACK;
+  const turned = view.orientation !== orientation;
+  view.orientation = orientation;
+  view.interactive = false;
+
+  if (item.type === 'why') {
+    // The move is played out on the board, from the position it belongs to.
+    view.setFen(item.fen);
+    view.arrows = arrowsFor(null, item.uci);
+    view.draw();
+    $('pathAsk').textContent = item.theirs ? `They leave the line with ${item.san}. What is it about?` : `You play ${item.san}. What is it for?`;
+    renderPathOptions(item);
+    return;
+  }
+
+  const take = () => {
+    if (Path.turn !== turn) return;
+    Path.ready = true;
+    view.interactive = true;
+    view.arrows = item.type === 'show' ? arrowsFor(null, node.uci) : [];
+    view.marks = [];
+    view.refresh();
+    if (item.type === 'play') { $('pathHint').hidden = false; $('pathShow').hidden = false; }
+  };
+  const from = Path.lesson.kind === 'practice' ? `${opening.name}. ` : '';
+  if (item.type === 'show') {
+    $('pathAsk').textContent = node.theirSan ? `They play ${node.theirSan}. Now play ${node.san}.` : `Play ${node.san}.`;
+    $('pathReasons').appendChild(el('p', 'idea', node.idea));
+    if (node.theirSan) $('pathReasons').appendChild(el('p', 'note', `Their ${node.theirSan}: ${node.theirIdea}`));
+  } else {
+    $('pathAsk').textContent = `${from}${node.theirSan ? `They play ${node.theirSan}. ` : ''}What do you play?`;
+  }
+
+  if (!node.before) {
+    if (turned || view.board.fen() !== node.fen) view.setFen(node.fen);
+    take();
+    return;
+  }
+  if (view.board.fen() !== node.before) view.setFen(node.before); else { view.arrows = []; view.marks = []; view.refresh(); }
+  setTimeout(() => {
+    if (Path.turn !== turn) return;
+    const move = moveFromUci(view.board, node.theirUci);
+    if (!move || !view.apply(move)) view.setFen(node.fen);
+    take();
+  }, PATH_REPLY_MS);
+}
+
+function renderPathOptions(item) {
+  const box = $('pathOptions');
+  box.innerHTML = '';
+  box.hidden = false;
+  for (const option of item.options) {
+    const b = el('button', 'btn', option);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      if (Path.settled) return;
+      if (option !== item.answer) {
+        pathMiss(Path.run);
+        b.classList.add('wrong');
+        b.disabled = true;
+        $('pathAnswer').textContent = 'No, that is a different move. Look at what this one touches.';
+        Sound.bad();
+        return;
+      }
+      b.classList.add('right');
+      for (const other of box.children) other.disabled = true;
+      // The rest of the reason, where the option was only the start of it.
+      settlePathItem(item.idea.length > item.answer.length ? `Yes. ${item.idea.slice(item.answer.length).trim()}` : 'Yes.');
+    });
+    box.appendChild(b);
+  }
+}
+
+function onPathMove({ move, san, uci }) {
+  const item = Path.run && pathItem(Path.run);
+  if (!item || !Path.ready || Path.settled) return;
+  const { node } = item;
+  if (uci === node.uci) {
+    const first = !Path.run.missed && !item.again;
+    Path.ready = false;
+    Path.view.arrows = [];
+    Path.view.marks = [];
+    Path.view.interactive = false;
+    Path.view.apply(move);
+    if (item.type === 'play' && !item.again) pathRemember(pathData(), node.key, !Path.run.missed, dayStamp());
+    // GOING WELL IS QUICK: a move remembered needs no button to go on. One
+    // that was missed stops, with its reason, until it has been read.
+    if (item.type === 'show' || first) { settlePathItem(item.type === 'show' ? '' : `Yes, ${node.san}.`, { on: true }); return; }
+    settlePathItem(Path.run.missed ? `${node.san}. ${node.idea}` : `Yes, ${node.san}.`);
+    return;
+  }
+
+  Path.view.refresh();
+  if (item.type === 'show') { $('pathAnswer').textContent = `This one is ${node.san}: follow the arrow.`; return; }
+  if (pathAlsoRight(pathOpening(node.opening), node, san)) {
+    $('pathAnswer').textContent = `${san} is right too — you play it here in another line. This one goes on with something else.`;
+    return;
+  }
+  Path.tries++;
+  pathMiss(Path.run);
+  renderPathTop();
+  Sound.bad();
+  if (Path.tries >= 2) { showPathMove(); return; }
+  const danger = moveDanger(node.fen, uci);
+  $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : ' It is not a move of this line.'} One more try.`;
+}
+
+/** Which piece moves, ringed. A hint is a miss, as it is everywhere else. */
+function pathHint() {
+  const item = Path.run && pathItem(Path.run);
+  if (!item || !Path.ready) return;
+  pathMiss(Path.run);
+  renderPathTop();
+  Path.view.marks = [nameToSquare(item.node.uci.slice(0, 2))];
+  Path.view.draw();
+  $('pathHint').hidden = true;
+  $('pathAnswer').textContent = `It is your ${EXPLAIN_NAME[typeOf(Path.view.board.squares[Path.view.marks[0]])]} that moves.`;
+}
+
+/** Draw the move, and have it played. */
+function showPathMove() {
+  const item = Path.run && pathItem(Path.run);
+  if (!item || !Path.ready) return;
+  pathMiss(Path.run);
+  renderPathTop();
+  Path.view.marks = [];
+  Path.view.arrows = arrowsFor(null, item.node.uci);
+  Path.view.refresh();
+  $('pathHint').hidden = true;
+  $('pathShow').hidden = true;
+  $('pathAnswer').textContent = `The move is ${item.node.san}. Play it.`;
+}
+
+/** Answered: say so, and go on — by itself with `on`, or when Next is pressed. */
+function settlePathItem(words, { on = false } = {}) {
+  Path.settled = true;
+  $('pathAnswer').textContent = words;
+  $('pathHint').hidden = true;
+  $('pathShow').hidden = true;
+  const turn = Path.turn;
+  if (on) {
+    setTimeout(() => { if (Path.turn === turn) nextPathItem(); }, PATH_ON_MS);
+    return;
+  }
+  Sound.good();
+  $('pathNext').hidden = false;
+  $('pathNext').textContent = 'Next';
+}
+
+function nextPathItem() {
+  if (!Path.run) return;
+  if (!pathItem(Path.run)) { leavePathLesson(); return; }
+  if (!Path.settled) return;
+  pathNext(Path.run);
+  askPathItem();
+}
+
+async function finishPathRun() {
+  const { run, lesson, opening } = Path;
+  const data = pathData();
+  Path.turn++;
+  Path.ready = false;
+  Path.view.interactive = false;
+  Path.view.marks = [];
+  Path.view.arrows = [];
+  Path.view.refresh();
+  for (const id of ['pathHint', 'pathShow', 'pathOptions']) $(id).hidden = true;
+  $('pathFill').style.width = run.out ? $('pathFill').style.width : '100%';
+
+  const xp = pathWorth(lesson.kind, run);
+  const queened = !run.out && lesson.id && !data.done[lesson.id] && pathProgress(data, opening).done === pathProgress(data, opening).of - 1;
+  const was = Boolean(data.days[dayKey()]?.done);
+  if (!run.out && lesson.id) {
+    const had = data.done[lesson.id];
+    // The best of the times it has been done: taking a lesson again is practice, not a risk.
+    const better = !had || run.right / run.of >= had.right / had.of;
+    data.done[lesson.id] = { at: Date.now(), right: better ? run.right : had.right, of: better ? run.of : had.of, times: (had?.times ?? 0) + 1 };
+  }
+  // THE WHOLE LINE FROM MEMORY IS THE SAME TEST as "Test me", and goes on the
+  // same card, so Today does not ask tomorrow for what was shown today.
+  if (lesson.kind === 'line') scoreOpeningRun(openingCardKey(opening), run.right === run.of);
+  if (xp) pathEarn(data, xp);
+
+  const day = data.days[dayKey()] ?? { xp: 0 };
+  $('pathKind').textContent = run.out ? 'Not this time' : 'Done';
+  $('pathReasons').innerHTML = '';
+  $('pathAsk').textContent = run.out
+    ? 'That was the third miss. The moves you missed will come up in practice; have another go when they have.'
+    : (queened ? `Your pawn has queened. You know the ${opening.name}: the line, and what to do when they leave it.`
+      : `${run.right} of ${run.of} right first time.`);
+  $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
+    lesson.kind === 'learn' || lesson.kind === 'branch' ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
+  $('pathNext').hidden = false;
+  $('pathNext').textContent = lesson.kind === 'practice' ? 'Done' : 'Back to the path';
+  $('pathNext').focus({ preventScroll: true });
+  if (run.out) Sound.bad(); else Sound.good();
+  await Store.set('openings', App.openings);
+}
+
+function leavePathLesson() {
+  // What was remembered or missed on the way is kept, finished or not.
+  Store.set('openings', App.openings);
+  const { lesson, opening } = Path;
+  if (lesson?.kind === 'practice' || !opening) closePath(); else openPath(opening);
+}
+
+function setupPath() {
+  $('pathMapClose').addEventListener('click', closePath);
+  $('pathLeave').addEventListener('click', leavePathLesson);
+  $('pathNext').addEventListener('click', nextPathItem);
+  $('pathHint').addEventListener('click', pathHint);
+  $('pathShow').addEventListener('click', showPathMove);
+}
+
+
 // ── a backup file ──────────────────────────────────────────────────────────
 //
 // Everything the app keeps, in one file that can be put somewhere else.
@@ -26248,7 +27109,7 @@ const listOrAbsent = (v) => v === undefined || Array.isArray(v);
  */
 const BACKUP_SHAPES = {
   prefs: isPlainObject,
-  openings: (v) => isPlainObject(v) && (v.cards === undefined || isPlainObject(v.cards)),
+  openings: (v) => isPlainObject(v) && (v.cards === undefined || isPlainObject(v.cards)) && (v.path === undefined || isPlainObject(v.path)),
   drills: (v) => isPlainObject(v) && listOrAbsent(v.items),
   history: (v) => isPlainObject(v) && listOrAbsent(v.games) && (v.bands === undefined || isPlainObject(v.bands))
     && (v.maia === undefined || isPlainObject(v.maia)),
@@ -26475,7 +27336,7 @@ function copyHoldsNothing() {
   if (held.games || held.drills || held.puzzles || held.played) return false;
   const any = (v) => (Array.isArray(v) ? v.length > 0 : (v !== null && typeof v === 'object' ? Object.keys(v).length > 0 : Boolean(v)));
   const of = (name) => Store.cache[name];
-  return !any(of('openings')?.cards) && !any(of('teaching')?.games) && !any(of('endgames')) && !any(of('vision'))
+  return !any(of('openings')?.cards) && !any(of('openings')?.path?.done) && !any(of('teaching')?.games) && !any(of('endgames')) && !any(of('vision'))
     && !any(of('storm')) && !any(of('weakspots')?.log) && !any(of('weakspots')?.done) && !any(of('daily')?.days)
     && !any(of('course')?.lessons);
 }
@@ -27107,6 +27968,7 @@ async function loadStored() {
   // Restore anything a stored shape is missing, so a document written by an
   // older version of this page cannot crash a newer one.
   App.openings.cards ??= {};
+  App.openings.path = openingPathData(App.openings.path);
   App.drills.items ??= [];
   App.history.bands ??= {};
   App.history.maia ??= {};
@@ -27147,6 +28009,7 @@ async function boot() {
   Notation.view = makeBoardView($('notationBoard'), { onMove: onNotationMove });
   Practice.view = makeBoardView($('practiceBoard'), { onMove: onPracticeMove });
   Practice.bar = makeEvalBar($('practiceEval'));
+  Path.view = makeBoardView($('pathBoard'), { interactive: false, onMove: onPathMove });
   Course.view = makeBoardView($('courseBoard'), { interactive: false, onMove: onCourseMove });
   applyPrefs();
 
@@ -27448,6 +28311,7 @@ async function boot() {
 
   setupLearning();
   setupCourse();
+  setupPath();
   newPlayGame();
   show('today');
 

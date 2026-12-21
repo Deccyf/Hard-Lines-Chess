@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.8.0 — 2026-12-21
+
+### Openings, step by step
+Openings could walk you through a line and then test all twelve moves of it at
+once. Now each of the twenty-five is also a path of seven or eight lessons of a
+few minutes, drawn as a pawn's walk up the board that queens on the last square.
+
+- **A lesson** shows three or four of your moves, each with its reason and each
+  played on the board; asks what one of them is for; and then has them played
+  back from memory. What is missed comes round again before the lesson ends.
+- **The order**: the main line in two parts, the whole line from memory, each way
+  the opponent leaves it, and then all of it mixed up, with three misses allowed.
+- **Every move is remembered on its own.** The ones that are due — from every
+  opening begun — are asked in a practice of up to twelve, offered on Today.
+- **XP and a daily goal** of 10, 20 or 40, with the days running.
+- The whole line from memory counts as "Test me" does. "Learn it" and "Test me"
+  are still there.
+- The two starter openings, and the course's lesson on a first opening, now lead
+  to the path. The starters panel no longer stays up over a line being studied.
+
 ## 1.7.0 — 2026-12-08
 
 ### Start here: an app for somebody who is learning the game

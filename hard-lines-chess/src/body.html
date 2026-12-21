@@ -329,8 +329,9 @@
 
   <!-- OPENINGS -->
   <section id="section-openings" hidden>
-    <div class="panel" id="openingStarters" hidden></div>
     <div id="openingBrowse">
+      <div class="panel" id="pathHome"></div>
+      <div class="panel" id="openingStarters" hidden></div>
       <!-- Where your games left the repertoire comes first: it is the only
            thing on this screen that knows anything about you. -->
       <div class="panel" id="deviationPanel" hidden>
@@ -369,6 +370,50 @@
         <p class="note">Every line and branch has been checked move by move against this app's engine, and none leaves
           you worse than about half a point.</p>
       </details>
+    </div>
+
+    <!-- STEP BY STEP: an opening as a pawn's walk up the board, a lesson a square. -->
+    <div id="pathMap" hidden>
+      <div class="panel">
+        <div class="opening-head">
+          <h2 id="pathName"></h2>
+          <span class="opening-eco" id="pathSide"></span>
+        </div>
+        <p class="note" id="pathSaid"></p>
+        <div class="row">
+          <button class="btn primary" id="pathStart" type="button"></button>
+          <button class="btn" id="pathWalk" type="button">Read the line through</button>
+          <button class="btn" id="pathMapClose" type="button">All openings</button>
+        </div>
+      </div>
+      <ol class="walk" id="pathSquares"></ol>
+    </div>
+
+    <div id="pathLesson" hidden>
+      <div class="path-top">
+        <button class="btn" id="pathLeave" type="button" aria-label="Leave the lesson">✕</button>
+        <div class="progress" role="progressbar" aria-label="How far through the lesson" aria-valuemin="0" aria-valuemax="100" id="pathBar"><span id="pathFill"></span></div>
+        <span class="path-lives" id="pathLives" hidden></span>
+      </div>
+      <div class="layout">
+        <div><div id="pathBoard"></div></div>
+        <div>
+          <div class="panel">
+            <p class="task-kind" id="pathKind"></p>
+            <p class="prompt" id="pathAsk"></p>
+            <div class="path-options" id="pathOptions" hidden></div>
+            <p class="idea" id="pathAnswer" aria-live="polite"></p>
+            <div class="row">
+              <button class="btn primary" id="pathNext" type="button" hidden>Next</button>
+              <button class="btn" id="pathHint" type="button" hidden>Hint</button>
+              <button class="btn" id="pathShow" type="button" hidden>Show me</button>
+            </div>
+            <!-- The reasons come after what to do, so that on a phone the
+                 instruction is under the board and not below the fold. -->
+            <div id="pathReasons"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="openingStudy" hidden>

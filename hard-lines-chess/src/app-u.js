@@ -289,7 +289,7 @@ function showLessonLink(lesson) {
     show(link.section);
     if (link.opening) {
       const opening = OPENINGS.find((o) => o.id === link.opening);
-      if (opening) startOpening(opening, 'learn');
+      if (opening) openPath(opening);
     }
   };
   $('courseMark').hidden = Boolean(App.course.lessons[lesson.id]?.done);
@@ -746,7 +746,7 @@ function renderOpeningStarters() {
     if (!opening) continue;
     const b = el('button', 'btn', label);
     b.type = 'button';
-    b.addEventListener('click', () => startOpening(opening, 'learn'));
+    b.addEventListener('click', () => openPath(opening));
     row.appendChild(b);
   }
   box.appendChild(row);

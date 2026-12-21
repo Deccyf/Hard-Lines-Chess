@@ -82,6 +82,28 @@ ship. Today shows the next lesson and the week beside the week before.
 ways, a lesson by taps, the placement, the hints, the warning, a game reviewed
 into cards, the level steps and the backup.
 
+## Openings, step by step
+
+Every opening in `src/openings.js` is also a path of seven or eight short
+lessons (`src/opening-path.js` for the rules, `src/app-w.js` for the screen):
+the main line in two parts, the whole line, each branch, and all of it mixed.
+It adds no chess of its own — every move and reason is the one
+`verify-openings.mjs` already checks.
+
+A missed question goes to the back of the lesson and is asked until it is right
+first time; the mixed test instead ends on the third miss. Each of your moves
+has its own card on the app's one scheduler, kept under the opening, the position
+and the move, so practice asks for the moves that are fading rather than whole
+lines. Where two lines of an opening reach one position and go on differently,
+the other line's move is said to be right too and is not a miss. The wrong
+options in "what is it for?" are the reasons of a different piece's moves, so
+they are wrong about the move shown and not merely less apt.
+
+It is all kept in the `openings` area, under `path`, and so is in a backup.
+`tests/opening-path.test.mjs` builds every lesson of every opening — each move
+legal, shown before it is asked, and nothing left untaught — and
+`tests/opening-path-drive.cjs` plays through one in a browser.
+
 ## Two rules
 
 **The engine is the source of truth. The model is the narrator.**
@@ -833,7 +855,7 @@ again by Puzzles.
 
 ```
 npm install            # playwright, for the browser drivers
-npm test               # 30 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
+npm test               # 31 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
                        # mate cap, multi-line search, the solved table, endgame
                        # and opening prose, notation, clocks, the stored areas,
                        # the weak-spot puzzles and the tool that makes their pack,
@@ -843,7 +865,7 @@ npm test               # 30 node suites: perft, motifs, the move explainer, Reck
                        # the Android app's file handling (needs a Java compiler),
                        # evaluation symmetry, the fast paths against the long
                        # way round, repeatability, interface vocabulary
-npm run test:browser   # 60 Playwright drivers against dist/
+npm run test:browser   # 61 Playwright drivers against dist/
 npm run verify:openings
 ```
 
