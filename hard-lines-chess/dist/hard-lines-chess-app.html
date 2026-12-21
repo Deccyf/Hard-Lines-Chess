@@ -760,7 +760,7 @@
   .lesson-row.done .tick { background: var(--good); border-color: var(--good); color: #fff; }
   .lesson-row.next { font-weight: 600; }
   .lesson-row.next .tick { border-color: var(--accent); }
-  .lesson-row .kind { margin-left: auto; font-size: 12px; color: var(--ink-faint); }
+  .lesson-row .kind { margin-left: auto; white-space: nowrap; font-size: 12px; color: var(--ink-faint); }
   .choice { min-width: 76px; font-family: var(--mono, monospace); }
   .choice.right { background: var(--good-tint); border-color: var(--good); }
   .choice.wrong { opacity: .5; }
@@ -802,9 +802,13 @@
   .path-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
   .path-top .progress { flex: 1; margin: 0; height: 10px; border-radius: 5px; }
   .path-top .progress span { border-radius: 5px; transition: width .3s ease; }
+  .path-streak { flex: 1; font-size: 14px; color: var(--ink-soft); }
+  .path-streak b { font-size: 20px; color: var(--ink); }
   .path-lives { font-size: 20px; letter-spacing: 2px; white-space: nowrap; }
   .path-options { display: grid; gap: 8px; margin: 10px 0; }
   .path-options .btn { text-align: left; white-space: normal; height: auto; line-height: 1.45; padding: 10px 12px; font-weight: 400; }
+  .path-options.short { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .path-options.short .btn { text-align: center; font-family: var(--mono); }
   .path-options .right { background: var(--good-tint); border-color: var(--good); opacity: 1; }
   .path-options .wrong { text-decoration: line-through; }
   .path-day { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); margin-top: 10px; }
@@ -1202,12 +1206,28 @@
         </div>
       </div>
       <ol class="walk" id="pathSquares"></ol>
+      <div class="stage" id="pathMapTraps" style="margin-top:14px" hidden>
+        <h3>Traps in this opening</h3>
+        <div class="lessons" id="pathMapTrapRows"></div>
+      </div>
+    </div>
+
+    <div id="trapList" hidden>
+      <div class="panel">
+        <h2>Traps</h2>
+        <p class="note">One natural move that loses, in an opening you play. Where it is theirs, punish it. Where it would be
+          yours, pick it out, punish it from the other side, and then play something better. Every one has been checked
+          with Stockfish.</p>
+        <div class="row"><button class="btn" id="trapsClose" type="button">All openings</button></div>
+      </div>
+      <div class="path" id="trapGroups"></div>
     </div>
 
     <div id="pathLesson" hidden>
       <div class="path-top">
         <button class="btn" id="pathLeave" type="button" aria-label="Leave the lesson">✕</button>
         <div class="progress" role="progressbar" aria-label="How far through the lesson" aria-valuemin="0" aria-valuemax="100" id="pathBar"><span id="pathFill"></span></div>
+        <span class="path-streak" id="pathStreak" aria-live="polite" hidden></span>
         <span class="path-lives" id="pathLives" hidden></span>
       </div>
       <div class="layout">
@@ -8478,6 +8498,196 @@ function courseChoiceAnswer(goal, fen) {
 }
 
 
+// ── traps, to play out ─────────────────────────────────────────────────────
+//
+// openings.js tells you about traps in prose. These are the ones that can be
+// played: a position from your own side of an opening in the repertoire, in
+// which one natural move loses something at once.
+//
+//   punish — THEY have just played it. `line` ends with their mistake, and
+//            `win` is what follows: your move, their reply, your move…
+//   avoid  — it is YOUR natural move. `line` ends with their last move,
+//            `tempt` is the mistake, `win` is how THEY punish it, and `right`
+//            is every move that is about as good as the best one.
+//            (A punish may have `right` too, where two moves win alike.)
+//
+// Not every opening has one here. Several of the warnings in openings.js are
+// advice — what to do when bored, when not to push — and advice made into a
+// puzzle would be a puzzle with a made-up answer.
+//
+// ALL OF IT IS CHECKED BY A STRONGER JUDGE. tools/verify-traps.mjs asks
+// Stockfish about each: that the first punishing move is the best one and
+// clearly ahead of the next, that the mistake costs what it is said to, that
+// `right` is right. tests/opening-traps.test.mjs holds the moves and the
+// counted claims to the board on every run.
+//
+// Classic script: declares OPENING_TRAPS and nothing else.
+const OPENING_TRAPS = [
+  {
+    id: 'legal', opening: 'italian-game', kind: 'punish', name: 'The queen they should not take',
+    line: ['e4', 'e5', 'Nf3', 'd6', 'Bc4', 'Bg4', 'Nc3', 'g6'], win: ['Nxe5', 'Bxd1', 'Bxf7+', 'Ke7', 'Nd5#'],
+    ask: 'Their bishop pins your knight to your queen, and nothing of theirs is out to help. Find the move that ignores the pin.',
+    why: 'The knight goes anyway. If they take the queen, the bishop and both knights give mate in the middle of the board; if they do not, you have won a pawn for nothing.',
+  },
+  {
+    id: 'pinned-knight', opening: 'french-exchange', kind: 'avoid', name: 'The pin you forgot',
+    line: ['e4', 'e6', 'd4', 'd5', 'exd5', 'exd5', 'Nf3', 'Bg4'], tempt: 'Ne5', win: ['Bxd1'], right: ['Nc3', 'h3', 'Be3', 'Bd3', 'Be2', 'c3', 'Bb5+', 'g3', 'a4', 'a3', 'Qe2+', 'c4', 'Nbd2'],
+    ask: 'The knight would love to go to e5, and e5 is a fine square.',
+    why: 'The knight was all that stood between the bishop on g4 and your queen. Break the pin first.',
+  },
+  {
+    id: 'queen-c6', opening: 'scandinavian-nc3', kind: 'punish', name: 'The queen on the wrong square',
+    line: ['e4', 'd5', 'exd5', 'Qxd5', 'Nc3', 'Qc6'], win: ['Bb5', 'Qxb5', 'Nxb5'],
+    ask: 'The queen has run to c6. Look at what else stands on her diagonal.',
+    why: 'She is pinned to her own king by a bishop your knight defends. She can take it, and the knight takes her.',
+  },
+  {
+    id: 'smothered', opening: 'caro-kann-classical', kind: 'avoid', name: 'Mate on move six',
+    line: ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Nd7', 'Qe2'], tempt: 'Ngf6', win: ['Nd6#'], right: ['Ndf6', 'Qc7', 'Nb6', 'e6', 'Qa5+'],
+    ask: 'You were going to bring the king’s knight out, and the queen on e2 looks clumsy.',
+    why: 'The queen on e2 pins your e-pawn, so nothing can take a knight on d6 — and your own pieces shut the king in.',
+  },
+  {
+    id: 'elephant', opening: 'queens-gambit-declined', kind: 'punish', name: 'The pin that was not one',
+    line: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Nbd7', 'cxd5', 'exd5', 'Nxd5'], win: ['Nxd5', 'Bxd8', 'Bb4+'],
+    ask: 'White took on d5, trusting that your knight is pinned to your queen. Is it?',
+    why: 'Take anyway. They win your queen, and the check on b4 wins it straight back: the only block is their own queen. You come out a piece ahead.',
+  },
+  {
+    id: 'englund', opening: 'london-system', kind: 'avoid', name: 'Defending the rook the wrong way',
+    line: ['d4', 'e5', 'dxe5', 'Nc6', 'Nf3', 'Qe7', 'Bf4', 'Qb4+', 'Bd2', 'Qxb2'], tempt: 'Bc3', win: ['Bb4', 'Qd2', 'Bxc3', 'Qxc3', 'Qc1#'], right: ['Nc3'],
+    ask: 'The queen has taken on b2 and looks at your rook. The bishop can hit her and defend it in one move.',
+    why: 'The bishop on d2 was guarding c1. Once it is traded off, the queen lands there and it is mate. Bring the knight to c3 and she has nothing to take.',
+  },
+  {
+    id: 'vienna-fork', opening: 'vienna-game', kind: 'avoid', name: 'The pawn that forks two pieces',
+    line: ['e4', 'e5', 'Nc3', 'Nf6', 'Bc4', 'Nxe4', 'Nxe4', 'd5'], tempt: 'Ng3', win: ['dxc4'], right: ['Bd3', 'Bb5+'],
+    ask: 'One pawn attacks your knight and your bishop. The knight is the piece that is worth saving — or is it?',
+    why: 'Saving the knight loses the bishop and leaves you a pawn down. Move the bishop to d3 instead: when they take the knight, the bishop takes back, and everything is level.',
+  },
+  {
+    id: 'noah', opening: 'ruy-lopez-d3', kind: 'avoid', name: 'The bishop with no way home',
+    line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'd6', 'd4', 'b5', 'Bb3', 'Nxd4', 'Nxd4', 'exd4'], tempt: 'Qxd4', win: ['c5', 'Qd5', 'Be6', 'Qc6+', 'Bd7', 'Qd5', 'c4'], right: ['c3', 'a4', 'O-O', 'Bd5'],
+    ask: 'The pawn on d4 is there to be taken back.',
+    why: 'The c-pawn gains a move on your queen, and then another on your bishop: the pawns close round it and it is lost. This is the Noah’s Ark trap.',
+  },
+  {
+    id: 'dutch-mate', opening: 'stonewall-dutch', kind: 'avoid', name: 'The bishop you must not take',
+    line: ['d4', 'f5', 'Bg5', 'h6', 'Bh4', 'g5', 'e3'], tempt: 'gxh4', win: ['Qh5#'], right: ['Bg7', 'Nf6', 'Kf7', 'Rh7'],
+    ask: 'You chased the bishop, and they have simply left it there.',
+    why: 'e3 opened the queen’s road to h5, and your f- and g-pawns have both left the diagonal to your king. Deal with h5 first. Better still, do not chase the bishop at all.',
+  },
+  {
+    id: 'milner-barry', opening: 'french-rubinstein', kind: 'avoid', name: 'The pawn on d4',
+    line: ['e4', 'e6', 'd4', 'd5', 'e5', 'c5', 'c3', 'Nc6', 'Nf3', 'Qb6', 'Bd3', 'cxd4', 'cxd4'], tempt: 'Nxd4', win: ['Nxd4', 'Qxd4', 'Bb5+'], right: ['Bd7'],
+    ask: 'You attack d4 twice, and White defends it once. The count says take.',
+    why: 'The count is right and the pawn is still not free: your queen ends on d4, and the bishop leaves d3 with check, uncovering White’s queen. Play ...Bd7 first and the check is gone.',
+  },
+  {
+    id: 'slav-b5', opening: 'slav-defence', kind: 'avoid', name: 'Holding on to the extra pawn',
+    line: ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'dxc4', 'e3', 'b5', 'a4'], tempt: 'a6', win: ['axb5', 'cxb5', 'Nxb5', 'axb5', 'Rxa8'], right: ['b4'],
+    ask: 'White hits your chain of pawns. One more pawn would hold it.',
+    why: 'The a-pawn is pinned to your rook, so it holds nothing. Push past with ...b4 and the knight has to move.',
+  },
+  {
+    id: 'kid-e5', opening: 'kings-indian-defence', kind: 'punish', name: 'One attacker, no defenders',
+    line: ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7', 'e4', 'd6', 'Nf3', 'O-O', 'Be2', 'e5', 'O-O', 'Nc6', 'dxe5', 'dxe5', 'Nxe5'], win: ['Nxe5'], right: ['Nxe5', 'Qxd1'],
+    ask: 'White has taken a pawn in the centre. Count what defends the piece that took it.',
+    why: 'Nothing does. A piece for a pawn, for one count.',
+  },
+  {
+    id: 'english-queen', opening: 'english-four-knights', kind: 'avoid', name: 'Which piece takes back',
+    line: ['c4', 'e5', 'Nc3', 'Nf6', 'Nf3', 'Nc6', 'g3', 'd5', 'cxd5'], tempt: 'Qxd5', win: ['Nxd5'], right: ['Nxd5'],
+    ask: 'A pawn to take back, and two pieces that can do it.',
+    why: 'The knight on c3 already looks at d5. Whatever takes back there can be taken, so let it be the knight and not the queen.',
+  },
+  {
+    id: 'scholar-g6', opening: 'scholars-mate-defence', kind: 'avoid', name: 'Hitting the queen too early',
+    line: ['e4', 'e5', 'Qh5'], tempt: 'g6', win: ['Qxe5+', 'Qe7', 'Qxh8'], right: ['Nc6', 'd6', 'Qe7', 'Nf6', 'Qf6'],
+    ask: 'The queen is out on move two. A pawn can chase her at once.',
+    why: 'She takes on e5 with check, and the hole on g7 leads straight to your rook. Defend e5 first.',
+  },
+  {
+    id: 'scholar-nd4', opening: 'scholars-mate-defence', kind: 'avoid', name: 'The fork that forgets f7',
+    line: ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'g6', 'Qf3'], tempt: 'Nd4', win: ['Qxf7#'], right: ['Nf6', 'Qf6', 'Qe7', 'f5', 'Nh6'],
+    ask: 'Your knight can jump to d4 and hit the queen and c2 at the same time.',
+    why: 'She is not running away, she is looking at f7. Block with the knight on f6, and ...Nd4 is there next move.',
+  },
+  {
+    id: 'qga-b5', opening: 'queens-gambit-accepted', kind: 'punish', name: 'The pawn they try to keep',
+    line: ['d4', 'd5', 'c4', 'dxc4', 'e3', 'b5', 'a4', 'c6', 'axb5', 'cxb5'], win: ['Qf3', 'Nc6', 'Qxc6+'],
+    ask: 'They have kept the pawn, and moved three pawns to do it. What have those pawns uncovered?',
+    why: 'The long diagonal, with the rook at the end of it. The only block is a knight that nothing defends.',
+  },
+  {
+    id: 'petrov-copy', opening: 'petrov-as-white', kind: 'punish', name: 'The copycat',
+    line: ['e4', 'e5', 'Nf3', 'Nf6', 'Nxe5', 'Nxe4', 'Qe2', 'Nf6'], win: ['Nc6+', 'Be7', 'Nxd8'],
+    ask: 'They copied you, and then ran with the knight. Your queen, your knight and their king are on one file.',
+    why: 'Any knight move is check from the queen behind it — so go where the knight hits the most. On c6 it attacks their queen, and the check has to be answered first.',
+  },
+  {
+    id: 'kid-b2', opening: 'london-vs-kid', kind: 'punish', name: 'The pawn on b2',
+    line: ['d4', 'Nf6', 'Bf4', 'g6', 'e3', 'c5', 'Nf3', 'Qb6', 'Nc3', 'Qxb2'], win: ['Nb5'],
+    ask: 'The queen has taken on b2. She has left something behind her.',
+    why: 'The knight and the bishop both look at c7, and nothing defends it. A check there forks the king and the rook.',
+  },
+  {
+    id: 'london-b2', opening: 'vs-london-as-black', kind: 'avoid', name: 'Not every b2 is free',
+    line: ['d4', 'd5', 'Bf4', 'c5', 'e3', 'Nc6', 'Nf3', 'Qb6', 'Nc3'], tempt: 'Qxb2', win: ['Nxd5'], right: ['cxd4'],
+    ask: 'White has left b2 with nothing defending it, and it is what your queen came for.',
+    why: 'The knight takes on d5 and looks at c7 together with the bishop, and nothing defends c7: the check there wins your rook. Take on d4 first, and leave b2 alone while a knight stands on c3.',
+  },
+  {
+    id: 'damiano', opening: 'italian-game', kind: 'punish', name: 'The pawn on f6 that defended nothing',
+    line: ['e4', 'e5', 'Nf3', 'f6', 'Nxe5', 'fxe5'], win: ['Qh5+', 'Ke7', 'Qxe5+', 'Kf7', 'Bc4+'],
+    ask: 'They defended e5 with the f-pawn, and took your knight when you captured anyway. What did the f-pawn leave open?',
+    why: 'The diagonal from h5 to their king. The knight costs them more than it is worth: queen and bishop chase a king that cannot castle.',
+  },
+  {
+    id: 'shilling', opening: 'italian-game', kind: 'avoid', name: 'The fork that walks into mate',
+    line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nd4', 'Nxe5', 'Qg5'], tempt: 'Nxf7', win: ['Qxg2', 'Rf1', 'Qxe4+', 'Be2', 'Nf3#'], right: ['Bxf7+'],
+    ask: 'You took the free pawn, and the queen has come out at your knight. A fork of queen and rook is on the board.',
+    why: 'They let you have it. The queen takes on g2 and then e4 with check, and your own pieces shut your king in. Take on f7 with the bishop, with check — or skip the pawn a move earlier and take the knight on d4.',
+  },
+  {
+    id: 'caro-b7', opening: 'caro-kann-exchange', kind: 'punish', name: 'What the bishop stopped guarding',
+    line: ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'Bd3', 'Nc6', 'c3', 'Nf6', 'Bf4', 'Bg4', 'Qb3', 'Bh5'], win: ['Qxb7'],
+    ask: 'The bishop stepped back to h5 and kept its diagonal. What did it leave behind when it left c8?',
+    why: 'The pawn on b7. The queen takes it, and the knight on c6 is next — it is defended by nothing now.',
+  },
+  {
+    id: 'alapin-c3', opening: 'sicilian-alapin', kind: 'punish', name: 'One pawn too many',
+    line: ['e4', 'c5', 'c3', 'Nf6', 'e5', 'Nd5', 'd4', 'cxd4', 'Nf3', 'dxc3'], win: ['Qxd5'],
+    ask: 'They took a second pawn. The pawn that left d4 was standing in front of something.',
+    why: 'It was blocking the d-file. With it gone your queen sees the knight on d5, and nothing defends it.',
+  },
+  {
+    id: 'colle-fork', opening: 'colle-system', kind: 'punish', name: 'The push the Colle is built for',
+    line: ['d4', 'd5', 'Nf3', 'Nf6', 'e3', 'Bf5', 'Bd3', 'Bxd3', 'Qxd3', 'e6', 'O-O', 'Bd6', 'Nbd2', 'O-O', 'e4', 'Nc6'], win: ['e5'],
+    ask: 'They finished developing and did not look at your last move. What does the pawn on e4 threaten?',
+    why: 'One more step forks the bishop and the knight. It is the reason e4 comes only once the pieces behind it are ready.',
+  },
+  {
+    id: 'kia-fork', opening: 'kings-indian-attack', kind: 'punish', name: 'The bishop that stepped into the fork',
+    line: ['Nf3', 'd5', 'g3', 'Nf6', 'Bg2', 'e6', 'O-O', 'Be7', 'd3', 'O-O', 'Nbd2', 'c5', 'e4', 'Bd6'], win: ['e5'],
+    ask: 'The bishop has moved up to look at your king. Look at what stands beside it.',
+    why: 'The pawn hits bishop and knight together. On e7 the bishop was out of its reach.',
+  },
+  {
+    id: 'pirc-ng4', opening: 'pirc-150-attack', kind: 'punish', name: 'The knight that left too soon',
+    line: ['e4', 'd6', 'd4', 'Nf6', 'Nc3', 'e5', 'Nf3', 'Nbd7', 'Bc4', 'Ng4'], win: ['Ng5'],
+    ask: 'Their knight has gone hunting before the king is safe. One move of yours makes two threats.',
+    why: 'The knight and the bishop both hit f7, which only the king defends — and your queen now sees the knight on g4.',
+  },
+  {
+    id: 'scandi-b5', opening: 'scandinavian-qd6', kind: 'punish', name: 'What ...a6 was for',
+    line: ['e4', 'd5', 'exd5', 'Qxd5', 'Nc3', 'Qd6', 'd4', 'Nf6', 'Nf3', 'a6', 'Bc4', 'e6', 'O-O', 'Be7', 'Na4'], win: ['b5'],
+    ask: 'The knight has gone to the edge of the board, level with its bishop.',
+    why: 'The b-pawn forks them, and the pawn on a6 is behind it.',
+  },
+];
+
+
 // ── openings, step by step ─────────────────────────────────────────────────
 //
 // The Openings screen could walk you through a line and then test the whole
@@ -8528,6 +8738,8 @@ function openingPathData(stored) {
     goal: PATH_GOALS.includes(src.goal) ? src.goal : 20,
     days: plain(src.days),        // day -> { xp, done, run }, counted by daily.js
     best: Number.isFinite(src.best) ? src.best : 0,
+    // The shuffle: how many asked and right, the run going on, and the longest.
+    shuffle: { asked: 0, right: 0, streak: 0, best: 0, ...plain(src.shuffle) },
   };
 }
 
@@ -8707,6 +8919,10 @@ function pathDue(data, openings, limit = PATH_PRACTICE) {
       }
     }
   }
+  for (const trap of OPENING_TRAPS) {
+    const card = data.moves[trapKey(trap)];
+    if (card && SRS.isDue(card)) out.push(trapQuestion(trap));
+  }
   return out.sort((a, b) => (data.moves[a.key].due ?? 0) - (data.moves[b.key].due ?? 0)).slice(0, limit);
 }
 
@@ -8728,11 +8944,107 @@ function pathAlsoRight(opening, node, san) {
   return pathLines(opening).some((l) => l.nodes.some((n) => pathPlace(n.fen) === pathPlace(node.fen) && bare(n.san) === bare(san)));
 }
 
+// ── traps ──────────────────────────────────────────────────────────────────
+//
+// src/opening-traps.js has them. One is one lesson:
+//
+//   THEY went wrong — find what punishes it, and see it through.
+//   YOU would — pick the losing move out from the good ones; then change
+//   sides and punish it yourself, because a trap you have sprung is one you
+//   see coming; then go back and play something better.
+//
+// A trap has one card, like a move, and once it has been met it turns up in
+// practice and in the shuffle as a single question that does not say it is a
+// trap.
+
+const trapKey = (trap) => `trap|${trap.id}`;
+
+/** Play a line out: the position after it, and the last move with the position before that. */
+function trapReach(line) {
+  const board = new Board();
+  let before = null, uci = null, san = null;
+  for (const text of line) {
+    const move = sanToMove(board, text);
+    before = board.fen(); uci = moveToUci(move); san = text;
+    board.make(move);
+  }
+  return { fen: board.fen(), before, theirUci: uci, theirSan: san };
+}
+
+/** A question from a trap: the move wanted after `line`, and any others that will do. */
+function trapNode(trap, line, san, { right = [san], ask, label } = {}) {
+  const reached = trapReach(line);
+  const uciOf = (text) => moveToUci(sanToMove(new Board(reached.fen), text));
+  return { ...reached, opening: trap.opening, trap: trap.id, san, uci: uciOf(san), accept: right.map(uciOf), idea: trap.why, ask, label, key: trapKey(trap) };
+}
+
+/** A trap as one question, for practice and the shuffle: your move, with no word that anything is up. */
+function trapQuestion(trap) {
+  const right = trap.right ?? [trap.win[0]];
+  return trapNode(trap, trap.line, right[0], { right });
+}
+
+/** A trap as a lesson. */
+function trapItems(trap, rng = Math.random) {
+  const play = (node) => ({ type: 'play', node });
+  const punish = (line, label, first) => trap.win.filter((_, i) => i % 2 === 0).map((san, i) => play(
+    trapNode(trap, [...line, ...trap.win.slice(0, i * 2)], san, { label, ask: i ? null : first, right: i === 0 && trap.kind === 'punish' ? trap.right : undefined }),
+  ));
+  if (trap.kind === 'punish') return punish(trap.line, 'They have gone wrong', trap.ask);
+  const options = pathShuffle([trap.tempt, ...pathShuffle(trap.right, rng).slice(0, 2)], rng);
+  const them = trap.line.length % 2 === 0 ? 'Black' : 'White';
+  return [
+    { type: 'spot', node: trapQuestion(trap), answer: trap.tempt, options, ask: 'One of these moves loses something at once. Which?' },
+    // Why it tempts is said only now: before the question it would be the answer.
+    ...punish([...trap.line, trap.tempt], 'Now be the other side', `Suppose you play ${trap.tempt}. Now you are ${them}: punish it.`)
+      .map((item, i) => (i ? item : { ...item, tempts: trap.ask })),
+    play(trapNode(trap, trap.line, trap.right[0], { right: trap.right, label: 'Your side again', ask: 'Back to your own side. What do you play instead?' })),
+  ];
+}
+
+// ── the shuffle ────────────────────────────────────────────────────────────
+
+/**
+ * One question from everything learnt so far: every move of yours in every
+ * opening begun, and every trap met. `recent` are the last keys asked, which
+ * are not asked again yet. WHAT GOES WRONG COMES UP MORE: a move is likelier
+ * the more often it has been missed, and likelier again when it is due.
+ */
+function shufflePool(data, openings) {
+  const pool = new Map();
+  for (const opening of openings) {
+    if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
+    for (const { nodes } of pathLines(opening)) for (const n of nodes) if (data.moves[n.key] && !pool.has(n.key)) pool.set(n.key, n);
+  }
+  for (const trap of OPENING_TRAPS) if (data.moves[trapKey(trap)]) pool.set(trapKey(trap), trapQuestion(trap));
+  return [...pool.values()];
+}
+
+function shuffleNext(data, pool, recent, rng = Math.random) {
+  const rest = pool.filter((n) => !recent.includes(n.key));
+  const from = rest.length ? rest : pool;
+  const weight = (n) => { const c = data.moves[n.key]; return 1 + 4 * ((c.lapses ?? 0) / Math.max(1, c.seen ?? 1)) + (SRS.isDue(c) ? 2 : 0); };
+  let at = rng() * from.reduce((sum, n) => sum + weight(n), 0);
+  return from.find((n) => (at -= weight(n)) < 0) ?? from[from.length - 1] ?? null;
+}
+
+/**
+ * One shuffle answer, kept as it is given. A right answer moves a card only
+ * when it was due — seeing a move early is no proof it would have been
+ * remembered later — and a miss always counts.
+ */
+function shuffleAnswer(data, key, clean, today) {
+  if (!clean || SRS.isDue(data.moves[key])) pathRemember(data, key, clean, today);
+  const s = data.shuffle;
+  s.asked += 1;
+  if (clean) { s.right += 1; s.streak += 1; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
+}
+
 // ── a lesson being done ────────────────────────────────────────────────────
 
 /** Start a run through some items. `lives` is null where a miss is asked again instead. */
-function pathRun(items, { lives = null } = {}) {
-  return { queue: [...items], at: 0, missed: false, right: 0, of: items.filter((i) => i.type !== 'show').length, lives, out: false };
+function pathRun(items, { lives = null, endless = false } = {}) {
+  return { queue: [...items], endless, at: 0, missed: false, right: 0, of: items.filter((i) => i.type !== 'show').length, lives, out: false };
 }
 
 /** The item being asked, or null at the end. */
@@ -8751,7 +9063,7 @@ function pathNext(run) {
   if (!item) return;
   if (item.type !== 'show') {
     if (!run.missed && !item.again) run.right += 1;
-    if (run.missed && run.lives === null) run.queue.push({ ...item, again: true });
+    if (run.missed && run.lives === null && !run.endless) run.queue.push({ ...item, again: true });
   }
   if (run.lives !== null && run.lives <= 0) run.out = true;
   run.at += 1;
@@ -26610,6 +26922,9 @@ const Path = {
   ready: false,      // the board is taking an answer
   settled: false,    // the item on the board has been answered
   tries: 0,
+  pool: [],          // the shuffle: what there is to ask, and what was asked lately
+  recent: [],
+  back: null,        // where a trap was opened from: 'map' | 'traps'
   turn: 0,           // which item a late timer belongs to
 };
 
@@ -26650,7 +26965,12 @@ function renderPathHome() {
   }
   // OFFERED FOR WHAT IS DUE, from every opening begun and not only this one.
   if (due) row.appendChild(button(`Practise ${due} ${due === 1 ? 'move' : 'moves'}`, startPathPractice, false, 'pathPractise'));
+  const met = OPENING_TRAPS.filter((t) => data.moves[trapKey(t)]).length;
+  row.appendChild(button(met ? `Traps · ${met} of ${OPENING_TRAPS.length}` : 'Traps', openTraps, false, 'pathTraps'));
+  // Not before there is something to shuffle: five of the same few is a drill.
+  if (Object.keys(data.moves).length >= 5) row.appendChild(button('Shuffle everything', startShuffle, false, 'pathShuffle'));
   box.appendChild(row);
+  if (data.shuffle.asked) box.appendChild(el('p', 'note', `Shuffle: ${data.shuffle.right} of ${data.shuffle.asked} right so far, ${data.shuffle.best} in a row at best.`));
   if (data.xp) box.appendChild(pathDayLine());
 }
 
@@ -26719,6 +27039,7 @@ function hidePath() {
   Path.ready = false;
   Path.turn++;
   $('pathMap').hidden = true;
+  $('trapList').hidden = true;
   $('pathLesson').hidden = true;
 }
 
@@ -26728,7 +27049,7 @@ function showPathView(where) {
   Path.where = where;
   $('openingBrowse').hidden = true;
   $('openingStudy').hidden = true;
-  $(where === 'map' ? 'pathMap' : 'pathLesson').hidden = false;
+  $({ map: 'pathMap', traps: 'trapList', lesson: 'pathLesson' }[where]).hidden = false;
   window.scrollTo?.({ top: 0 });
 }
 
@@ -26787,6 +27108,72 @@ function openPath(opening) {
     li.appendChild(b);
     list.appendChild(li);
   }
+  const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
+  $('pathMapTraps').hidden = !traps.length;
+  renderTrapRows($('pathMapTrapRows'), traps, 'map');
+}
+
+// ── traps ──────────────────────────────────────────────────────────────────
+
+/** Every trap, under the opening it belongs to. */
+function openTraps() {
+  showPathView('traps');
+  const box = $('trapGroups');
+  box.innerHTML = '';
+  for (const opening of OPENINGS) {
+    const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
+    if (!traps.length) continue;
+    const panel = el('div', 'stage');
+    panel.appendChild(el('h3', null, opening.name));
+    const rows = el('div', 'lessons');
+    renderTrapRows(rows, traps, 'traps');
+    panel.appendChild(rows);
+    box.appendChild(panel);
+  }
+}
+
+function renderTrapRows(box, traps, back) {
+  box.innerHTML = '';
+  for (const trap of traps) {
+    const met = Boolean(pathData().moves[trapKey(trap)]);
+    const b = el('button', 'lesson-row' + (met ? ' done' : ''));
+    b.type = 'button';
+    b.dataset.trap = trap.id;
+    b.appendChild(el('span', 'tick', met ? '✓' : ''));
+    b.appendChild(el('span', null, trap.name));
+    b.appendChild(el('span', 'kind', trap.kind === 'punish' ? 'punish it' : 'avoid it'));
+    b.addEventListener('click', () => startTrap(trap, back));
+    box.appendChild(b);
+  }
+}
+
+function startTrap(trap, back) {
+  showPathView('lesson');
+  Path.back = back;
+  Path.opening = pathOpening(trap.opening);
+  Path.lesson = { kind: 'trap', trap, title: trap.name };
+  Path.run = pathRun(trapItems(trap));
+  askPathItem();
+}
+
+// ── the shuffle ────────────────────────────────────────────────────────────
+
+/** Anything learnt, in any order, until you stop. Every answer is kept when it is given. */
+function startShuffle() {
+  showPathView('lesson');
+  Path.pool = shufflePool(pathData(), OPENINGS);
+  Path.recent = [];
+  Path.lesson = { kind: 'shuffle', title: 'Shuffle' };
+  Path.run = pathRun([], { endless: true });
+  dealShuffle();
+}
+
+function dealShuffle() {
+  const node = shuffleNext(pathData(), Path.pool, Path.recent);
+  if (!node) { closePath(); return; }
+  Path.recent = [...Path.recent, node.key].slice(-Math.min(8, Math.floor(Path.pool.length / 2)));
+  Path.run.queue.push({ type: 'play', node });
+  askPathItem();
 }
 
 // ── a lesson ───────────────────────────────────────────────────────────────
@@ -26811,6 +27198,15 @@ function startPathPractice() {
 }
 
 function renderPathTop() {
+  const shuffling = Path.lesson.kind === 'shuffle';
+  $('pathBar').hidden = shuffling;
+  $('pathStreak').hidden = !shuffling;
+  if (shuffling) {
+    const { streak, best } = pathData().shuffle;
+    $('pathStreak').innerHTML = `<b>${streak}</b> in a row <span>· best ${best}</span>`;
+    $('pathLives').hidden = true;
+    return;
+  }
   const percent = Math.round(pathShare(Path.run) * 100);
   $('pathFill').style.width = `${percent}%`;
   $('pathBar').setAttribute('aria-valuenow', percent);
@@ -26838,7 +27234,7 @@ function askPathItem() {
   $('pathAnswer').textContent = '';
   $('pathAsk').textContent = '';
   $('pathReasons').innerHTML = '';
-  $('pathKind').textContent = item.again ? 'Once more' : { show: 'A new move', why: 'What is it for?', play: 'From memory' }[item.type];
+  $('pathKind').textContent = item.again ? 'Once more' : (node.label ?? { show: 'A new move', why: 'What is it for?', play: 'From memory', spot: 'Spot the trap' }[item.type]);
 
   const orientation = opening.side === 'white' ? WHITE : BLACK;
   const turned = view.orientation !== orientation;
@@ -26857,6 +27253,7 @@ function askPathItem() {
 
   const take = () => {
     if (Path.turn !== turn) return;
+    if (item.type === 'spot') { renderPathOptions(item); return; }
     Path.ready = true;
     view.interactive = true;
     view.arrows = item.type === 'show' ? arrowsFor(null, node.uci) : [];
@@ -26864,8 +27261,11 @@ function askPathItem() {
     view.refresh();
     if (item.type === 'play') { $('pathHint').hidden = false; $('pathShow').hidden = false; }
   };
-  const from = Path.lesson.kind === 'practice' ? `${opening.name}. ` : '';
-  if (item.type === 'show') {
+  const from = Path.lesson.kind === 'practice' || Path.lesson.kind === 'shuffle' ? `${opening.name}. ` : '';
+  if (item.ask || node.ask) {
+    $('pathAsk').textContent = item.ask ?? node.ask;
+    if (item.tempts) $('pathReasons').appendChild(el('p', 'note', `Why it tempts: ${item.tempts}`));
+  } else if (item.type === 'show') {
     $('pathAsk').textContent = node.theirSan ? `They play ${node.theirSan}. Now play ${node.san}.` : `Play ${node.san}.`;
     $('pathReasons').appendChild(el('p', 'idea', node.idea));
     if (node.theirSan) $('pathReasons').appendChild(el('p', 'note', `Their ${node.theirSan}: ${node.theirIdea}`));
@@ -26891,22 +27291,24 @@ function renderPathOptions(item) {
   const box = $('pathOptions');
   box.innerHTML = '';
   box.hidden = false;
+  box.classList.toggle('short', item.type === 'spot');
   for (const option of item.options) {
     const b = el('button', 'btn', option);
     b.type = 'button';
     b.addEventListener('click', () => {
       if (Path.settled) return;
       if (option !== item.answer) {
-        pathMiss(Path.run);
+        missPathItem();
         b.classList.add('wrong');
         b.disabled = true;
-        $('pathAnswer').textContent = 'No, that is a different move. Look at what this one touches.';
+        $('pathAnswer').textContent = item.type === 'spot' ? `No, ${option} is a good move here.` : 'No, that is a different move. Look at what this one touches.';
         Sound.bad();
         return;
       }
       b.classList.add('right');
       for (const other of box.children) other.disabled = true;
       // The rest of the reason, where the option was only the start of it.
+      if (item.type === 'spot') { settlePathItem(`Yes, ${option} loses. See how.`); return; }
       settlePathItem(item.idea.length > item.answer.length ? `Yes. ${item.idea.slice(item.answer.length).trim()}` : 'Yes.');
     });
     box.appendChild(b);
@@ -26917,41 +27319,62 @@ function onPathMove({ move, san, uci }) {
   const item = Path.run && pathItem(Path.run);
   if (!item || !Path.ready || Path.settled) return;
   const { node } = item;
-  if (uci === node.uci) {
+  if ((node.accept ?? [node.uci]).includes(uci)) {
     const first = !Path.run.missed && !item.again;
     Path.ready = false;
     Path.view.arrows = [];
     Path.view.marks = [];
     Path.view.interactive = false;
     Path.view.apply(move);
-    if (item.type === 'play' && !item.again) pathRemember(pathData(), node.key, !Path.run.missed, dayStamp());
+    // A trap's card is for the whole of it, and is set when the lesson ends.
+    if (Path.lesson.kind === 'shuffle') {
+      if (first) {
+        shuffleAnswer(pathData(), node.key, true, dayStamp());
+        pathEarn(pathData(), 1);
+        renderPathTop();
+        Store.set('openings', App.openings);
+      }
+    } else if (item.type === 'play' && !item.again && Path.lesson.kind !== 'trap') pathRemember(pathData(), node.key, first, dayStamp());
     // GOING WELL IS QUICK: a move remembered needs no button to go on. One
     // that was missed stops, with its reason, until it has been read.
-    if (item.type === 'show' || first) { settlePathItem(item.type === 'show' ? '' : `Yes, ${node.san}.`, { on: true }); return; }
-    settlePathItem(Path.run.missed ? `${node.san}. ${node.idea}` : `Yes, ${node.san}.`);
+    if (item.type === 'show' || first) { settlePathItem(item.type === 'show' ? '' : `Yes, ${san}.`, { on: true }); return; }
+    settlePathItem(Path.run.missed ? `${san}. ${node.idea}` : `Yes, ${san}.`);
     return;
   }
 
   Path.view.refresh();
   if (item.type === 'show') { $('pathAnswer').textContent = `This one is ${node.san}: follow the arrow.`; return; }
-  if (pathAlsoRight(pathOpening(node.opening), node, san)) {
+  if (!node.trap && pathAlsoRight(pathOpening(node.opening), node, san)) {
     $('pathAnswer').textContent = `${san} is right too — you play it here in another line. This one goes on with something else.`;
     return;
   }
   Path.tries++;
-  pathMiss(Path.run);
+  missPathItem();
   renderPathTop();
   Sound.bad();
   if (Path.tries >= 2) { showPathMove(); return; }
+  if (node.trap && san === OPENING_TRAPS.find((t) => t.id === node.trap).tempt) {
+    $('pathAnswer').textContent = `${san} is the trap. One more try.`;
+    return;
+  }
   const danger = moveDanger(node.fen, uci);
-  $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : ' It is not a move of this line.'} One more try.`;
+  $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : (node.trap ? ' There is better.' : ' It is not a move of this line.')} One more try.`;
+}
+
+/** The item on the board was missed. In the shuffle that is kept at once, so that stopping there does not lose it. */
+function missPathItem() {
+  const already = Path.run.missed;
+  pathMiss(Path.run);
+  if (already || Path.lesson.kind !== 'shuffle') return;
+  shuffleAnswer(pathData(), pathItem(Path.run).node.key, false, dayStamp());
+  Store.set('openings', App.openings);
 }
 
 /** Which piece moves, ringed. A hint is a miss, as it is everywhere else. */
 function pathHint() {
   const item = Path.run && pathItem(Path.run);
   if (!item || !Path.ready) return;
-  pathMiss(Path.run);
+  missPathItem();
   renderPathTop();
   Path.view.marks = [nameToSquare(item.node.uci.slice(0, 2))];
   Path.view.draw();
@@ -26963,7 +27386,7 @@ function pathHint() {
 function showPathMove() {
   const item = Path.run && pathItem(Path.run);
   if (!item || !Path.ready) return;
-  pathMiss(Path.run);
+  missPathItem();
   renderPathTop();
   Path.view.marks = [];
   Path.view.arrows = arrowsFor(null, item.node.uci);
@@ -26994,6 +27417,7 @@ function nextPathItem() {
   if (!pathItem(Path.run)) { leavePathLesson(); return; }
   if (!Path.settled) return;
   pathNext(Path.run);
+  if (Path.lesson.kind === 'shuffle') { dealShuffle(); return; }
   askPathItem();
 }
 
@@ -27021,6 +27445,7 @@ async function finishPathRun() {
   // THE WHOLE LINE FROM MEMORY IS THE SAME TEST as "Test me", and goes on the
   // same card, so Today does not ask tomorrow for what was shown today.
   if (lesson.kind === 'line') scoreOpeningRun(openingCardKey(opening), run.right === run.of);
+  if (lesson.kind === 'trap') pathRemember(data, trapKey(lesson.trap), run.right === run.of, dayStamp());
   if (xp) pathEarn(data, xp);
 
   const day = data.days[dayKey()] ?? { xp: 0 };
@@ -27029,11 +27454,12 @@ async function finishPathRun() {
   $('pathAsk').textContent = run.out
     ? 'That was the third miss. The moves you missed will come up in practice; have another go when they have.'
     : (queened ? `Your pawn has queened. You know the ${opening.name}: the line, and what to do when they leave it.`
-      : `${run.right} of ${run.of} right first time.`);
+      : `${lesson.trap ? `${lesson.trap.name}. ` : ''}${run.right} of ${run.of} right first time.`);
+  if (lesson.trap) $('pathReasons').appendChild(el('p', 'idea', lesson.trap.why));
   $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
     lesson.kind === 'learn' || lesson.kind === 'branch' ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
   $('pathNext').hidden = false;
-  $('pathNext').textContent = lesson.kind === 'practice' ? 'Done' : 'Back to the path';
+  $('pathNext').textContent = lesson.kind === 'practice' ? 'Done' : (lesson.kind === 'trap' && Path.back === 'traps' ? 'Back to the traps' : 'Back to the path');
   $('pathNext').focus({ preventScroll: true });
   if (run.out) Sound.bad(); else Sound.good();
   await Store.set('openings', App.openings);
@@ -27043,11 +27469,14 @@ function leavePathLesson() {
   // What was remembered or missed on the way is kept, finished or not.
   Store.set('openings', App.openings);
   const { lesson, opening } = Path;
-  if (lesson?.kind === 'practice' || !opening) closePath(); else openPath(opening);
+  if (['practice', 'shuffle'].includes(lesson?.kind) || !opening) closePath();
+  else if (lesson?.kind === 'trap' && Path.back === 'traps') openTraps();
+  else openPath(opening);
 }
 
 function setupPath() {
   $('pathMapClose').addEventListener('click', closePath);
+  $('trapsClose').addEventListener('click', closePath);
   $('pathLeave').addEventListener('click', leavePathLesson);
   $('pathNext').addEventListener('click', nextPathItem);
   $('pathHint').addEventListener('click', pathHint);

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.9.0 — 2026-12-21
+
+### Traps to play out, and a shuffle of everything learnt
+- **Twenty-seven traps, in twenty-four of the openings.** Where the mistake is
+  theirs, you punish it and see it through. Where it would be yours, you pick the
+  losing move out from good ones, change sides and punish it yourself, and then
+  go back and play something better. On each opening's path, and all together
+  under "Traps".
+- **Every trap was put to Stockfish** (`tools/verify-traps.mjs`), and several well
+  known ones did not survive it. In 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4, taking on e5 costs
+  next to nothing; it is the fork on f7 a move later that loses, so that is what
+  is asked. The Mortimer trap has a way out, and is not here.
+- **Shuffle everything.** One question after another from every opening begun and
+  every trap met, until you stop. What goes wrong comes up more. Each answer is
+  kept as it is given, and the longest run is remembered.
+
 ## 1.8.0 — 2026-12-21
 
 ### Openings, step by step

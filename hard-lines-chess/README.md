@@ -104,6 +104,24 @@ It is all kept in the `openings` area, under `path`, and so is in a backup.
 legal, shown before it is asked, and nothing left untaught — and
 `tests/opening-path-drive.cjs` plays through one in a browser.
 
+### Traps, and the shuffle
+
+`src/opening-traps.js` has 27 traps that can be played out, each from your own
+side of an opening here: theirs to punish, or yours to avoid. The warnings in
+`openings.js` that are advice rather than a trap are left as prose.
+`tools/verify-traps.mjs` puts each to Stockfish — the punishment is the best move
+and a point clear of the next, the mistake costs at least a point and a half,
+and `right` lists exactly the moves within half a point of the best. Run it
+after changing one. It takes about fifteen seconds and is not in `npm test`;
+`tests/opening-traps.test.mjs`, which holds the moves and what the reasons
+count to the board, is.
+
+The shuffle asks from everything with a card: every move learnt, every trap
+met. The more often one has been missed the likelier it is to come up. A right
+answer moves a card on only when it was due; a miss always counts, and is kept
+the moment it is made. `tests/opening-traps-drive.cjs` takes both across a
+browser.
+
 ## Two rules
 
 **The engine is the source of truth. The model is the narrator.**
@@ -855,7 +873,7 @@ again by Puzzles.
 
 ```
 npm install            # playwright, for the browser drivers
-npm test               # 31 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
+npm test               # 32 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
                        # mate cap, multi-line search, the solved table, endgame
                        # and opening prose, notation, clocks, the stored areas,
                        # the weak-spot puzzles and the tool that makes their pack,
@@ -865,7 +883,7 @@ npm test               # 31 node suites: perft, motifs, the move explainer, Reck
                        # the Android app's file handling (needs a Java compiler),
                        # evaluation symmetry, the fast paths against the long
                        # way round, repeatability, interface vocabulary
-npm run test:browser   # 61 Playwright drivers against dist/
+npm run test:browser   # 62 Playwright drivers against dist/
 npm run verify:openings
 ```
 

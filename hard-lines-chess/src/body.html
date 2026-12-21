@@ -387,12 +387,28 @@
         </div>
       </div>
       <ol class="walk" id="pathSquares"></ol>
+      <div class="stage" id="pathMapTraps" style="margin-top:14px" hidden>
+        <h3>Traps in this opening</h3>
+        <div class="lessons" id="pathMapTrapRows"></div>
+      </div>
+    </div>
+
+    <div id="trapList" hidden>
+      <div class="panel">
+        <h2>Traps</h2>
+        <p class="note">One natural move that loses, in an opening you play. Where it is theirs, punish it. Where it would be
+          yours, pick it out, punish it from the other side, and then play something better. Every one has been checked
+          with Stockfish.</p>
+        <div class="row"><button class="btn" id="trapsClose" type="button">All openings</button></div>
+      </div>
+      <div class="path" id="trapGroups"></div>
     </div>
 
     <div id="pathLesson" hidden>
       <div class="path-top">
         <button class="btn" id="pathLeave" type="button" aria-label="Leave the lesson">✕</button>
         <div class="progress" role="progressbar" aria-label="How far through the lesson" aria-valuemin="0" aria-valuemax="100" id="pathBar"><span id="pathFill"></span></div>
+        <span class="path-streak" id="pathStreak" aria-live="polite" hidden></span>
         <span class="path-lives" id="pathLives" hidden></span>
       </div>
       <div class="layout">

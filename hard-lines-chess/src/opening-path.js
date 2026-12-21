@@ -48,6 +48,8 @@ function openingPathData(stored) {
     goal: PATH_GOALS.includes(src.goal) ? src.goal : 20,
     days: plain(src.days),        // day -> { xp, done, run }, counted by daily.js
     best: Number.isFinite(src.best) ? src.best : 0,
+    // The shuffle: how many asked and right, the run going on, and the longest.
+    shuffle: { asked: 0, right: 0, streak: 0, best: 0, ...plain(src.shuffle) },
   };
 }
 
@@ -227,6 +229,10 @@ function pathDue(data, openings, limit = PATH_PRACTICE) {
       }
     }
   }
+  for (const trap of OPENING_TRAPS) {
+    const card = data.moves[trapKey(trap)];
+    if (card && SRS.isDue(card)) out.push(trapQuestion(trap));
+  }
   return out.sort((a, b) => (data.moves[a.key].due ?? 0) - (data.moves[b.key].due ?? 0)).slice(0, limit);
 }
 
@@ -248,11 +254,107 @@ function pathAlsoRight(opening, node, san) {
   return pathLines(opening).some((l) => l.nodes.some((n) => pathPlace(n.fen) === pathPlace(node.fen) && bare(n.san) === bare(san)));
 }
 
+// ── traps ──────────────────────────────────────────────────────────────────
+//
+// src/opening-traps.js has them. One is one lesson:
+//
+//   THEY went wrong — find what punishes it, and see it through.
+//   YOU would — pick the losing move out from the good ones; then change
+//   sides and punish it yourself, because a trap you have sprung is one you
+//   see coming; then go back and play something better.
+//
+// A trap has one card, like a move, and once it has been met it turns up in
+// practice and in the shuffle as a single question that does not say it is a
+// trap.
+
+const trapKey = (trap) => `trap|${trap.id}`;
+
+/** Play a line out: the position after it, and the last move with the position before that. */
+function trapReach(line) {
+  const board = new Board();
+  let before = null, uci = null, san = null;
+  for (const text of line) {
+    const move = sanToMove(board, text);
+    before = board.fen(); uci = moveToUci(move); san = text;
+    board.make(move);
+  }
+  return { fen: board.fen(), before, theirUci: uci, theirSan: san };
+}
+
+/** A question from a trap: the move wanted after `line`, and any others that will do. */
+function trapNode(trap, line, san, { right = [san], ask, label } = {}) {
+  const reached = trapReach(line);
+  const uciOf = (text) => moveToUci(sanToMove(new Board(reached.fen), text));
+  return { ...reached, opening: trap.opening, trap: trap.id, san, uci: uciOf(san), accept: right.map(uciOf), idea: trap.why, ask, label, key: trapKey(trap) };
+}
+
+/** A trap as one question, for practice and the shuffle: your move, with no word that anything is up. */
+function trapQuestion(trap) {
+  const right = trap.right ?? [trap.win[0]];
+  return trapNode(trap, trap.line, right[0], { right });
+}
+
+/** A trap as a lesson. */
+function trapItems(trap, rng = Math.random) {
+  const play = (node) => ({ type: 'play', node });
+  const punish = (line, label, first) => trap.win.filter((_, i) => i % 2 === 0).map((san, i) => play(
+    trapNode(trap, [...line, ...trap.win.slice(0, i * 2)], san, { label, ask: i ? null : first, right: i === 0 && trap.kind === 'punish' ? trap.right : undefined }),
+  ));
+  if (trap.kind === 'punish') return punish(trap.line, 'They have gone wrong', trap.ask);
+  const options = pathShuffle([trap.tempt, ...pathShuffle(trap.right, rng).slice(0, 2)], rng);
+  const them = trap.line.length % 2 === 0 ? 'Black' : 'White';
+  return [
+    { type: 'spot', node: trapQuestion(trap), answer: trap.tempt, options, ask: 'One of these moves loses something at once. Which?' },
+    // Why it tempts is said only now: before the question it would be the answer.
+    ...punish([...trap.line, trap.tempt], 'Now be the other side', `Suppose you play ${trap.tempt}. Now you are ${them}: punish it.`)
+      .map((item, i) => (i ? item : { ...item, tempts: trap.ask })),
+    play(trapNode(trap, trap.line, trap.right[0], { right: trap.right, label: 'Your side again', ask: 'Back to your own side. What do you play instead?' })),
+  ];
+}
+
+// ── the shuffle ────────────────────────────────────────────────────────────
+
+/**
+ * One question from everything learnt so far: every move of yours in every
+ * opening begun, and every trap met. `recent` are the last keys asked, which
+ * are not asked again yet. WHAT GOES WRONG COMES UP MORE: a move is likelier
+ * the more often it has been missed, and likelier again when it is due.
+ */
+function shufflePool(data, openings) {
+  const pool = new Map();
+  for (const opening of openings) {
+    if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
+    for (const { nodes } of pathLines(opening)) for (const n of nodes) if (data.moves[n.key] && !pool.has(n.key)) pool.set(n.key, n);
+  }
+  for (const trap of OPENING_TRAPS) if (data.moves[trapKey(trap)]) pool.set(trapKey(trap), trapQuestion(trap));
+  return [...pool.values()];
+}
+
+function shuffleNext(data, pool, recent, rng = Math.random) {
+  const rest = pool.filter((n) => !recent.includes(n.key));
+  const from = rest.length ? rest : pool;
+  const weight = (n) => { const c = data.moves[n.key]; return 1 + 4 * ((c.lapses ?? 0) / Math.max(1, c.seen ?? 1)) + (SRS.isDue(c) ? 2 : 0); };
+  let at = rng() * from.reduce((sum, n) => sum + weight(n), 0);
+  return from.find((n) => (at -= weight(n)) < 0) ?? from[from.length - 1] ?? null;
+}
+
+/**
+ * One shuffle answer, kept as it is given. A right answer moves a card only
+ * when it was due — seeing a move early is no proof it would have been
+ * remembered later — and a miss always counts.
+ */
+function shuffleAnswer(data, key, clean, today) {
+  if (!clean || SRS.isDue(data.moves[key])) pathRemember(data, key, clean, today);
+  const s = data.shuffle;
+  s.asked += 1;
+  if (clean) { s.right += 1; s.streak += 1; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
+}
+
 // ── a lesson being done ────────────────────────────────────────────────────
 
 /** Start a run through some items. `lives` is null where a miss is asked again instead. */
-function pathRun(items, { lives = null } = {}) {
-  return { queue: [...items], at: 0, missed: false, right: 0, of: items.filter((i) => i.type !== 'show').length, lives, out: false };
+function pathRun(items, { lives = null, endless = false } = {}) {
+  return { queue: [...items], endless, at: 0, missed: false, right: 0, of: items.filter((i) => i.type !== 'show').length, lives, out: false };
 }
 
 /** The item being asked, or null at the end. */
@@ -271,7 +373,7 @@ function pathNext(run) {
   if (!item) return;
   if (item.type !== 'show') {
     if (!run.missed && !item.again) run.right += 1;
-    if (run.missed && run.lives === null) run.queue.push({ ...item, again: true });
+    if (run.missed && run.lives === null && !run.endless) run.queue.push({ ...item, again: true });
   }
   if (run.lives !== null && run.lives <= 0) run.out = true;
   run.at += 1;
