@@ -21,11 +21,11 @@ You do not have to build this. Every push to `main` publishes an APK to two
 addresses, neither of which changes. Try this one first — it is the same host
 that serves the app itself:
 
-**https://deccyf.github.io/hard-lines-chess/hard-lines-chess.apk**
+**https://deccyf.github.io/Hard-Lines-Chess/hard-lines-chess.apk**
 
 The identical file is also attached to a release:
 
-**https://github.com/Deccyf/hard-lines-chess/releases/download/android-latest/hard-lines-chess.apk**
+**https://github.com/Deccyf/Hard-Lines-Chess/releases/download/android-latest/hard-lines-chess.apk**
 
 GitHub serves release assets from a separate download host, and a VPN, a
 filtered DNS or a captive network can stall that redirect with no error at all

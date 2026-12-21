@@ -896,7 +896,7 @@ Two routes. Both give an app with its own icon that opens without a browser
 around it and needs no connection; they differ only in where it comes from.
 
 **From the web.** The kit is served at
-<https://deccyf.github.io/hard-lines-chess/>. Open it on the phone: Chrome
+<https://deccyf.github.io/Hard-Lines-Chess/>. Open it on the phone: Chrome
 offers "Install app", iOS uses Share → Add to Home Screen. This route updates
 itself — the service worker is network-first, so the next opening with a signal
 is the newest build.
@@ -904,7 +904,7 @@ is the newest build.
 **As a file.** The Android APK sits beside the page, on the same host:
 
 ```
-https://deccyf.github.io/hard-lines-chess/hard-lines-chess.apk
+https://deccyf.github.io/Hard-Lines-Chess/hard-lines-chess.apk
 ```
 
 Tap it once downloaded and allow your browser to install apps when Android
