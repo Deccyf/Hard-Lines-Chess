@@ -27,11 +27,14 @@ const Path = {
   pool: [],          // the shuffle: what there is to ask, and what was asked lately
   recent: [],
   back: null,        // where a trap was opened from: 'map' | 'traps'
+  skip: null,        // ends the watching, while a model game is being played through
   turn: 0,           // which item a late timer belongs to
 };
 
 const PATH_REPLY_MS = 420;
 const PATH_ON_MS = 650;
+/** A model game being watched: how long each move is left. */
+const PATH_WATCH_MS = 550;
 
 const pathData = () => (App.openings.path ??= openingPathData(null));
 const pathOpening = (id) => OPENINGS.find((o) => o.id === id) ?? null;
@@ -81,7 +84,7 @@ function pathDayLine() {
   const data = pathData();
   const line = el('div', 'path-day');
   const xp = data.days[dayKey()]?.xp ?? 0;
-  const { run } = dailyRun(data.days);
+  const { run } = dailyRun(App.daily.days);
   const today = el('span');
   today.innerHTML = `Today <b>${xp} of ${data.goal} XP</b>`;
   line.appendChild(today);
@@ -103,7 +106,7 @@ function pathDayLine() {
   pick.addEventListener('change', () => {
     data.goal = Number(pick.value);
     // A lower goal may already have been met today; a higher one takes nothing back.
-    if (xp) pathEarn(data, 0);
+    if (xp && pathEarn(data, 0).done) markPractised('openings');
     Store.set('openings', App.openings);
     renderPathHome();
   });
@@ -139,6 +142,7 @@ function hidePath() {
   Path.run = null;
   Path.lesson = null;
   Path.ready = false;
+  Path.skip = null;
   Path.turn++;
   $('pathMap').hidden = true;
   $('trapList').hidden = true;
@@ -213,6 +217,96 @@ function openPath(opening) {
   const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
   $('pathMapTraps').hidden = !traps.length;
   renderTrapRows($('pathMapTrapRows'), traps, 'map');
+  renderAfterRows(opening);
+}
+
+// ── after the lessons: the plan, a game, and playing it ────────────────────
+
+function renderAfterRows(opening) {
+  const box = $('pathMapAfterRows');
+  box.innerHTML = '';
+  const add = (id, name, kind, done, go) => {
+    const b = el('button', 'lesson-row' + (done ? ' done' : ''));
+    b.type = 'button';
+    b.dataset.after = id;
+    b.appendChild(el('span', 'tick', done ? '✓' : ''));
+    b.appendChild(el('span', null, name));
+    b.appendChild(el('span', 'kind', kind));
+    b.addEventListener('click', go);
+    box.appendChild(b);
+  };
+  const { done } = pathData();
+  if (OPENING_PLANS[opening.id]) add('plan', 'What now? The plan after the opening', 'lesson', done[`${opening.id}/plan`], () => startAfter(opening, { id: `${opening.id}/plan`, kind: 'plan', title: 'What now?' }, planItems(opening)));
+  const game = modelGame(opening);
+  if (game) add('game', `A game won with it: ${gameWords(game)}`, `${game.keys.length} moves to find`, done[`${opening.id}/game`], () => startAfter(opening, { id: `${opening.id}/game`, kind: 'game', game, title: 'A game' }, gameItems(game)));
+  add('play', 'Play it against the computer', 'game', false, () => playOpening(opening));
+}
+
+/** "Psyk – Anand": surnames, as a game is spoken of. */
+const gameWords = (game) => [game.white, game.black].map((n) => n.split(',')[0]).join(' – ');
+
+function startAfter(opening, lesson, items) {
+  showPathView('lesson');
+  Path.back = 'map';
+  Path.opening = opening;
+  Path.lesson = lesson;
+  Path.run = pathRun(items);
+  askPathItem();
+}
+
+/** A place your own games keep going wrong, as a lesson. */
+function startFix(row) {
+  const opening = pathOpening(row.openingId);
+  const items = opening && fixItems(row, opening);
+  if (!items) return;
+  startAfter(opening, { kind: 'fix', row, title: 'From your own games' }, items);
+  Path.back = 'home';
+}
+
+/** Put a game on Play in which the computer goes into this opening. */
+function playOpening(opening) {
+  if (!confirmAbandon('Playing this opening')) return;
+  Play.opening = opening.id;
+  Play.myColour = opening.side === 'white' ? WHITE : BLACK;
+  $('asWhite').classList.toggle('primary', Play.myColour === WHITE);
+  $('asBlack').classList.toggle('primary', Play.myColour === BLACK);
+  closePath();
+  show('play');
+  newPlayGame();
+}
+
+/** The computer's move while the game is still in the opening being practised. */
+function playOpeningReply() {
+  const map = playOpeningMap();
+  const uci = map && openingReply(map, Play.view.board.fen());
+  return uci ? { uci, opening: true } : null;
+}
+
+const playOpeningMaps = new Map();
+function playOpeningMap() {
+  const id = Play.game?.opening;
+  if (!id) return null;
+  if (!playOpeningMaps.has(id)) playOpeningMaps.set(id, openingMap(pathOpening(id)));
+  return playOpeningMaps.get(id);
+}
+
+/** The other side of the board is another repertoire. */
+function dropPlayOpening(colour) {
+  if (Play.opening && (pathOpening(Play.opening).side === 'white') !== (colour === WHITE)) Play.opening = null;
+}
+
+/** The line on Play that says how the game stands against the opening. */
+function renderPlayOpening() {
+  const box = $('playOpening');
+  const map = playOpeningMap();
+  box.hidden = !map;
+  if (!map) return;
+  const name = pathOpening(Play.game.opening).name;
+  const at = openingStanding(map, Play.moves.map((m) => m.uci), Play.myColour === WHITE);
+  const move = `${Math.floor(at.ply / 2) + 1}${at.ply % 2 ? '…' : '.'}`;
+  $('playOpeningText').textContent = at.state === 'in' ? `${name}: still in the opening.`
+    : at.state === 'left' ? `You left the ${name} at ${move} ${at.played}: it plays ${at.book.join(' or ')}.${Play.over ? '' : ' Take it back, or play on.'}`
+      : `${name}: the opening is over, and the game is yours. ${OPENING_PLANS[Play.game.opening]?.aim ?? ''}`;
 }
 
 // ── traps ──────────────────────────────────────────────────────────────────
@@ -363,6 +457,12 @@ function askPathItem() {
     view.refresh();
     if (item.type === 'play') { $('pathHint').hidden = false; $('pathShow').hidden = false; }
   };
+  const reply = () => {
+    if (Path.turn !== turn) return;
+    const move = moveFromUci(view.board, node.theirUci);
+    if (!move || !view.apply(move)) view.setFen(node.fen);
+    take();
+  };
   const from = Path.lesson.kind === 'practice' || Path.lesson.kind === 'shuffle' ? `${opening.name}. ` : '';
   if (item.ask || node.ask) {
     $('pathAsk').textContent = item.ask ?? node.ask;
@@ -370,7 +470,7 @@ function askPathItem() {
   } else if (item.type === 'show') {
     $('pathAsk').textContent = node.theirSan ? `They play ${node.theirSan}. Now play ${node.san}.` : `Play ${node.san}.`;
     $('pathReasons').appendChild(el('p', 'idea', node.idea));
-    if (node.theirSan) $('pathReasons').appendChild(el('p', 'note', `Their ${node.theirSan}: ${node.theirIdea}`));
+    if (node.theirSan && node.theirIdea) $('pathReasons').appendChild(el('p', 'note', `Their ${node.theirSan}: ${node.theirIdea}`));
   } else {
     $('pathAsk').textContent = `${from}${node.theirSan ? `They play ${node.theirSan}. ` : ''}What do you play?`;
   }
@@ -380,13 +480,33 @@ function askPathItem() {
     take();
     return;
   }
+  // A GAME IS WATCHED between its questions, a move at a time, with a way to skip.
+  if (node.lead?.length && !item.again) {
+    $('pathAsk').textContent = Path.run.at ? 'The game goes on…' : `${Path.lesson.game.white} – ${Path.lesson.game.black}, ${Path.lesson.game.event}. Watch, and find the moves that won it.`;
+    if (view.board.fen() !== node.leadFrom) view.setFen(node.leadFrom); else { view.arrows = []; view.refresh(); }
+    $('pathNext').hidden = false;
+    $('pathNext').textContent = 'Skip to the question';
+    let i = 0;
+    const then = () => {
+      Path.skip = null;
+      $('pathNext').hidden = true;
+      $('pathAsk').textContent = node.ask;
+      if (view.board.fen() !== node.before) view.setFen(node.before);
+      setTimeout(reply, PATH_REPLY_MS);
+    };
+    Path.skip = () => { i = Infinity; then(); };
+    const step = () => {
+      if (Path.turn !== turn || i === Infinity) return;
+      if (i >= node.lead.length) { then(); return; }
+      const move = moveFromUci(view.board, node.lead[i++]);
+      if (!move || !view.apply(move)) { then(); return; }
+      setTimeout(step, PATH_WATCH_MS);
+    };
+    setTimeout(step, PATH_WATCH_MS);
+    return;
+  }
   if (view.board.fen() !== node.before) view.setFen(node.before); else { view.arrows = []; view.marks = []; view.refresh(); }
-  setTimeout(() => {
-    if (Path.turn !== turn) return;
-    const move = moveFromUci(view.board, node.theirUci);
-    if (!move || !view.apply(move)) view.setFen(node.fen);
-    take();
-  }, PATH_REPLY_MS);
+  setTimeout(reply, PATH_REPLY_MS);
 }
 
 function renderPathOptions(item) {
@@ -432,13 +552,14 @@ function onPathMove({ move, san, uci }) {
     if (Path.lesson.kind === 'shuffle') {
       if (first) {
         shuffleAnswer(pathData(), node.key, true, dayStamp());
-        pathEarn(pathData(), 1);
+        if (pathEarn(pathData(), 1).done) markPractised('openings');
         renderPathTop();
         Store.set('openings', App.openings);
       }
-    } else if (item.type === 'play' && !item.again && Path.lesson.kind !== 'trap') pathRemember(pathData(), node.key, first, dayStamp());
+    } else if (item.type === 'play' && !item.again && Path.lesson.kind !== 'trap' && node.key) pathRemember(pathData(), node.key, first, dayStamp());
     // GOING WELL IS QUICK: a move remembered needs no button to go on. One
     // that was missed stops, with its reason, until it has been read.
+    if (first && node.pause) { settlePathItem(`Yes, ${san}. ${node.idea}`); return; }
     if (item.type === 'show' || first) { settlePathItem(item.type === 'show' ? '' : `Yes, ${san}.`, { on: true }); return; }
     settlePathItem(Path.run.missed ? `${san}. ${node.idea}` : `Yes, ${san}.`);
     return;
@@ -446,7 +567,7 @@ function onPathMove({ move, san, uci }) {
 
   Path.view.refresh();
   if (item.type === 'show') { $('pathAnswer').textContent = `This one is ${node.san}: follow the arrow.`; return; }
-  if (!node.trap && pathAlsoRight(pathOpening(node.opening), node, san)) {
+  if (!node.trap && !node.game && pathAlsoRight(pathOpening(node.opening), node, san)) {
     $('pathAnswer').textContent = `${san} is right too — you play it here in another line. This one goes on with something else.`;
     return;
   }
@@ -455,12 +576,16 @@ function onPathMove({ move, san, uci }) {
   renderPathTop();
   Sound.bad();
   if (Path.tries >= 2) { showPathMove(); return; }
+  if (node.tempt === san) {
+    $('pathAnswer').textContent = `${san} is what you have been playing. One more try.`;
+    return;
+  }
   if (node.trap && san === OPENING_TRAPS.find((t) => t.id === node.trap).tempt) {
     $('pathAnswer').textContent = `${san} is the trap. One more try.`;
     return;
   }
   const danger = moveDanger(node.fen, uci);
-  $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : (node.trap ? ' There is better.' : ' It is not a move of this line.')} One more try.`;
+  $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : (node.trap || node.game ? ' There is better.' : ' It is not a move of this line.')} One more try.`;
 }
 
 /** The item on the board was missed. In the shuffle that is kept at once, so that stopping there does not lose it. */
@@ -516,6 +641,7 @@ function settlePathItem(words, { on = false } = {}) {
 
 function nextPathItem() {
   if (!Path.run) return;
+  if (Path.skip) { Path.skip(); return; }
   if (!pathItem(Path.run)) { leavePathLesson(); return; }
   if (!Path.settled) return;
   pathNext(Path.run);
@@ -548,7 +674,8 @@ async function finishPathRun() {
   // same card, so Today does not ask tomorrow for what was shown today.
   if (lesson.kind === 'line') scoreOpeningRun(openingCardKey(opening), run.right === run.of);
   if (lesson.kind === 'trap') pathRemember(data, trapKey(lesson.trap), run.right === run.of, dayStamp());
-  if (xp) pathEarn(data, xp);
+  if (lesson.kind === 'fix') { data.fixed[lesson.row.key] = { at: Date.now() }; }
+  if (xp && pathEarn(data, xp).done) markPractised('openings');
 
   const day = data.days[dayKey()] ?? { xp: 0 };
   $('pathKind').textContent = run.out ? 'Not this time' : 'Done';
@@ -557,21 +684,35 @@ async function finishPathRun() {
     ? 'That was the third miss. The moves you missed will come up in practice; have another go when they have.'
     : (queened ? `Your pawn has queened. You know the ${opening.name}: the line, and what to do when they leave it.`
       : `${lesson.trap ? `${lesson.trap.name}. ` : ''}${run.right} of ${run.of} right first time.`);
+  if (lesson.kind === 'plan') $('pathReasons').appendChild(el('p', 'idea', `The plan, in a sentence: ${OPENING_PLANS[opening.id].aim}`));
+  if (lesson.game) $('pathReasons').appendChild(gameCredit(lesson.game));
+  if (lesson.kind === 'fix') $('pathReasons').appendChild(el('p', 'note', 'Play some games. The report on Openings will say whether you still leave the line here.'));
   if (lesson.trap) $('pathReasons').appendChild(el('p', 'idea', lesson.trap.why));
   $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
-    lesson.kind === 'learn' || lesson.kind === 'branch' ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
+    ['learn', 'branch', 'plan'].includes(lesson.kind) ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
   $('pathNext').hidden = false;
-  $('pathNext').textContent = lesson.kind === 'practice' ? 'Done' : (lesson.kind === 'trap' && Path.back === 'traps' ? 'Back to the traps' : 'Back to the path');
+  $('pathNext').textContent = ['practice', 'fix'].includes(lesson.kind) ? 'Done' : (lesson.kind === 'trap' && Path.back === 'traps' ? 'Back to the traps' : 'Back to the path');
   $('pathNext').focus({ preventScroll: true });
   if (run.out) Sound.bad(); else Sound.good();
   await Store.set('openings', App.openings);
+}
+
+/** Whose game it was and where it is from: what its licence asks for, and what anybody would want to know. */
+function gameCredit(game) {
+  const p = el('p', 'note', `${game.white} (${game.elo[0]}) – ${game.black} (${game.elo[1]}), ${game.event}${game.event.includes(game.date.slice(0, 4)) ? '' : `, ${game.date.slice(0, 4)}`}. From the Lichess broadcasts, CC BY-SA 4.0: `);
+  // The app on a phone has no way out to a browser, so there the address is only text.
+  const link = el(IN_ANDROID_APP ? 'span' : 'a', null, game.url.replace('https://', ''));
+  if (!IN_ANDROID_APP) { link.href = game.url; link.target = '_blank'; link.rel = 'noopener'; }
+  link.style.overflowWrap = 'anywhere';
+  p.appendChild(link);
+  return p;
 }
 
 function leavePathLesson() {
   // What was remembered or missed on the way is kept, finished or not.
   Store.set('openings', App.openings);
   const { lesson, opening } = Path;
-  if (['practice', 'shuffle'].includes(lesson?.kind) || !opening) closePath();
+  if (['practice', 'shuffle', 'fix'].includes(lesson?.kind) || !opening) closePath();
   else if (lesson?.kind === 'trap' && Path.back === 'traps') openTraps();
   else openPath(opening);
 }
@@ -579,6 +720,7 @@ function leavePathLesson() {
 function setupPath() {
   $('pathMapClose').addEventListener('click', closePath);
   $('trapsClose').addEventListener('click', closePath);
+  $('playOpeningStop').addEventListener('click', () => { Play.opening = null; if (Play.game) Play.game.opening = null; renderPlayStatus(); });
   $('pathLeave').addEventListener('click', leavePathLesson);
   $('pathNext').addEventListener('click', nextPathItem);
   $('pathHint').addEventListener('click', pathHint);

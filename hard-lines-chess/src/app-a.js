@@ -406,6 +406,7 @@ const Play = {
   // from these when it starts. Changing the band select mid-game used to
   // change the opponent mid-game and file the result under whichever band the
   // select showed at the end.
+  opening: null,       // the id of an opening being practised against the computer
   band: BANDS[4],
   myColour: WHITE,
   control: TIME_CONTROLS[0],
@@ -499,6 +500,8 @@ function newPlayGame(fen = null) {
     startFen: fen,
     teach: Teach.on,
     useBook: Play.useBook,
+    // An opening to be played into, from the start of a game only.
+    opening: fen ? null : Play.opening,
   };
   // A human-like opponent is a file that may not have been fetched yet. It is
   // asked for now, so that it is on its way while the first move is thought
@@ -536,6 +539,7 @@ function newPlayGame(fen = null) {
 }
 
 function renderPlayStatus() {
+  renderPlayOpening();
   const head = $('playHead'), body = $('playBody'), box = $('playStatus');
   box.classList.toggle('over', !!Play.over);
   $('playTakeback').disabled = Play.thinking || Teach.looking || Play.moves.length < 2 || !!Play.over;
@@ -783,7 +787,8 @@ function engineMove() {
   // THE BOOK FIRST, and only in the opening. A reply his own opponents have
   // actually played beats a reply the engine likes, because the point of the
   // exercise is the positions he keeps landing in.
-  const fromBook = bookReply(Play.moves.map((m) => m.uci));
+  // — unless an opening is being practised, whose lines come before either.
+  const fromBook = playOpeningReply() ?? bookReply(Play.moves.map((m) => m.uci));
   if (fromBook) {
     const move = Play.view.board.legalMoves().find((m) => moveToUci(m) === fromBook.uci);
     if (move) {
@@ -857,7 +862,7 @@ function finishEngineMove(result) {
   // between moves is worse than no number.
   if (result.book) {
     // Said plainly rather than shown as an evaluation it never computed.
-    Play.lastEval = 'from your games';
+    Play.lastEval = result.book.opening ? 'from the opening' : 'from your games';
     Play.lastEvalCp = null;
   } else if (result.human) {
     // NOT AN EVALUATION, because this opponent has none: how many players

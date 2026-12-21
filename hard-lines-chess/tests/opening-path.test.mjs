@@ -7,9 +7,9 @@
 // rule src/opening-path.js states is held to a case where breaking it shows.
 import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
-const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-path.js'].map(read).join('\n');
+const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'model-games.js', 'opening-path.js', 'opening-more.js'].map(read).join('\n');
 const S = new Function('window', 'localStorage', src + `; return { OPENINGS, Board, SRS, toSan, moveFromUci, moveToUci, sanToMove, pathNodes, pathLines, pathLessons, pathItems, pathProgress,
-  pathReason, pathPiece, pathPlace, pathDue, pathRemember, pathAlsoRight, pathRun, pathItem, pathMiss, pathNext, pathWorth, pathEarn, pathShare, openingPathData, dailyRun, PATH_LIVES, PATH_MIXED, PATH_XP };`)({}, undefined);
+  pathReason, pathPiece, pathPlace, pathDue, pathRemember, pathAlsoRight, pathRun, pathItem, pathMiss, pathNext, pathWorth, pathEarn, pathShare, openingPathData, PATH_LIVES, PATH_MIXED, PATH_XP };`)({}, undefined);
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('  FAIL', name, extra); } };
@@ -131,8 +131,6 @@ for (const opening of S.OPENINGS) {
   data.goal = 40;
   same('a day reached stays reached when the goal goes up', S.pathEarn(data, 10, day(1)).done, true);
   data.goal = 10; S.pathEarn(data, 10, day(2));
-  same('two days running', S.dailyRun(data.days, day(2)).run, 2);
-  same('a day gone past ends it', S.dailyRun(data.days, day(4)).run, 0);
   same('and it all adds up', data.xp, 40);
   same('stored rubbish reads as nothing done', S.openingPathData('x'), S.openingPathData(null));
 }

@@ -122,6 +122,33 @@ answer moves a card on only when it was due; a miss always counts, and is kept
 the moment it is made. `tests/opening-traps-drive.cjs` takes both across a
 browser.
 
+### After the lessons
+
+Under an opening's path, once the line is known, and all asked by the same
+runner (`src/opening-more.js`):
+
+- **What now?** The first few moves of the plan, each with its reason, then from
+  memory (`src/opening-plans.js`, one for every opening). `tools/verify-plans.mjs`
+  puts them to Stockfish: your moves within 0.40 of its best, theirs within 0.90.
+- **A model game.** 22 real games (`src/model-games.js`) watched on the board and
+  stopped where there was a move to find. `tools/make-model-games.mjs` picks them
+  out of the Lichess broadcast archive and measures what each note says. The
+  archive is CC BY-SA 4.0, so every game ends on its players, event, address and
+  licence: leave that in. The Colle, the Scholar's Mate defence and the line
+  against the London have none, because nothing that passed was found.
+- **Your own games.** Each place in "Where you leave your repertoire" can be
+  worked on: the position as you had it, why the line plays something else, and
+  the line up to it. The report then counts how the games since have gone there,
+  and Today leaves it alone unless it happens again.
+- **Play it against the computer.** It answers from the opening's lines, each way
+  of leaving them as likely as the next, and then plays on at the level chosen.
+  Play says when you leave the line, and what it plays.
+
+**There is one count of days.** A session finished, the openings goal reached or a
+lesson of the course done on the board each make the day (`practisedToday` in
+`src/daily.js`). `tests/opening-more.test.mjs` and `tests/opening-more-drive.cjs`
+hold all of this.
+
 ## Two rules
 
 **The engine is the source of truth. The model is the narrator.**
@@ -776,7 +803,8 @@ own Next is pressed and it has had what it wanted. What is due beyond that is
 left due. An opening line is only asked for if it has been met before: a line
 never looked at is not something to be asked from memory.
 
-**A day counts when the session is seen through**, and the days are counted:
+**A day counts when the session is seen through**, or when the openings goal or a
+lesson of the course is, and the days are counted:
 "six days running". Stopping counts nothing and loses nothing — whatever was
 answered stays answered. A session skipped from end to end is not a session.
 A run is not lost at midnight; it is lost by a day going past. A day on which
@@ -873,7 +901,7 @@ again by Puzzles.
 
 ```
 npm install            # playwright, for the browser drivers
-npm test               # 32 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
+npm test               # 33 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
                        # mate cap, multi-line search, the solved table, endgame
                        # and opening prose, notation, clocks, the stored areas,
                        # the weak-spot puzzles and the tool that makes their pack,
@@ -883,7 +911,7 @@ npm test               # 32 node suites: perft, motifs, the move explainer, Reck
                        # the Android app's file handling (needs a Java compiler),
                        # evaluation symmetry, the fast paths against the long
                        # way round, repeatability, interface vocabulary
-npm run test:browser   # 62 Playwright drivers against dist/
+npm run test:browser   # 63 Playwright drivers against dist/
 npm run verify:openings
 ```
 

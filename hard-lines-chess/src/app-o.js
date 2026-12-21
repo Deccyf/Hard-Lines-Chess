@@ -191,6 +191,24 @@ function renderDeviationRows() {
 
     const opening = OPENINGS.find((o) => o.id === row.openingId);
     if (opening) {
+      // A move measured to cost nothing is not something to fix, only to know.
+      const harmless = Boolean(cost) && cost.loss < 30;
+      // Whether it has been worked on, and what has happened there since.
+      const fixedAt = pathData().fixed[row.key]?.at;
+      if (fixedAt) {
+        const since = fixSince(row, deviationGames(), fixedAt);
+        item.appendChild(el('p', since.reached && !since.again ? 'note good-note' : 'note', since.reached
+          ? `Since you worked on it: ${since.reached} ${since.reached === 1 ? 'game' : 'games'} reached this position, and you played ${row.book} in ${since.right}.`
+          : 'You have worked on it. No game has reached this position since.'));
+      }
+      const row2 = el('div', 'row');
+      const fix = el('button', harmless ? 'btn' : 'btn primary', fixedAt ? 'Work on it again' : (harmless ? 'Practise it' : 'Fix it'));
+      fix.type = 'button';
+      fix.dataset.fix = row.key;
+      fix.addEventListener('click', () => startFix(row));
+      // No button for a lesson that cannot be made.
+      if (fixItems(row, pathOpening(row.openingId))) row2.appendChild(fix);
+      item.appendChild(row2);
       const go = el('button', 'btn', 'Learn this line');
       go.type = 'button';
       go.addEventListener('click', () => {
@@ -203,7 +221,7 @@ function renderDeviationRows() {
           fromPly: Math.max(0, row.ply - 3),
         });
       });
-      item.appendChild(go);
+      row2.appendChild(go);
     }
     box.appendChild(item);
   }
@@ -216,16 +234,15 @@ function renderDeviationRows() {
 /** A Today row, when there is one worth acting on. */
 function deviationTask() {
   if (!Deviations.built) buildDeviations();
-  const top = Deviations.rows[0];
-  if (!top || top.times < 2) return null;
+  // One that has been worked on is off the list until a game goes wrong there again.
+  const games = deviationGames();
+  const top = Deviations.rows.find((r) => r.times >= 2 && fixItems(r, pathOpening(r.openingId)) && !(pathData().fixed[r.key] && !fixSince(r, games, pathData().fixed[r.key].at).again));
+  if (!top) return null;
   return {
     kind: 'Openings',
     title: `You keep leaving the ${top.name} on move ${top.moveNumber}`,
     note: `${top.times} times, you played ${top.played} where the book plays ${top.book}. Read off your own games.`,
-    action: 'Look at it',
-    go: () => {
-      show('openings');
-      requestAnimationFrame(() => $('deviationPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    },
+    action: 'Fix it',
+    go: () => { show('openings'); startFix(top); },
   };
 }

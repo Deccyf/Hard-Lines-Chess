@@ -970,6 +970,10 @@
             <div class="status teach" id="teachStatus"><b id="teachHead">Nothing set</b><span id="teachBody"></span></div>
             <div id="teachListWrap" hidden style="margin-top:8px"><h4>This game's problems</h4><div class="record" id="teachList"></div></div>
           </div>
+          <div id="playOpening" class="after" hidden>
+            <p class="note" id="playOpeningText"></p>
+            <div class="row"><button class="btn" id="playOpeningStop" type="button">Stop practising it</button></div>
+          </div>
           <!-- A MOVE THAT GIVES SOMETHING AWAY IS ASKED ABOUT FIRST — see src/safety.js. -->
           <div id="playWarn" class="warn-box" hidden>
             <p id="playWarnText"></p>
@@ -1206,6 +1210,10 @@
         </div>
       </div>
       <ol class="walk" id="pathSquares"></ol>
+      <div class="stage" style="margin-top:14px">
+        <h3>After the lessons</h3>
+        <div class="lessons" id="pathMapAfterRows"></div>
+      </div>
       <div class="stage" id="pathMapTraps" style="margin-top:14px" hidden>
         <h3>Traps in this opening</h3>
         <div class="lessons" id="pathMapTrapRows"></div>
@@ -8688,6 +8696,922 @@ const OPENING_TRAPS = [
 ];
 
 
+// ── what now? ─────────────────────────────────────────────────────────────
+//
+// The line has been played, and nobody has said what happens next. Each
+// opening's `plan` in openings.js says it in a paragraph; this is the start of
+// it on the board: three of your moves, with a reason each, against replies
+// that are sensible and not forced.
+//
+// `line` goes on from the end of the main line. `ideas` are for your own
+// moves, in order. `aim` is the plan in a sentence — what to be thinking of
+// when the replies are different, as they will be.
+//
+// tools/verify-plans.mjs asks Stockfish about every move: yours within
+// four tenths of a point of the best, and theirs not a blunder. A plan that
+// works only against bad replies is not one.
+//
+// Classic script: declares OPENING_PLANS and nothing else.
+const OPENING_PLANS = {
+  'italian-game': {
+    aim: 'Put every piece behind the push d4, and only then play it.',
+    line: ['Re1', 'a6', 'Bb3', 'Ba7', 'Nbd2', 'h6'],
+    ideas: ['The rook backs up e4, so the d-pawn is free to leave it and go to d4 when the time comes.',
+      'Step back before ...Na5 or ...b5 asks you to. The bishop keeps looking at f7 from here.',
+      'The knight that lost c3 to a pawn goes round: d2, then f1 and g3, next to the black king.'],
+  },
+  'caro-kann-exchange': {
+    aim: 'Finish developing with both bishops pointing at their king, then put a knight on e5.',
+    line: ['h3', 'Bh5', 'Nd2', 'e6', 'Ngf3', 'Bd6'],
+    ideas: ['Ask the bishop now, while it is only a pawn move and costs you nothing.',
+      'This knight first, to d2: it leaves f3 for the other one, and holds it when it gets there.',
+      'Now the king’s knight comes out to f3 with a friend behind it, on its way to e5.'],
+  },
+  'french-exchange': {
+    aim: 'Own the open e-file, and give the pieces with nothing to do a job.',
+    line: ['Re1', 'Bg4', 'Nbd2', 'Nbd7', 'c3', 'c6'],
+    ideas: ['The e-file is the only open one, and whoever gets a rook there first has the use of it.',
+      'The knight on f3 is pinned, so bring the other one to hold it. No pawn has to move for that.',
+      'Hold d4 with a pawn, and let the queen out to c2 or b3 where she is not behind a pinned knight.'],
+  },
+  'scandinavian-nc3': {
+    aim: 'You are ahead in development: get the king and both rooks in play, and put a knight on e5.',
+    line: ['Qe2', 'Be7', 'O-O-O', 'O-O', 'Ne5', 'Nbd7'],
+    ideas: ['The queen steps off the back row, and there is nothing left between king and rook.',
+      'King safe and a rook on the d-file in one move. Their queen still has to find a home.',
+      'The best square on the board. The d-pawn holds it, and so does the queen behind it.'],
+  },
+  'sicilian-alapin': {
+    aim: 'The c3 pawn took the knight’s square, so bring the knight round by a3 and gain time on the queen.',
+    line: ['Na3', 'cxd4', 'Nb5', 'Qd8', 'Nbxd4', 'O-O'],
+    ideas: ['The edge is only a stop on the way: from a3 the knight looks at b5 and c4.',
+      'Leave the pawn for a moment. From b5 the knight is a move from c7, and the queen has to come home to guard it.',
+      'Now take, with a knight that has walked to the middle while their queen walked back.'],
+  },
+  'caro-kann-classical': {
+    aim: 'Trade the bishop you got out early, then build with ...e6 and ...Ngf6 behind it.',
+    line: ['h5', 'Bh7', 'Bd3', 'Bxd3', 'Qxd3', 'e6', 'Bf4', 'Ngf6'],
+    ideas: ['This is what ...h6 was for: there is a square to go to.',
+      'Trade. It has done its work, and with fewer pieces their space counts for less.',
+      'Only now that the bishop is out does the e-pawn move.',
+      'The knight comes to f6 with the other behind it, so if they trade there a knight takes back and not a pawn.'],
+  },
+  'queens-gambit-declined': {
+    aim: 'You are solid and a little cramped: trade pieces, and free the bishop on c8.',
+    line: ['Rc1', 'c6', 'Bd3', 'dxc4', 'Bxc4', 'Nd5'],
+    ideas: ['A useful move that waits. It holds d5, and it gets ready to take on c4.',
+      'Take once the bishop has moved: it has to move again to take back, and you have gained a move.',
+      'Offer the trade of bishops. Each pair that goes gives your other pieces more room.'],
+  },
+  'london-system': {
+    aim: 'Put a knight on e5, hold it with a pawn on f4, and look at their king.',
+    line: ['Nbd2', 'b6', 'Ne5', 'Bb7', 'f4', 'Rc8'],
+    ideas: ['c3 is taken by a pawn, so the knight goes to d2, where it can come to f3 once the other has left.',
+      'The square the whole set-up is for. d4 holds it, and so does the bishop behind it.',
+      'Now it is held for good: if they take on e5, the f-pawn takes back and your rook has a file.'],
+  },
+  'colle-system': {
+    aim: 'Everything is for one push: e4.',
+    line: ['dxc5', 'Bxc5', 'e4', 'Qc7', 'Qe2', 'h6'],
+    ideas: ['First clear the d-pawn out of the way. Their bishop has to spend a move taking back.',
+      'The push. It hits d5, and if they let it stand e5 comes next, at the knight on f6.',
+      'Hold e4 with the queen, and get her off the d-file before a rook comes to it.'],
+  },
+  'kings-indian-attack': {
+    aim: 'Push e5, and send everything to the kingside behind it.',
+    line: ['Re1', 'b5', 'e5', 'Nd7', 'Nf1', 'a5'],
+    ideas: ['The rook goes behind the pawn that is about to advance.',
+      'It takes f6 away from the knight, and their king is short of a defender. They will be quicker on the queenside; let them.',
+      'The knight starts round to h2 or e3 and then g4. The bishop on c1 is no longer shut in, either.'],
+  },
+  'scotch-game': {
+    aim: 'You have a little more space: win their good bishop for a knight, then play f4.',
+    line: ['O-O', 'h6', 'Na4', 'O-O', 'Nxb6', 'axb6'],
+    ideas: ['King to safety, and f2 has a second defender against the bishop on b6.',
+      'The bishop on b6 is their best piece. Go and get it.',
+      'You have the two bishops now, in a position that will open, and it cost a knight that was on the edge.'],
+  },
+  'vienna-game': {
+    aim: 'Trade their bishop off with the knight, keep yours, and build slowly.',
+    line: ['Na4', 'Bb6', 'Nxb6', 'axb6', 'a3', 'h6'],
+    ideas: ['Their bishop looks at f2. Offer to swap it for a knight that had no better work.',
+      'Take it. You will have the two bishops for the rest of the game.',
+      'A small move with one job: when ...Na5 comes, your bishop has a2 to go to and is not traded.'],
+  },
+  'ruy-lopez-d3': {
+    aim: 'Keep the bishop, hold e4, and get ready for d4.',
+    line: ['Re1', 'd6', 'c3', 'Na5', 'Bc2', 'c5', 'Nbd2'],
+    ideas: ['The rook holds e4, so the d-pawn need not.',
+      'Two jobs: it prepares d4, and it leaves c2 for the bishop when it is chased.',
+      'Go back and keep it. On c2 it stands behind your centre pawns and waits for d4 to open the way.',
+      'And the knight sets out on the long way round: f1, then g3.'],
+  },
+  'stonewall-dutch': {
+    aim: 'A knight on e4, the queen round to the kingside, and patience.',
+    line: ['Nc3', 'Ne4', 'Bb2', 'Nd7', 'Qc2', 'Qe8'],
+    ideas: ['The hole that ...d5 and ...f5 were built to make. No white pawn can chase this knight without a lot of trouble.',
+      'The other knight follows. From d7 it can come to f6 and stand behind the first.',
+      'The queen is on her way to h5. She goes round the wall, not through it.'],
+  },
+  'scandinavian-qd6': {
+    aim: 'Get the light-squared bishop to the long diagonal, then hit the centre with ...c5.',
+    line: ['Re1', 'O-O', 'Bg5', 'b5', 'Bb3', 'Bb7'],
+    ideas: ['King first: there is a rook on the e-file now, looking at yours.',
+      '...a6 was for this. The pawn gains a move on the bishop and clears b7.',
+      'And here is the piece that ...e6 shut in, on the best diagonal it could have.'],
+  },
+  'french-rubinstein': {
+    aim: 'Trade in the centre, castle, and find a place for the bishop on c8.',
+    line: ['O-O', 'cxd4', 'Nxd4', 'Be7', 'b3', 'O-O'],
+    ideas: ['Take, and White has no pawn left in the middle of the board to lean on you with.',
+      'Nothing clever: the bishop comes out and the king can castle.',
+      'Safe. Now ...Bd7 or ...b6 brings out the last piece, and you are level.'],
+  },
+  'slav-defence': {
+    aim: 'Finish developing, then break with ...c5 behind a rook.',
+    line: ['O-O', 'Be7', 'b3', 'O-O', 'Bb2', 'Rc8'],
+    ideas: ['A modest square, but it holds f6 and gets out of the king’s way.',
+      'With the bishop traded and the king safe, you have no bad piece and no weak pawn.',
+      'The rook goes behind the c-pawn now, so that when ...c5 opens the file it is yours.'],
+  },
+  'kings-indian-defence': {
+    aim: 'When White closes the centre, everything goes to the kingside behind ...f5.',
+    line: ['d5', 'Ne7', 'Ne1', 'Nd7', 'Nd3', 'f5'],
+    ideas: ['Back, but not a retreat: from e7 the knight helps ...f5 and stands near the king you are going to attack.',
+      'Out of the f-pawn’s way. It also slows down c5 on the other side.',
+      'This is the move. White will come through on the queenside, and you go for the king.'],
+  },
+  'english-four-knights': {
+    aim: 'Your e5 pawn gives you the space: hold it, and put the pieces round it.',
+    line: ['d3', 'O-O', 'a3', 'Be6', 'b4', 'f6'],
+    ideas: ['King first. Nothing is going to happen quickly here.',
+      'The bishop takes the good diagonal, and looks across at a white queenside with holes in it.',
+      'Hold e5 with a pawn, so that the knight on c6 is free to leave and go to d4.'],
+  },
+  'scholars-mate-defence': {
+    aim: 'White has spent three moves on the queen: trade the bishop that was aimed at f7, then develop at her.',
+    line: ['Nbc3', 'Na5', 'Bb3', 'Nxb3', 'axb3', 'Be6'],
+    ideas: ['The whole attack was that bishop on c4. Go and ask it to leave.',
+      'Take it. You have the two bishops, and nothing points at f7 any more.',
+      'And the last minor piece comes out. You have more pieces working than the side that attacked you.'],
+  },
+  'pirc-150-attack': {
+    aim: 'Trade their dark-squared bishop, open the h-file, and get there first.',
+    line: ['Bh6', 'b4', 'Nce2', 'a5', 'h4', 'a4'],
+    ideas: ['The bishop on g7 guards every dark square round their king. Offer to take it off.',
+      'Step out of the way and no further: from e2 the knight can go to g3 or f4 and help.',
+      'Now the pawn that opens the file. You are both attacking; yours is aimed at a king.'],
+  },
+  'queens-gambit-accepted': {
+    aim: 'Rooks to the centre files, and be ready to push d5 or to take on c5.',
+    line: ['Bb3', 'Bb7', 'Rd1', 'Nbd7', 'Nc3', 'Qb6'],
+    ideas: ['Back out of reach. It still looks down the same diagonal, at d5 and e6.',
+      'The rook goes opposite their queen. When the d-file opens, she is the one who has to move.',
+      'The last knight comes out and looks at d5: the push gets stronger with every piece behind it.'],
+  },
+  'petrov-as-white': {
+    aim: 'Go at the knight on e4 by taking away the pawn that holds it.',
+    line: ['c4', 'Nb4', 'Be2', 'O-O', 'Nc3', 'Bf5'],
+    ideas: ['Hit d5, which is all that keeps the knight on e4 there.',
+      'The knight came to trade off your bishop. Step back; you keep it, and the knight has to go home in the end.',
+      'Another piece looks at both e4 and d5. They have to start deciding things.'],
+  },
+  'london-vs-kid': {
+    aim: 'Shut out the bishop on g7, finish the set-up, and take space on the queenside.',
+    line: ['c3', 'b6', 'Nbd2', 'Bb7', 'a4', 'a6'],
+    ideas: ['The bishop on g7 looks at d4 and b2. Now it is looking at a wall.',
+      'The last piece out. It can go to c4, which looks at d6 and e5.',
+      'Space on the side where their bishop cannot help. If ...b5 never comes, a5 may.'],
+  },
+  'vs-london-as-black': {
+    aim: 'You have the open a-file and the space: hold c4, and play on the queenside.',
+    line: ['Ngf3', 'b5', 'Be2', 'Bf5', 'O-O', 'e6'],
+    ideas: ['One of the two b-pawns finds its job: it holds c4, and ...b4 is a threat for later.',
+      'The bishop comes out before ...e6 closes the door, as it does in every opening of yours that can manage it.',
+      'And now the door can close. The other bishop goes to e7 or d6, and the king can castle.'],
+  },
+};
+
+
+// Generated by tools/make-model-games.mjs: one real game for each opening, won by
+// the side you play, and the moves in it worth finding.
+//
+// The games are from the Lichess broadcast archive (database.lichess.org) and
+// are licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0): this
+// selection of them, with its notes, is under the same licence. `url` is
+// where each came from. `known` is how many moves of either side follow our
+// line. The notes are from src/explain.js on Stockfish's analysis.
+const MODEL_GAMES = [
+ {
+  "opening": "italian-game",
+  "white": "Slagboom, Leandro",
+  "black": "Grochal, Joey",
+  "elo": [
+   2334,
+   2253
+  ],
+  "event": "Qualification Dutch Championship 2026",
+  "date": "2026-05-23",
+  "url": "https://lichess.org/broadcast/qualification-dutch-championship-2026/round-7/BIOwvhb9/XQ7qh0uG",
+  "known": 8,
+  "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 Nc3 a6 Be3 Bxe3 fxe3 d6 Ng5 O-O O-O h6 Nxf7 Rxf7 Bxf7+ Kxf7 Nd5 Kg8 Rxf6 gxf6 Qh5 Kg7 Rf1 Be6 Rf3 Bxd5 exd5 Ne7 Rg3+ Kf8 Qxh6+ Ke8 Qxf6 c6 Qe6 Kf8 Rf3+ Ke8 Rh3",
+  "keys": [
+   {
+    "ply": 28,
+    "san": "Rf1",
+    "note": "It goes on 15…Be6 16.Rxf6 Qxf6 17.Nxf6. The next best move, d4, is 2.9 points worse."
+   },
+   {
+    "ply": 30,
+    "san": "Rf3",
+    "note": "It goes on 16…Bxd5 17.Rg3+ Kf8 18.exd5. The next best move, Rxf6, is 3.1 points worse."
+   },
+   {
+    "ply": 34,
+    "san": "Rg3+",
+    "note": "With check. It goes on 18…Kf8 19.Qxh6+ Ke8 20.Qxf6. The next best move, Qg4+, is 5.2 points worse."
+   },
+   {
+    "ply": 40,
+    "san": "Qe6",
+    "note": "White's queen on e6 pins Black's knight on e7 to the king. It goes on 21…Kf8 22.Qf6+ Ke8 23.Rg7. The next best move, Rg7, is 1.5 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "caro-kann-exchange",
+  "white": "Swayham P Das",
+  "black": "Knoblauch, Leonhard",
+  "elo": [
+   2362,
+   2124
+  ],
+  "event": "Munich Chess Festival 2026",
+  "date": "2026-05-23",
+  "url": "https://lichess.org/broadcast/munich-chess-festival-2026--open-a/round-1/R7r4Z2CG/urrn0ldj",
+  "known": 11,
+  "moves": "e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6 Bf4 g6 Nd2 Bg7 Ngf3 O-O O-O Bf5 Nb3 a6 h3 Qc8 Re1 Re8 Ne5 Nd7 Bxf5 gxf5 Nxd7 Qxd7 Nc5 Qc8 Qb3 e5 dxe5 Nxe5 Bxe5 Qxc5 Bxg7 Kxg7 Qxb7 Rab8 Qd7 Rxb2 Qxf5 Rxe1+ Rxe1 Qxc3 Qg5+ Kf8 Qh6+ Kg8 Re8#",
+  "keys": [
+   {
+    "ply": 42,
+    "san": "Qd7",
+    "note": "White's queen on d7 pins Black's pawn on f7 to the king. It goes on 22…Rxb2 23.Qxf5 Re6 24.Rxe6. The next best move, Qxa6, is 3.0 points worse."
+   },
+   {
+    "ply": 48,
+    "san": "Qg5+",
+    "note": "With check. It goes on 25…Kf8 26.Qh6+ Qg7 27.Qd6+. It forces mate in 5."
+   }
+  ]
+ },
+ {
+  "opening": "french-exchange",
+  "white": "Jobava, Baadur",
+  "black": "Keinanen, Toivo",
+  "elo": [
+   2576,
+   2498
+  ],
+  "event": "46th FIDE Chess Olympiad Samarkand 2026",
+  "date": "2026-09-18",
+  "url": "https://lichess.org/broadcast/46th-fide-chess-olympiad-samarkand-2026-open-matches-13-37/round-3/3xi4XaHj/IzuAAfgz",
+  "known": 8,
+  "moves": "e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 h3 h6 Nc3 Bd6 Bd3 O-O O-O c5 dxc5 Bxc5 Bf4 Nc6 a3 Re8 Re1 Be6 Qd2 a6 Rad1 Rc8 Qc1 b5 a4 Qb6 Bxh6 gxh6 Qxh6 Bxf2+ Kf1 Bxe1 Rxe1 Qd8 Ng5 Rc7 Re3 Bf5 Rg3 Ng4 Rxg4 Bxg4 Bh7+ Kh8 Be4+ Kg8 Nxd5 Be2+ Kg1 f5 Nf6+ Qxf6 Bd5+",
+  "keys": [
+   {
+    "ply": 32,
+    "san": "Bxh6",
+    "note": "Takes the pawn on h6. It goes on 17…b4 18.Bxg7 Kxg7 19.Qg5+. The next best move, Rf1, is 1.6 points worse."
+   },
+   {
+    "ply": 34,
+    "san": "Qxh6",
+    "note": "Recaptures on h6. It attacks Black's knight on f6, which nothing defends. It goes on 18…Bxf2+ 19.Kh1 Bxe1 20.Rxe1. The next best move, axb5, is 2.4 points worse."
+   },
+   {
+    "ply": 46,
+    "san": "Rxg4",
+    "note": "Black's knight on g4 was defended too lightly, and the exchange there wins about 2 points. It goes on 24…Bxg4 25.Bh7+ Kh8 26.hxg4. The next best move, hxg4, is 3.1 points worse."
+   },
+   {
+    "ply": 48,
+    "san": "Bh7+",
+    "note": "With check. It goes on 25…Kh8 26.Nxd5 Qxg5 27.Qxg5. The next best move, hxg4, is 2.2 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "scandinavian-nc3",
+  "white": "Ilamparthi A R",
+  "black": "Priyanka Nutakki",
+  "elo": [
+   2523,
+   2261
+  ],
+  "event": "1st Chola Chess Open International Grandmasters Chess Tournament 2026",
+  "date": "2026-11-02",
+  "url": "https://lichess.org/broadcast/1st-chola-chess-open-international-grandmasters-chess-tournament-2026/round-4/OVoxAVMT/w3PLyaHE",
+  "known": 8,
+  "moves": "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Bc4 Nc6 d5 Nb4 Nf3 Bg4 a3 Bxf3 gxf3 O-O-O Bd2 Qc5 axb4 Qxc4 Rxa7 Nxd5 b3 Qc6 Ne4 Nb6 c4 f5 c5 Nd7 Ng5 Qd5 c6 Nb6 cxb7+ Kb8 Ra5 Qd7 Nf7 Qe6+ Qe2 Qxe2+ Kxe2 Rxd2+ Kxd2 Rg8 Rha1 Kxb7 Ra7+ Kc8 Rc1 Nd5 Ra8+ Kb7 Rca1 e5 Nd8+ Kb6 Rb8#",
+  "keys": [
+   {
+    "ply": 36,
+    "san": "cxb7+",
+    "note": "Black's pawn on b7 was defended too lightly, and the exchange there wins about 1 point. It goes on 19…Kb8 20.Ra5 Qc6 21.Qe2. The next best move, Qc2, is 1.7 points worse."
+   },
+   {
+    "ply": 40,
+    "san": "Nf7",
+    "note": "White's knight on f7 forks Black's rook on h8 and rook on d8. It goes on 21…g6 22.Nxd8 Bg7 23.Nf7. The next best move, Qe2, is 2.8 points worse."
+   },
+   {
+    "ply": 58,
+    "san": "Nd8+",
+    "note": "With check. It goes on 30…Kb6 31.Rb8#. It forces mate in 2."
+   },
+   {
+    "ply": 60,
+    "san": "Rb8#",
+    "note": "Checkmate."
+   }
+  ]
+ },
+ {
+  "opening": "sicilian-alapin",
+  "white": "Domingo Nunez, Alejandro",
+  "black": "Backiel, Hubert",
+  "elo": [
+   2365,
+   2276
+  ],
+  "event": "Polish Team Championship 2026 Division 1 (Drużynowe Mistrzostwa Polski - I Liga)",
+  "date": "2026-09-05",
+  "url": "https://lichess.org/broadcast/polish-team-championship-2026-division-1-druzynowe-mistrzostwa-polski-i-liga/round-1/NFQEooDB/2PjDQkGT",
+  "known": 9,
+  "moves": "e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 Nf3 e6 cxd4 d6 Bc4 Nc6 O-O Be7 Qe2 O-O Nc3 Nxc3 bxc3 dxe5 dxe5 b6 Qe4 Bb7 Bd3 g6 Bh6 Re8 Rad1 Qc7 Qf4 f6 Qg4 f5 Bxf5 Nxe5 Bxe6+ Kh8 Nxe5 Qxe5 Rfe1 Qf6 Bd7 Red8 Rxe7 Qxe7 Qd4+ Kg8 Be6+ Qxe6 Qg7#",
+  "keys": [
+   {
+    "ply": 36,
+    "san": "Bxf5",
+    "note": "Takes the pawn on f5. It attacks Black's pawn on e6, which nothing defends. It goes on 19…Nxe5 20.Bxe6+ Kh8 21.Nxe5. The next best move, Qg3, is 2.8 points worse."
+   },
+   {
+    "ply": 46,
+    "san": "Rxe7",
+    "note": "Takes the bishop on e7. It goes on 24…Rf8 25.Qd4 Qxd4 26.Rxd4. The next best move, Re6, is 4.0 points worse."
+   },
+   {
+    "ply": 48,
+    "san": "Qd4+",
+    "note": "With check. It goes on 25…Kg8 26.Be6+ Qf7 27.Qg7#. It forces mate in 3."
+   },
+   {
+    "ply": 52,
+    "san": "Qg7#",
+    "note": "Checkmate."
+   }
+  ]
+ },
+ {
+  "opening": "caro-kann-classical",
+  "white": "Bryant, Harry",
+  "black": "Harutjunyan, Gevorg",
+  "elo": [
+   2155,
+   2343
+  ],
+  "event": "4th Pafos International 2026",
+  "date": "2026-04-16",
+  "url": "https://lichess.org/broadcast/4th-pafos-international-2026/round-5/s2eHgVuR/tFHG8F7j",
+  "known": 9,
+  "moves": "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 Ne7 O-O c5 c4 Nbc6 Na3 a6 dxc5 d4 Qa4 Ng6 Rd1 d3 Be3 Be7 Nc2 O-O Nce1 dxe2 Rxd8 Rfxd8 Qb3 Rd7 Qc3 Rad8 b4 Ngxe5 Nxe5 Nxe5 Qb2 Rd1 Rc1 Nd3",
+  "keys": [
+   {
+    "ply": 35,
+    "san": "Ngxe5",
+    "note": "Takes the pawn on e5. It goes on 19.Nxe5 Nxe5 20.Qxe5 Bf6. The next best move, Ncxe5, is 0.9 points worse."
+   },
+   {
+    "ply": 39,
+    "san": "Rd1",
+    "note": "Black's rook on d1 pins White's knight on e1 to the king. It goes on 21.Qxe2 Rxa1 22.h3 Nd3. The next best move, Nxc4, is 4.1 points worse."
+   },
+   {
+    "ply": 41,
+    "san": "Nd3",
+    "note": "Black's knight on d3 forks White's rook on c1 and queen on b2. It goes on 22.Qxe2 Nxc1 23.Bxc1 Rxc1. The next best move, Rxc1, is 3.6 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "queens-gambit-declined",
+  "white": "Dorokhin, Mykhailo",
+  "black": "Smeets, Kobe",
+  "elo": [
+   2383,
+   2337
+  ],
+  "event": "Utrechtse Meesters 2026",
+  "date": "2026-08-02",
+  "url": "https://lichess.org/broadcast/utrechtse-meesters-2026/round-7/1KV3ykg6/nh5x5RVE",
+  "known": 9,
+  "moves": "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 c6 e3 Bd6 Qc2 O-O Bd3 h6 Bh4 Re8 O-O-O b5 Kb1 Na6 Nge2 Nb4 Qd2 Nxd3 Qxd3 b4 Na4 g5 Bg3 Ne4 Qb3 Bxg3 Nxg3 Nxf2 Rdf1 Nxh1 Nh5 f5 Rxh1 Qd6 h4 Qg6 hxg5 hxg5 Ka1 f4 a3 Bg4 exf4 Bxh5 Qh3 g4 Qh4 b3 Nc5 Re2 Nxb3 Qc2 Rb1 Bg6",
+  "keys": [
+   {
+    "ply": 21,
+    "san": "Na6",
+    "note": "Develops the knight to a6. It goes on 12.Qe2 Nb4 13.Bc2 Nxc2. The next best move, g5, is 1.3 points worse."
+   },
+   {
+    "ply": 37,
+    "san": "Nxh1",
+    "note": "Takes the rook on h1. It goes on 20.Nh5 Re6 21.Nc5 Rg6. The next best move, Ne4, is 3.4 points worse."
+   },
+   {
+    "ply": 47,
+    "san": "f4",
+    "note": "It goes on 25.Nxf4 gxf4 26.exf4 Re7. The next best move, a5, is 0.9 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "london-system",
+  "white": "Plichta, Kamil",
+  "black": "Ugorek, Kacper",
+  "elo": [
+   2361,
+   2181
+  ],
+  "event": "European Individual Chess Championship 2026",
+  "date": "2026-04-13",
+  "url": "https://lichess.org/broadcast/european-individual-chess-championship-2026--boards-127-186/round-6/tOTpwfDr/7Z18O2ET",
+  "known": 8,
+  "moves": "d4 d5 Nf3 e6 Bf4 Nf6 e3 c5 c3 Nc6 Nbd2 Bd6 Bg3 O-O Bd3 b6 e4 dxe4 Nxe4 Nxe4 Bxe4 Bb7 Qa4 Na5 dxc5 Bxc5 Rd1 Qf6 Bh4 Qh6 Bg5 Qh5 g4 Bxe4 gxh5 Bxf3 Rg1 Bxd1 Bf6 Rfd8 Qe8+ Rxe8 Rxg7+ Kf8 Rxh7 Red8 Rh8#",
+  "keys": [
+   {
+    "ply": 34,
+    "san": "gxh5",
+    "note": "Black left the queen on h5 undefended, and it falls. It goes on 18…Bxf3 19.Rg1 Rfc8 20.b4. The next best move, Qxe4, is 3.1 points worse."
+   },
+   {
+    "ply": 46,
+    "san": "Rh8#",
+    "note": "Checkmate."
+   }
+  ]
+ },
+ {
+  "opening": "kings-indian-attack",
+  "white": "Stefansson, Hannes",
+  "black": "Van den Bersselaar, Jeroen",
+  "elo": [
+   2401,
+   2160
+  ],
+  "event": "FIDE World Senior Chess Championships 2026",
+  "date": "2026-11-04",
+  "url": "https://lichess.org/broadcast/fide-world-senior-chess-championships-2026-open-50/round-2/COLwK4Ky/insBEKxU",
+  "known": 7,
+  "moves": "Nf3 d5 g3 Nf6 Bg2 e6 O-O c5 d3 Be7 a4 Nc6 e4 b6 Na3 a6 Bf4 Bb7 Qe2 dxe4 dxe4 Nd4 Nxd4 Qxd4 Nc4 b5 axb5 axb5 Nd6+ Bxd6 Qxb5+",
+  "keys": [
+   {
+    "ply": 20,
+    "san": "dxe4",
+    "note": "Recaptures on e4. It goes on 11…Nh5 12.Be3 O-O 13.e5. The next best move, Ne1, is 3.4 points worse."
+   },
+   {
+    "ply": 22,
+    "san": "Nxd4",
+    "note": "Takes the knight on d4. It goes on 12…cxd4 13.Rfd1 O-O 14.Be5. The next best move, Qe1, is 1.4 points worse."
+   },
+   {
+    "ply": 24,
+    "san": "Nc4",
+    "note": "It attacks Black's pawn on b6, which nothing defends. It goes on 13…a5 14.Rad1 Ba6 15.Rxd4. The next best move, a5, is 2.8 points worse."
+   },
+   {
+    "ply": 28,
+    "san": "Nd6+",
+    "note": "White's knight on d6 forks Black's king and bishop on b7. With check. It goes on 15…Bxd6 16.Qxb5+ Nd7 17.c3. The next best move, Nb6, is 1.0 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "scotch-game",
+  "white": "Psyk, Radoslaw",
+  "black": "Abhinav Anand",
+  "elo": [
+   2492,
+   2155
+  ],
+  "event": "19th Arad Open Grand Prix Classic 2026",
+  "date": "2026-08-03",
+  "url": "https://lichess.org/broadcast/19th-arad-open-grand-prix-classic-2026-open-a/round-1/RcKtZr4V/LVrGqJPq",
+  "known": 11,
+  "moves": "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nb3 Bb6 Nc3 Nge7 Bf4 d6 Qd2 O-O O-O-O f5 Bc4+ Kh8 h4 fxe4 h5 Bf5 h6 g5 Bxg5 Qe8 f4 exf3 gxf3 Ne5 Be2 N7g6 Nd5 c6 Nxb6 axb6 f4 Rxa2 Qxd6 Qa8 fxe5 Ra1+ Nxa1 Qxa1+ Kd2 Qa5+ Ke3 Qa4 Rd4 Qxc2 Bf6+ Kg8 Bc4+ Rf7 Qd8+ Nf8 Qxf8+ Kxf8 Rd8#",
+  "keys": [
+   {
+    "ply": 24,
+    "san": "h6",
+    "note": "It goes on 13…gxh6 14.Bxh6 Ne5 15.Bxf8. The next best move, g4, is 1.1 points worse."
+   },
+   {
+    "ply": 26,
+    "san": "Bxg5",
+    "note": "White's bishop on g5 pins Black's knight on e7 to the queen on d8. It goes on 14…Qe8 15.f3 exf3 16.gxf3. The next best move, Bg3, is 1.2 points worse."
+   },
+   {
+    "ply": 36,
+    "san": "Nxb6",
+    "note": "Moving off d5 uncovers White's queen on d2 onto Black's pawn on d6. It goes on 19…axb6 20.f4 Rxa2 21.Qxd6. The next best move, Bf6+, is 2.0 points worse."
+   },
+   {
+    "ply": 52,
+    "san": "Bf6+",
+    "note": "With check. It goes on 27…Kg8 28.Bc4+ Qxc4 29.Rxc4. The next best move, Bc4, is 2.1 points worse."
+   },
+   {
+    "ply": 60,
+    "san": "Rd8#",
+    "note": "Checkmate."
+   }
+  ]
+ },
+ {
+  "opening": "vienna-game",
+  "white": "Dirikolu, Deniz",
+  "black": "Ilgaz, Yusuf Kerem",
+  "elo": [
+   2355,
+   2168
+  ],
+  "event": "Selectist Chess Cup 2",
+  "date": "2026-11-21",
+  "url": "https://lichess.org/broadcast/selectist-chess-cup-2/round-2/dxOVGDLq/TRu1EZ0G",
+  "known": 8,
+  "moves": "e4 e5 Nc3 Nf6 Bc4 Nc6 d3 Na5 Qf3 d6 Nge2 Be7 h3 O-O Be3 c6 O-O Nxc4 dxc4 Be6 b3 a6 a4 Nd7 Ng3 Qa5 Bd2 Qc7 Rad1 Rfc8 Rfe1 b5 axb5 axb5 cxb5 cxb5 Nf5 Bf8 Nxb5 Qxc2 Nbxd6 Rc6 Be3 Qc3 Rf1 Nb8 Qg3 Kh8 Nxf7+ Bxf7 Rd8 g6 Rxf8+ Bg8 Ne7",
+  "keys": [
+   {
+    "ply": 48,
+    "san": "Nxf7+",
+    "note": "Takes the pawn on f7, with check. It goes on 25…Bxf7 26.Rd8 Bg8 27.Rxf8. The next best move, Ne8, is 5.5 points worse."
+   },
+   {
+    "ply": 52,
+    "san": "Rxf8+",
+    "note": "White's rook on f8 forks Black's king and bishop on f7. It goes on 27…Bg8 28.Ne7 Nd7 29.Rxa8. The next best move, Nh6, is 5.7 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "ruy-lopez-d3",
+  "white": "Bortnyk, Olexandr",
+  "black": "Le, Quang Liem",
+  "elo": [
+   2604,
+   2732
+  ],
+  "event": "Esports World Cup 2026",
+  "date": "2026-08-11",
+  "url": "https://lichess.org/broadcast/esports-world-cup-2026-play-in/upper-round-1/5kphrGNd/29ElRJKT",
+  "known": 7,
+  "moves": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 Nc3 b5 Bb3 Na5 d4 exd4 Qxd4 Bb7 Bg5 Ne7 Nd5 f6 Bxf6 Nxb3 axb3 gxf6 Nxf6+ Kf7 Ng5+ Kg6 h4 h5 f4 Qc8 Ne8 Qxe8 Qxh8 Bg7 Qh7+ Kf6 e5+ dxe5 fxe5+ Kxe5 Qxg7+ Kd6 O-O-O+ Nd5 Rhe1 Qf8 Re6+ Kc5 Qd4#",
+  "keys": [
+   {
+    "ply": 20,
+    "san": "Bxf6",
+    "note": "Takes the pawn on f6. It goes on 11…Nxb3 12.axb3 Nc6 13.Bxd8. The next best move, Nxf6+, is 1.2 points worse."
+   },
+   {
+    "ply": 24,
+    "san": "Nxf6+",
+    "note": "White's queen on d4 pins Black's pawn on d6 to the queen on d8. Recaptures on f6, with check. It goes on 13…Kf7 14.Ng5+ Kg6 15.Ne6. The next best move, O-O, is 6.3 points worse."
+   },
+   {
+    "ply": 36,
+    "san": "Qh7+",
+    "note": "With check. It goes on 19…Kf6 20.e5+ dxe5 21.fxe5+. The next best move, f5+, is 10.2 points worse."
+   },
+   {
+    "ply": 48,
+    "san": "Re6+",
+    "note": "With check. It goes on 25…Kc5 26.Qd4#. It forces mate in 2."
+   }
+  ]
+ },
+ {
+  "opening": "stonewall-dutch",
+  "white": "Bujnoch, Radek",
+  "black": "Gurel, Ediz",
+  "elo": [
+   2259,
+   2642
+  ],
+  "event": "41st European Chess Club Cup 2026",
+  "date": "2026-10-19",
+  "url": "https://lichess.org/broadcast/41st-european-chess-club-cup-2026-open/round-3/4mEzILI0/LATvyvA1",
+  "known": 8,
+  "moves": "d4 Nf6 c4 e6 Nf3 d5 Nc3 c6 e3 Nbd7 Be2 Bd6 O-O O-O b3 Ne4 Bb2 f5 Rc1 Qe7 Rc2 b6 Bd3 Bb7 Ne2 Rad8 Qa1 c5 Ne5 Bxe5 dxe5 d4 exd4 Nxe5 dxe5 Rxd3 f3 Nd2 Nf4 Rd7 Rf2 Rfd8 Bc1 Nxf3+ gxf3 Rd1+ Rf1 Bxf3 Qb2 Qg5+ Kf2 Qh4+ Kxf3 Rxf1+ Rf2 Rd3+ Nxd3 Qe4+ Kg3 Qg4#",
+  "keys": [
+   {
+    "ply": 37,
+    "san": "Nd2",
+    "note": "It attacks White's rook on f1 with a knight. It goes on 20.Nf4 Rd7 21.Rf2 Rfd8. The next best move, Ng5, is 1.6 points worse."
+   },
+   {
+    "ply": 43,
+    "san": "Nxf3+",
+    "note": "Takes the pawn on f3, with check. It goes on 23.gxf3 Rd1+ 24.Rf1 Bxf3. The next best move, Ne4, is 3.2 points worse."
+   },
+   {
+    "ply": 49,
+    "san": "Qg5+",
+    "note": "With check. It goes on 26.Rg2 Rxf1+ 27.Kxf1 Rd1+. The next best move, Rxf1+, is 2.4 points worse."
+   },
+   {
+    "ply": 57,
+    "san": "Qe4+",
+    "note": "Black's queen on e4 forks White's king and knight on d3. With check. It goes on 30.Kg3 Qg4#. It forces mate in 2."
+   },
+   {
+    "ply": 59,
+    "san": "Qg4#",
+    "note": "Checkmate."
+   }
+  ]
+ },
+ {
+  "opening": "scandinavian-qd6",
+  "white": "Petkov, Momchil",
+  "black": "Theodorou, Nikolas",
+  "elo": [
+   2445,
+   2592
+  ],
+  "event": "Sofia Cup 2026 - Balkan Rapid & Blitz Championships",
+  "date": "2026-08-29",
+  "url": "https://lichess.org/broadcast/sofia-cup-2026-balkan-rapid-blitz-championships-rapid/round-4/TZD34XY6/izc1SUzh",
+  "known": 9,
+  "moves": "e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 Nc6 Nb5 Qd8 c4 e6 Be2 Bb4+ Bd2 Bxd2+ Qxd2 O-O O-O b6 Rfd1 Bb7 Qf4 a6 Nc3 Ne7 Ne5 Rb8 Rd3 b5 b3 bxc4 bxc4 c5 dxc5 Qa5 Rb1 Qxc5 Nd7 Nxd7 Rxd7 Qc6 Rdxb7 Rxb7 Rd1 Rb2 Bf3 Qb6 Bh5 Ng6 Bxg6 fxg6",
+  "keys": [
+   {
+    "ply": 41,
+    "san": "Nxd7",
+    "note": "Takes the knight on d7. It goes on 22.Rxd7 Qc6 23.Rbxb7 Rxb7. The next best move, Qc6, is 8.1 points worse."
+   },
+   {
+    "ply": 53,
+    "san": "fxg6",
+    "note": "Moving off f7 uncovers Black's rook on f8 onto White's queen on f4. Recaptures on g6. It goes on 28.c5 Qxc5 29.Na4 Qc2. The next best move, hxg6, is 1.3 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "french-rubinstein",
+  "white": "Sliwicka, Alicja",
+  "black": "Toncheva, Nadya",
+  "elo": [
+   2302,
+   2378
+  ],
+  "event": "41st European Chess Club Cup 2026",
+  "date": "2026-10-20",
+  "url": "https://lichess.org/broadcast/41st-european-chess-club-cup-2026-women/round-4/MI1vujS1/YGSekHwA",
+  "known": 9,
+  "moves": "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Bd7 Bd3 Nge7 dxc5 Ng6 Bxg6 hxg6 b4 a5 Bd2 f6 exf6 gxf6 a4 e5 Na3 axb4 cxb4 e4 Nd4 Nxd4 Bc3 Ne6 Qxd5 Nf4 Qxb7 Nxg2+ Kf1 Bh3 Qxe4+ Kf7 Ke2 Rh4 Qb7+ Kg8 Rhd1 Nf4+ Ke1 Qe8+ Kd2 Rd8+ Kc2 Qxa4+ Kb2 Rxd1 Rxd1 Qxd1",
+  "keys": [
+   {
+    "ply": 29,
+    "san": "Nxd4",
+    "note": "White left the knight on d4 undefended, and it falls. It goes on 16.Bc3 Ne6 17.Qxd5 Nf4. The next best move, f5, is 3.5 points worse."
+   },
+   {
+    "ply": 35,
+    "san": "Nxg2+",
+    "note": "White left the pawn on g2 undefended, and it falls. It goes on 19.Ke2 Bg4+ 20.Kf1 Bh3. The next best move, Bf5, is 1.3 points worse."
+   },
+   {
+    "ply": 45,
+    "san": "Nf4+",
+    "note": "With check. It goes on 24.Ke1 Qe8+ 25.Kd2 Rd8+. The next best move, Qe8+, is 3.5 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "slav-defence",
+  "white": "Iniyan, Pa",
+  "black": "Jobava, Baadur",
+  "elo": [
+   2450,
+   2645
+  ],
+  "event": "FIDE World Rapid & Blitz Championships 2025",
+  "date": "2025-12-26",
+  "url": "https://lichess.org/broadcast/fide-world-rapid--blitz-championships-2025--rapid-open-31/round-1/yl8fZ1Bu/xyuACP7d",
+  "known": 10,
+  "moves": "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 Nh4 g6 Nxf5 gxf5 e3 e6 Bxc4 Nbd7 a5 a6 f3 Qc7 e4 O-O-O exf5 e5 Bxf7 exd4 Qxd4 Bc5 Qf4 Ne5 Be6+ Kb8 Ke2 Rd4 Qh6 Neg4 fxg4 Nxg4 Qh3 Qe5+ Kf1 Rhd8 Qf3 Nxh2+ Rxh2 Qxh2 Ke2 Qe5+ Kf1 Rd3 Qe4 Rd1+ Ke2 Re1+ Kf3 Rxe4 Nxe4 Rd3+",
+  "keys": [
+   {
+    "ply": 37,
+    "san": "Neg4",
+    "note": "It attacks White's queen on h6 with a knight. It goes on 20.fxg4 Nxg4 21.Qh3 Qe5+. The next best move, Nfg4, is 1.7 points worse."
+   },
+   {
+    "ply": 53,
+    "san": "Rd1+",
+    "note": "Black's rook on d1 pins White's bishop on c1 to the rook on a1. With check. It goes on 28.Ke2 Re1+ 29.Kf3 Rxe4. The next best move, Qg7, is 9.1 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "kings-indian-defence",
+  "white": "Zilka, Stepan",
+  "black": "Dyachuk, Artem",
+  "elo": [
+   2532,
+   2421
+  ],
+  "event": "Saint Charbel Chess Cup IV",
+  "date": "2026-09-09",
+  "url": "https://lichess.org/broadcast/saint-charbel-chess-cup-iv-masters/round-9/jf1C8feU/coJCYEGL",
+  "known": 8,
+  "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 h3 Nbd7 Be3 e5 d5 h5 Nf3 Bh6 Bxh6 Rxh6 Qd2 Rh8 g3 Qe7 O-O-O a5 h4 Nc5 Ng5 a4 Bh3 Bxh3 Rxh3 Nfd7 Rhh1 Nb6 Qe2 f6 Nf3 O-O-O Kc2 Kb8 b4 axb3+ axb3 Rc8 Kb2 c6 Ne1 f5 dxc6 bxc6 Nd3 Ne6 exf5 Nd4 Qe3 Qb7 Nxe5 Nxc4+ Nxc4 Qxb3+ Ka1 Nc2#",
+  "keys": [
+   {
+    "ply": 53,
+    "san": "Nd4",
+    "note": "It attacks White's queen on e2 with a knight. It goes on 28.Qe4 Qb7 29.Nxe5 Nxc4+. The next best move, gxf5, is 2.3 points worse."
+   },
+   {
+    "ply": 55,
+    "san": "Qb7",
+    "note": "It goes on 29.Kc1 Nxb3+ 30.Kc2 Nxc4. The next best move, Rhe8, is 4.2 points worse."
+   },
+   {
+    "ply": 59,
+    "san": "Qxb3+",
+    "note": "Black's queen on b3 forks White's king and knight on c4. It goes on 31.Kc1 Qc2#. It forces mate in 2."
+   },
+   {
+    "ply": 61,
+    "san": "Nc2#",
+    "note": "Checkmate."
+   }
+  ]
+ },
+ {
+  "opening": "english-four-knights",
+  "white": "Tomas, Ante",
+  "black": "Poetsch, Hagen",
+  "elo": [
+   2145,
+   2445
+  ],
+  "event": "9th International Chess Tournament Solta Open 2026 - Open",
+  "date": "2026-06-17",
+  "url": "https://lichess.org/broadcast/9th-international-chess-tournament-solta-open-2026-open/round-3/6RRHXXt3/vswKdFRH",
+  "known": 12,
+  "moves": "c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5 Bg2 Nb6 a3 Be7 b4 Be6 Rb1 f6 O-O O-O b5 Nd4 e3 Nxf3+ Bxf3 Qc8 d4 Rd8 a4 a5 bxa6 Rxa6 Be4 f5 Bd3 Ra5 dxe5 Nd7 Qe2 Nxe5 Bc2 Rc5 Rb5 Bc4 Bb3 Bxb3 Rxb3 Qe6 Qb2 Bf6 Qa3 Nf3+ Kg2 Qc6 e4 Bxc3 Be3 Qxe4 Qxc5 Nh4+ Kh3 Qg4#",
+  "keys": [
+   {
+    "ply": 39,
+    "san": "Nxe5",
+    "note": "Moving off d7 uncovers Black's rook on d8 onto White's bishop on d3. It goes on 21.Bc2 Rc5 22.f4 Rxc3. The next best move, Rc5, is 1.1 points worse."
+   },
+   {
+    "ply": 43,
+    "san": "Bc4",
+    "note": "Black's bishop on c4 forks White's rook on b5 and queen on e2. It goes on 23.Rxc5 Bxc5 24.Qh5 g6. The next best move, Rxc3, is 1.2 points worse."
+   },
+   {
+    "ply": 51,
+    "san": "Nf3+",
+    "note": "With check. It goes on 27.Kg2 Qc6 28.e4 Bxc3. The next best move, b6, is 1.3 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "pirc-150-attack",
+  "white": "Oro, Faustino",
+  "black": "Lorscheid, Gerhard",
+  "elo": [
+   2528,
+   2136
+  ],
+  "event": "Sardinia World Chess Festival 2026",
+  "date": "2026-05-03",
+  "url": "https://lichess.org/broadcast/sardinia-world-chess-festival-2026--open-a/round-1/eFzbzTyo/D76E76u0",
+  "known": 8,
+  "moves": "e4 d6 d4 Nf6 Nc3 e5 Nf3 Nbd7 Rg1 g6 g4 exd4 Nxd4 Bg7 Be3 Nc5 f3 O-O Qd2 Re8 O-O-O Bd7 Kb1 Na4 Nxa4 Bxa4 Nf5 gxf5 gxf5 Kh8 Rxg7 Kxg7 Bd4 h6 Bc4 Qe7 Qc3 Rg8 b3 c5 Bxf6+",
+  "keys": [
+   {
+    "ply": 24,
+    "san": "Nxa4",
+    "note": "Takes the knight on a4. It goes on 13…Bxa4 14.Bh6 Bh8 15.Bg5. The next best move, Nde2, is 1.1 points worse."
+   },
+   {
+    "ply": 36,
+    "san": "Qc3",
+    "note": "It goes on 19…Rg8 20.b3 b5 21.Bd5. The next best move, b3, is 2.5 points worse."
+   },
+   {
+    "ply": 40,
+    "san": "Bxf6+",
+    "note": "White's bishop on f6 forks Black's king and queen on e7. It goes on 21…Qxf6 22.Rg1+ Kh7 23.Qxf6. The next best move, Bf2, is 7.0 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "queens-gambit-accepted",
+  "white": "Hammer, Jon Ludvig",
+  "black": "Ingebretsen, Jens E",
+  "elo": [
+   2574,
+   2433
+  ],
+  "event": "Landsturneringen 2026",
+  "date": "2026-07-07",
+  "url": "https://lichess.org/broadcast/landsturneringen-2026-elite/round-5/M2Kd6o7Z/U2uqelIR",
+  "known": 9,
+  "moves": "d4 d5 c4 dxc4 e3 e5 Bxc4 exd4 exd4 Bd6 Nf3 Nf6 O-O O-O Bg5 Nc6 h3 h6 Bh4 g5 Bg3 Bxg3 fxg3 Qd6 g4 Be6 Bxe6 Qxe6 Nc3 Qe3+ Kh1 Rad8 Qb3 Nxd4 Nxd4 Qxd4 Rad1 Qe5 Rde1 Qd6 Qxb7 Rb8 Qf3 Kg7 Ne2 Rb6 Ng3 Qd5 Qc3",
+  "keys": [
+   {
+    "ply": 44,
+    "san": "Ne2",
+    "note": "It goes on 23…Rb6 24.Ng3 Qb4 25.b3. The next best move, Rd1, is 0.9 points worse."
+   },
+   {
+    "ply": 48,
+    "san": "Qc3",
+    "note": "White's queen on c3 pins Black's knight on f6 to the king. It goes on 25…Rc6 26.Nh5+ Kh8 27.Nxf6. The next best move, Qa3, is 2.7 points worse."
+   }
+  ]
+ },
+ {
+  "opening": "petrov-as-white",
+  "white": "Sethuraman, S.P.",
+  "black": "Solodovnichenko, Yuri",
+  "elo": [
+   2541,
+   2486
+  ],
+  "event": "XXVII Open Internacional de Sants - Ciutat de Barcelona 2026",
+  "date": "2026-08-27",
+  "url": "https://lichess.org/broadcast/xxvii-open-internacional-de-sants-ciutat-de-barcelona-2026-group-a/round-7/6FFtOU04/eaMrMhfO",
+  "known": 14,
+  "moves": "e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Nc6 O-O Be7 Re1 Bg4 c3 f5 Qb3 O-O Nbd2 Na5 Qc2 Nc6 b4 a6 Rb1 Bd6 b5 axb5 Rxb5 Kh8 h3 Bh5 Nxe4 fxe4 Bxe4 dxe4 Rxh5 g6 Rxh7+ Kxh7 Ng5+ Kh8 Rxe4 Qf6 Rh4+ Kg8 Qb3+ Rf7 Nxf7 Na5 Qd5 c6 Qxd6 Qxh4 Qxg6+",
+  "keys": [
+   {
+    "ply": 38,
+    "san": "Rxh5",
+    "note": "White's rook on h5 pins Black's pawn on h7 to the king. It goes on 20…g6 21.Rxh7+ Kxh7 22.Ng5+. The next best move, Qxe4, is 8.3 points worse."
+   },
+   {
+    "ply": 44,
+    "san": "Rxe4",
+    "note": "Takes the pawn on e4. It goes on 23…Qf6 24.Rh4+ Kg8 25.Qb3+. The next best move, Ne6, is 4.2 points worse."
+   },
+   {
+    "ply": 46,
+    "san": "Rh4+",
+    "note": "With check. It goes on 24…Kg8 25.Qb3+ Rf7 26.Nxf7. The next best move, Be3, is 6.8 points worse."
+   },
+   {
+    "ply": 56,
+    "san": "Qxg6+",
+    "note": "Black left the pawn on g6 undefended, and it falls. It goes on 29…Kf8 30.Ne5 Qxf2+ 31.Kxf2. It forces mate in 5."
+   }
+  ]
+ },
+ {
+  "opening": "london-vs-kid",
+  "white": "Escalona Landi, Samid Eduardo",
+  "black": "Pena Duran, Dilson Alejandro",
+  "elo": [
+   2386,
+   2276
+  ],
+  "event": "Venezuela Campeonato Nacional Coro 2025",
+  "date": "2025-12-20",
+  "url": "https://lichess.org/broadcast/venezuela-campeonato-nacional-coro-2025--rapido/round-7/8ULnMC81/bIPGIAuA",
+  "known": 8,
+  "moves": "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O c3 d5 h3 c5 Nbd2 Nfd7 Qb3 c4 Qd1 Nc6 Be2 e5 dxe5 Ndxe5 Nxe5 Nxe5 Nf3 Nc6 O-O Qb6 Qd2 h6 Rfe1 Be6 Nd4 Nxd4 exd4 Rfe8 Bf3 Qc6 Bxh6 Bxh6 Qxh6 b5 Re5 Red8 Rae1 Rac8 Rxe6",
+  "keys": [
+   {
+    "ply": 38,
+    "san": "Bxh6",
+    "note": "Black's pawn on h6 was defended too lightly, and the exchange there wins about 1 point. It goes on 20…a5 21.a3 Bxh6 22.Qxh6. The next best move, Re2, is 1.9 points worse."
+   },
+   {
+    "ply": 46,
+    "san": "Rxe6",
+    "note": "Takes the bishop on e6. It attacks Black's queen on c6 with a rook. It goes on 24…Qb7 25.R6e5 Qc6 26.h4. The next best move, h4, is 3.2 points worse."
+   }
+  ]
+ }
+];
+
+
 // ── openings, step by step ─────────────────────────────────────────────────
 //
 // The Openings screen could walk you through a line and then test the whole
@@ -8736,8 +9660,8 @@ function openingPathData(stored) {
     moves: plain(src.moves),      // move key -> its card
     xp: Number.isFinite(src.xp) && src.xp > 0 ? src.xp : 0,
     goal: PATH_GOALS.includes(src.goal) ? src.goal : 20,
-    days: plain(src.days),        // day -> { xp, done, run }, counted by daily.js
-    best: Number.isFinite(src.best) ? src.best : 0,
+    days: plain(src.days),        // day -> { xp, done }
+    fixed: plain(src.fixed),      // a place your games went wrong -> { at } when it was worked on
     // The shuffle: how many asked and right, the run going on, and the longest.
     shuffle: { asked: 0, right: 0, streak: 0, best: 0, ...plain(src.shuffle) },
   };
@@ -8761,6 +9685,11 @@ const pathPlace = (fen) => fen.split(' ').slice(0, 4).join(' ');
  */
 function pathNodes(opening, branch = null) {
   const { line, ideas } = openingBranchLine(opening, branch);
+  return lineNodes(opening, line, ideas, branch);
+}
+
+/** Your moves in any line of moves from the start, with a reason for each move that has one. */
+function lineNodes(opening, line, ideas, branch = null) {
   const mine = opening.side === 'white' ? 0 : 1;
   const board = new Board();
   const nodes = [];
@@ -8911,7 +9840,7 @@ function pathDue(data, openings, limit = PATH_PRACTICE) {
   for (const opening of openings) {
     if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
     const met = new Set();
-    for (const { nodes } of pathLines(opening)) {
+    for (const { nodes } of [...pathLines(opening), { nodes: planNodes(opening) }]) {
       for (const node of nodes) {
         if (met.has(node.key) || !data.moves[node.key]) continue;
         met.add(node.key);
@@ -9014,7 +9943,7 @@ function shufflePool(data, openings) {
   const pool = new Map();
   for (const opening of openings) {
     if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
-    for (const { nodes } of pathLines(opening)) for (const n of nodes) if (data.moves[n.key] && !pool.has(n.key)) pool.set(n.key, n);
+    for (const { nodes } of [...pathLines(opening), { nodes: planNodes(opening) }]) for (const n of nodes) if (data.moves[n.key] && !pool.has(n.key)) pool.set(n.key, n);
   }
   for (const trap of OPENING_TRAPS) if (data.moves[trapKey(trap)]) pool.set(trapKey(trap), trapQuestion(trap));
   return [...pool.values()];
@@ -9081,15 +10010,185 @@ function pathWorth(kind, run) {
   return PATH_XP.lesson + (run.of > 0 && run.right === run.of ? PATH_XP.clean : 0);
 }
 
-/** Add XP to the day, and mark the day once it reaches the goal — a day once reached stays reached. */
+/** Add XP to the day, and mark the day once it reaches the goal — a day once reached stays reached. Days running are counted in daily.js, with every other kind of practice. */
 function pathEarn(data, xp, now = Date.now()) {
   const key = dayKey(now);
   const day = { ...(data.days[key] ?? {}) };
   day.xp = (day.xp ?? 0) + xp;
   day.done = Boolean(day.done) || day.xp >= data.goal;
   data.xp += xp;
-  markDay(data, key, day);
+  data.days[key] = day;
+  for (const old of Object.keys(data.days).sort().slice(0, -DAILY_KEEP_DAYS)) delete data.days[old];
   return day;
+}
+
+
+// ── openings: after the lessons ────────────────────────────────────────────
+//
+// Four things that start from an opening you have begun to learn, and end
+// nearer to a real game:
+//
+//   WHAT NOW?   the first moves of the plan, once the line has run out
+//               (src/opening-plans.js).
+//   A GAME      one somebody won with it, stopped where there was a move to
+//               find (src/model-games.js).
+//   YOUR GAMES  the place where YOU keep leaving the line, as a lesson, and
+//               whether you still do (src/deviation.js finds the places).
+//   PLAY IT     the computer plays into the opening, and then on.
+//
+// They are asked by the same runner as every other lesson, so this file only
+// says what is asked. Nothing in it touches the page.
+
+// ── what now? ──────────────────────────────────────────────────────────────
+
+/** Your moves in the plan that follows the main line, or [] where there is none. */
+function planNodes(opening) {
+  const plan = OPENING_PLANS[opening.id];
+  if (!plan) return [];
+  const mine = opening.side === 'white' ? 0 : 1, start = opening.line.length;
+  const ideas = [...opening.ideas];
+  let n = 0;
+  plan.line.forEach((_, i) => { ideas[start + i] = (start + i) % 2 === mine ? plan.ideas[n++] : ''; });
+  return lineNodes(opening, [...opening.line, ...plan.line], ideas).filter((node) => node.ply >= start);
+}
+
+/** The lesson on it: each move with its reason, then from memory, starting a move back in the line you know. */
+function planItems(opening) {
+  const nodes = planNodes(opening);
+  return [
+    ...nodes.map((node) => ({ type: 'show', node })),
+    ...[pathNodes(opening).at(-1), ...nodes].map((node) => ({ type: 'play', node })),
+  ];
+}
+
+// ── a model game ───────────────────────────────────────────────────────────
+
+const modelGame = (opening) => MODEL_GAMES.find((g) => g.opening === opening.id) ?? null;
+
+/**
+ * The game's questions. Each has the moves that lead up to it from the one
+ * before (`lead`, from `leadFrom`), which are played out on the board first:
+ * the game is watched, and stopped where there is something to find.
+ */
+function gameItems(game) {
+  const board = new Board();
+  const keys = new Map(game.keys.map((k) => [k.ply, k]));
+  const items = [];
+  let lead = [], leadFrom = board.fen(), before = null, last = null;
+  game.moves.split(' ').forEach((san, ply) => {
+    const move = sanToMove(board, san), uci = moveToUci(move), fen = board.fen(), key = keys.get(ply);
+    if (key) {
+      items.push({ type: 'play', node: {
+        opening: game.opening, game: true, ply, fen, san, uci, before, theirUci: last?.uci ?? null, theirSan: last?.san ?? null,
+        lead: lead.slice(0, -1), leadFrom, idea: key.note, key: null, pause: true, label: 'From the game',
+        ask: `Move ${Math.floor(ply / 2) + 1}. They have just played ${last?.san}. What did ${ply % 2 ? 'Black' : 'White'} play here?`,
+      } });
+      lead = []; leadFrom = fen;
+    }
+    lead.push(uci);
+    before = fen; last = { uci, san };
+    board.make(move);
+  });
+  return items;
+}
+
+// ── your own games ─────────────────────────────────────────────────────────
+
+/** Which of an opening's lines a row of the deviation report is about: null is the main one. */
+function fixBranch(row, opening) {
+  if (row.variation === null || row.variation === undefined) return null;
+  const at = (opening.variations ?? []).findIndex((v) => v.name === row.variation);
+  return at < 0 ? null : at;
+}
+
+/**
+ * A place your games keep leaving the line, as a lesson: the position as you
+ * have had it, with what you play there; why the line plays something else;
+ * and then the line from the start up to that move, so that it is met the way
+ * it will be met. Null when the report's move is no longer in the book.
+ */
+function fixItems(row, opening, rng = Math.random) {
+  const nodes = pathNodes(opening, fixBranch(row, opening));
+  const node = nodes.find((n) => n.ply === row.ply - 1);
+  if (!node || node.san !== row.book) return null;
+  const times = row.times === 1 ? 'once' : (row.times === 2 ? 'twice' : `${row.times} times`);
+  const why = pathWhy(node, node, pathLines(opening).flatMap((l) => l.nodes), rng);
+  return [
+    { type: 'play', node: { ...node, pause: true, label: 'From your own games', tempt: row.played,
+      ask: `You have been here ${times} and played ${row.played}. Your line plays something else. What?` } },
+    ...(why ? [why] : []),
+    ...nodes.filter((n) => n.ply <= node.ply).map((n) => ({ type: 'play', node: n })),
+  ];
+}
+
+/**
+ * What has happened there since it was worked on: how many games reached the
+ * position, and how many of those played the line's move, or the old one.
+ * The games are the report's own: { at, side, sans }.
+ */
+function fixSince(row, games, since) {
+  const out = { reached: 0, right: 0, again: 0 };
+  for (const g of games) {
+    if (!(g.at > since) || g.side !== row.side || g.sans.length <= row.prefix.length) continue;
+    if (!row.prefix.every((san, i) => g.sans[i] === san)) continue;
+    out.reached++;
+    if (g.sans[row.prefix.length] === row.book) out.right++;
+    if (g.sans[row.prefix.length] === row.played) out.again++;
+  }
+  return out;
+}
+
+// ── playing it against the computer ────────────────────────────────────────
+
+/** Every position of an opening's lines, and the moves the lines play from it with how many lines do. */
+function openingMap(opening) {
+  const map = new Map();
+  for (const { line } of [openingBranchLine(opening, null), ...(opening.variations ?? []).map((_, i) => openingBranchLine(opening, i))]) {
+    const board = new Board();
+    for (const san of line) {
+      const place = pathPlace(board.fen()), move = sanToMove(board, san);
+      const next = map.get(place) ?? map.set(place, new Map()).get(place);
+      next.set(moveToUci(move), { san, n: (next.get(moveToUci(move))?.n ?? 0) + 1 });
+      board.make(move);
+    }
+  }
+  return map;
+}
+
+/**
+ * The computer's move while the game is still in the opening, or null when it
+ * is not. EVERY WAY THEY LEAVE THE LINE COMES UP AS OFTEN AS THE NEXT, and the
+ * line itself no more: what has to be practised is telling them apart.
+ */
+function openingReply(map, fen, rng = Math.random) {
+  const next = map.get(pathPlace(fen));
+  if (!next) return null;
+  const all = [...next.keys()];
+  return all[Math.floor(rng() * all.length)];
+}
+
+/**
+ * How the game stands against the opening, from its moves:
+ *   in   — still in it (`book` is what it plays now, if it is your move)
+ *   left — you left it, at `ply`, with `played` where it plays `book`
+ *   over — it ran out, or they went somewhere it does not
+ */
+function openingStanding(map, ucis, mineIsWhite) {
+  const board = new Board();
+  for (let ply = 0; ply < ucis.length; ply++) {
+    const next = map.get(pathPlace(board.fen()));
+    if (!next) return { state: 'over', ply };
+    const move = moveFromUci(board, ucis[ply]);
+    if (!move) return { state: 'over', ply };
+    if (!next.has(ucis[ply])) {
+      return (ply % 2 === 0) === mineIsWhite
+        ? { state: 'left', ply, played: toSan(board, move), book: [...next.values()].map((x) => x.san) }
+        : { state: 'over', ply };
+    }
+    board.make(move);
+  }
+  const next = map.get(pathPlace(board.fen()));
+  return next ? { state: 'in', ply: ucis.length } : { state: 'over', ply: ucis.length };
 }
 
 
@@ -9729,6 +10828,19 @@ function markDay(data, key, day) {
   const keys = Object.keys(data.days).sort();
   for (const old of keys.slice(0, Math.max(0, keys.length - DAILY_KEEP_DAYS))) delete data.days[old];
   return data;
+}
+
+/**
+ * A day on which something was seen through that is not a session: an
+ * openings goal reached, a lesson of the course finished. ONE COUNT OF DAYS,
+ * whatever was practised — two counts side by side only ask which is the real
+ * one. A day already done is left as it is. True when this is what did it.
+ */
+function practisedToday(data, by, now = Date.now()) {
+  const key = dayKey(now);
+  if (data.days[key]?.done) return false;
+  markDay(data, key, { done: true, at: now, by });
+  return true;
 }
 
 /**
@@ -12197,6 +13309,12 @@ function pointsWords(cp) {
  */
 function alternativeSentence(name, secondSan, gap) {
   const stockfish = name === 'Stockfish';
+  // A gap this wide is a mate on one side of it, and is not a number of points.
+  if (gap >= 5000) {
+    return stockfish
+      ? `It is the only good move here: the next best, ${secondSan}, is nowhere near it.`
+      : `For ${name} it was the only good move: its next best, ${secondSan}, is nowhere near it.`;
+  }
   if (gap >= 150) {
     return stockfish
       ? `It is the only good move here: the next best, ${secondSan}, is ${(gap / 100).toFixed(1)} points worse.`
@@ -16270,6 +17388,7 @@ const Play = {
   // from these when it starts. Changing the band select mid-game used to
   // change the opponent mid-game and file the result under whichever band the
   // select showed at the end.
+  opening: null,       // the id of an opening being practised against the computer
   band: BANDS[4],
   myColour: WHITE,
   control: TIME_CONTROLS[0],
@@ -16363,6 +17482,8 @@ function newPlayGame(fen = null) {
     startFen: fen,
     teach: Teach.on,
     useBook: Play.useBook,
+    // An opening to be played into, from the start of a game only.
+    opening: fen ? null : Play.opening,
   };
   // A human-like opponent is a file that may not have been fetched yet. It is
   // asked for now, so that it is on its way while the first move is thought
@@ -16400,6 +17521,7 @@ function newPlayGame(fen = null) {
 }
 
 function renderPlayStatus() {
+  renderPlayOpening();
   const head = $('playHead'), body = $('playBody'), box = $('playStatus');
   box.classList.toggle('over', !!Play.over);
   $('playTakeback').disabled = Play.thinking || Teach.looking || Play.moves.length < 2 || !!Play.over;
@@ -16647,7 +17769,8 @@ function engineMove() {
   // THE BOOK FIRST, and only in the opening. A reply his own opponents have
   // actually played beats a reply the engine likes, because the point of the
   // exercise is the positions he keeps landing in.
-  const fromBook = bookReply(Play.moves.map((m) => m.uci));
+  // — unless an opening is being practised, whose lines come before either.
+  const fromBook = playOpeningReply() ?? bookReply(Play.moves.map((m) => m.uci));
   if (fromBook) {
     const move = Play.view.board.legalMoves().find((m) => moveToUci(m) === fromBook.uci);
     if (move) {
@@ -16721,7 +17844,7 @@ function finishEngineMove(result) {
   // between moves is worse than no number.
   if (result.book) {
     // Said plainly rather than shown as an evaluation it never computed.
-    Play.lastEval = 'from your games';
+    Play.lastEval = result.book.opening ? 'from the opening' : 'from your games';
     Play.lastEvalCp = null;
   } else if (result.human) {
     // NOT AN EVALUATION, because this opponent has none: how many players
@@ -23747,6 +24870,23 @@ function renderDeviationRows() {
 
     const opening = OPENINGS.find((o) => o.id === row.openingId);
     if (opening) {
+      // A move measured to cost nothing is not something to fix, only to know.
+      const harmless = Boolean(cost) && cost.loss < 30;
+      // Whether it has been worked on, and what has happened there since.
+      const fixedAt = pathData().fixed[row.key]?.at;
+      if (fixedAt) {
+        const since = fixSince(row, deviationGames(), fixedAt);
+        item.appendChild(el('p', since.reached && !since.again ? 'note good-note' : 'note', since.reached
+          ? `Since you worked on it: ${since.reached} ${since.reached === 1 ? 'game' : 'games'} reached this position, and you played ${row.book} in ${since.right}.`
+          : 'You have worked on it. No game has reached this position since.'));
+      }
+      const row2 = el('div', 'row');
+      const fix = el('button', harmless ? 'btn' : 'btn primary', fixedAt ? 'Work on it again' : (harmless ? 'Practise it' : 'Fix it'));
+      fix.type = 'button';
+      fix.dataset.fix = row.key;
+      fix.addEventListener('click', () => startFix(row));
+      row2.appendChild(fix);
+      item.appendChild(row2);
       const go = el('button', 'btn', 'Learn this line');
       go.type = 'button';
       go.addEventListener('click', () => {
@@ -23759,7 +24899,7 @@ function renderDeviationRows() {
           fromPly: Math.max(0, row.ply - 3),
         });
       });
-      item.appendChild(go);
+      row2.appendChild(go);
     }
     box.appendChild(item);
   }
@@ -23772,17 +24912,16 @@ function renderDeviationRows() {
 /** A Today row, when there is one worth acting on. */
 function deviationTask() {
   if (!Deviations.built) buildDeviations();
-  const top = Deviations.rows[0];
-  if (!top || top.times < 2) return null;
+  // One that has been worked on is off the list until a game goes wrong there again.
+  const games = deviationGames();
+  const top = Deviations.rows.find((r) => r.times >= 2 && !(pathData().fixed[r.key] && !fixSince(r, games, pathData().fixed[r.key].at).again));
+  if (!top) return null;
   return {
     kind: 'Openings',
     title: `You keep leaving the ${top.name} on move ${top.moveNumber}`,
     note: `${top.times} times, you played ${top.played} where the book plays ${top.book}. Read off your own games.`,
-    action: 'Look at it',
-    go: () => {
-      show('openings');
-      requestAnimationFrame(() => $('deviationPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    },
+    action: 'Fix it',
+    go: () => { show('openings'); startFix(top); },
   };
 }
 
@@ -25171,6 +26310,13 @@ async function finishSession() {
   show('today');
 }
 
+/** Something else was seen through today: the day counts, and the reminder is told. */
+function markPractised(by) {
+  if (!practisedToday(App.daily, by)) return;
+  Store.set('daily', App.daily);
+  tellReminder();
+}
+
 // ── the bar ────────────────────────────────────────────────────────────────
 
 function renderSessionBar() {
@@ -25248,10 +26394,10 @@ function renderSessionCard() {
     card.appendChild(el('h3', null, 'Done for today'));
     const run = el('p', 'session-run', `${daysWords(state.run)} running.`);
     card.appendChild(run);
-    const did = sessionDoneWords(today?.parts);
+    const did = sessionDoneWords(today?.parts) || ({ openings: 'Today’s openings goal was reached.', course: 'A lesson of the course was finished.' }[today?.by] ?? '');
     if (did) card.appendChild(el('p', 'note', did));
     if (best > state.run) card.appendChild(el('p', 'note', `Your longest run is ${daysWords(best)}.`));
-    if (plan.length) card.appendChild(button('Another session', false, startSession));
+    if (plan.length) card.appendChild(button(today?.parts ? 'Another session' : 'Today’s session as well', false, startSession));
     renderReminder(card);
     return;
   }
@@ -26302,6 +27448,8 @@ async function markLessonDone(lesson, score) {
     ...(score ? { right: score.right, of: score.of } : {}),
     times: (had?.times ?? 0) + 1,
   };
+  // A lesson done on the board makes a day; one marked done by hand does not.
+  if (score) markPractised('course');
   await Store.set('course', App.course);
 }
 
@@ -26463,7 +27611,7 @@ function renderWeekCard() {
   stat(now7.lessons, now7.lessons === 1 ? 'lesson' : 'lessons');
   stat(`${now7.solved}/${now7.puzzles}`, 'puzzles solved');
   stat(now7.games, now7.games === 1 ? 'game' : 'games');
-  stat(now7.days, now7.days === 1 ? 'day’s session' : 'days’ sessions');
+  stat(now7.days, now7.days === 1 ? 'day practised' : 'days practised');
   box.appendChild(grid);
 
   // WHAT GOT BETTER, only where both weeks have enough in them to compare.
@@ -26925,11 +28073,14 @@ const Path = {
   pool: [],          // the shuffle: what there is to ask, and what was asked lately
   recent: [],
   back: null,        // where a trap was opened from: 'map' | 'traps'
+  skip: null,        // ends the watching, while a model game is being played through
   turn: 0,           // which item a late timer belongs to
 };
 
 const PATH_REPLY_MS = 420;
 const PATH_ON_MS = 650;
+/** A model game being watched: how long each move is left. */
+const PATH_WATCH_MS = 550;
 
 const pathData = () => (App.openings.path ??= openingPathData(null));
 const pathOpening = (id) => OPENINGS.find((o) => o.id === id) ?? null;
@@ -26979,7 +28130,7 @@ function pathDayLine() {
   const data = pathData();
   const line = el('div', 'path-day');
   const xp = data.days[dayKey()]?.xp ?? 0;
-  const { run } = dailyRun(data.days);
+  const { run } = dailyRun(App.daily.days);
   const today = el('span');
   today.innerHTML = `Today <b>${xp} of ${data.goal} XP</b>`;
   line.appendChild(today);
@@ -27001,7 +28152,7 @@ function pathDayLine() {
   pick.addEventListener('change', () => {
     data.goal = Number(pick.value);
     // A lower goal may already have been met today; a higher one takes nothing back.
-    if (xp) pathEarn(data, 0);
+    if (xp && pathEarn(data, 0).done) markPractised('openings');
     Store.set('openings', App.openings);
     renderPathHome();
   });
@@ -27037,6 +28188,7 @@ function hidePath() {
   Path.run = null;
   Path.lesson = null;
   Path.ready = false;
+  Path.skip = null;
   Path.turn++;
   $('pathMap').hidden = true;
   $('trapList').hidden = true;
@@ -27111,6 +28263,96 @@ function openPath(opening) {
   const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
   $('pathMapTraps').hidden = !traps.length;
   renderTrapRows($('pathMapTrapRows'), traps, 'map');
+  renderAfterRows(opening);
+}
+
+// ── after the lessons: the plan, a game, and playing it ────────────────────
+
+function renderAfterRows(opening) {
+  const box = $('pathMapAfterRows');
+  box.innerHTML = '';
+  const add = (id, name, kind, done, go) => {
+    const b = el('button', 'lesson-row' + (done ? ' done' : ''));
+    b.type = 'button';
+    b.dataset.after = id;
+    b.appendChild(el('span', 'tick', done ? '✓' : ''));
+    b.appendChild(el('span', null, name));
+    b.appendChild(el('span', 'kind', kind));
+    b.addEventListener('click', go);
+    box.appendChild(b);
+  };
+  const { done } = pathData();
+  if (OPENING_PLANS[opening.id]) add('plan', 'What now? The plan after the opening', 'lesson', done[`${opening.id}/plan`], () => startAfter(opening, { id: `${opening.id}/plan`, kind: 'plan', title: 'What now?' }, planItems(opening)));
+  const game = modelGame(opening);
+  if (game) add('game', `A game won with it: ${gameWords(game)}`, `${game.keys.length} moves to find`, done[`${opening.id}/game`], () => startAfter(opening, { id: `${opening.id}/game`, kind: 'game', game, title: 'A game' }, gameItems(game)));
+  add('play', 'Play it against the computer', 'game', false, () => playOpening(opening));
+}
+
+/** "Psyk – Anand": surnames, as a game is spoken of. */
+const gameWords = (game) => [game.white, game.black].map((n) => n.split(',')[0]).join(' – ');
+
+function startAfter(opening, lesson, items) {
+  showPathView('lesson');
+  Path.back = 'map';
+  Path.opening = opening;
+  Path.lesson = lesson;
+  Path.run = pathRun(items);
+  askPathItem();
+}
+
+/** A place your own games keep going wrong, as a lesson. */
+function startFix(row) {
+  const opening = pathOpening(row.openingId);
+  const items = opening && fixItems(row, opening);
+  if (!items) return;
+  startAfter(opening, { kind: 'fix', row, title: 'From your own games' }, items);
+  Path.back = 'home';
+}
+
+/** Put a game on Play in which the computer goes into this opening. */
+function playOpening(opening) {
+  if (!confirmAbandon('Playing this opening')) return;
+  Play.opening = opening.id;
+  Play.myColour = opening.side === 'white' ? WHITE : BLACK;
+  $('asWhite').classList.toggle('primary', Play.myColour === WHITE);
+  $('asBlack').classList.toggle('primary', Play.myColour === BLACK);
+  closePath();
+  show('play');
+  newPlayGame();
+}
+
+/** The computer's move while the game is still in the opening being practised. */
+function playOpeningReply() {
+  const map = playOpeningMap();
+  const uci = map && openingReply(map, Play.view.board.fen());
+  return uci ? { uci, opening: true } : null;
+}
+
+const playOpeningMaps = new Map();
+function playOpeningMap() {
+  const id = Play.game?.opening;
+  if (!id) return null;
+  if (!playOpeningMaps.has(id)) playOpeningMaps.set(id, openingMap(pathOpening(id)));
+  return playOpeningMaps.get(id);
+}
+
+/** The other side of the board is another repertoire. */
+function dropPlayOpening(colour) {
+  if (Play.opening && (pathOpening(Play.opening).side === 'white') !== (colour === WHITE)) Play.opening = null;
+}
+
+/** The line on Play that says how the game stands against the opening. */
+function renderPlayOpening() {
+  const box = $('playOpening');
+  const map = playOpeningMap();
+  box.hidden = !map;
+  if (!map) return;
+  const name = pathOpening(Play.game.opening).name;
+  const at = openingStanding(map, Play.moves.map((m) => m.uci), Play.myColour === WHITE);
+  const move = `${Math.floor(at.ply / 2) + 1}${at.ply % 2 ? '…' : '.'}`;
+  $('playOpeningText').textContent = at.state === 'in' ? `${name}: still in the opening.`
+    : at.state === 'left' ? `You left the ${name} at ${move} ${at.played}: it plays ${at.book.join(' or ')}.${Play.over ? '' : ' Take it back, or play on.'}`
+      : `${name}: the opening is over, and the game is yours. ${OPENING_PLANS[Play.game.opening]?.aim ?? ''}`;
 }
 
 // ── traps ──────────────────────────────────────────────────────────────────
@@ -27261,6 +28503,12 @@ function askPathItem() {
     view.refresh();
     if (item.type === 'play') { $('pathHint').hidden = false; $('pathShow').hidden = false; }
   };
+  const reply = () => {
+    if (Path.turn !== turn) return;
+    const move = moveFromUci(view.board, node.theirUci);
+    if (!move || !view.apply(move)) view.setFen(node.fen);
+    take();
+  };
   const from = Path.lesson.kind === 'practice' || Path.lesson.kind === 'shuffle' ? `${opening.name}. ` : '';
   if (item.ask || node.ask) {
     $('pathAsk').textContent = item.ask ?? node.ask;
@@ -27268,7 +28516,7 @@ function askPathItem() {
   } else if (item.type === 'show') {
     $('pathAsk').textContent = node.theirSan ? `They play ${node.theirSan}. Now play ${node.san}.` : `Play ${node.san}.`;
     $('pathReasons').appendChild(el('p', 'idea', node.idea));
-    if (node.theirSan) $('pathReasons').appendChild(el('p', 'note', `Their ${node.theirSan}: ${node.theirIdea}`));
+    if (node.theirSan && node.theirIdea) $('pathReasons').appendChild(el('p', 'note', `Their ${node.theirSan}: ${node.theirIdea}`));
   } else {
     $('pathAsk').textContent = `${from}${node.theirSan ? `They play ${node.theirSan}. ` : ''}What do you play?`;
   }
@@ -27278,13 +28526,33 @@ function askPathItem() {
     take();
     return;
   }
+  // A GAME IS WATCHED between its questions, a move at a time, with a way to skip.
+  if (node.lead?.length && !item.again) {
+    $('pathAsk').textContent = Path.run.at ? 'The game goes on…' : `${Path.lesson.game.white} – ${Path.lesson.game.black}, ${Path.lesson.game.event}. Watch, and find the moves that won it.`;
+    if (view.board.fen() !== node.leadFrom) view.setFen(node.leadFrom); else { view.arrows = []; view.refresh(); }
+    $('pathNext').hidden = false;
+    $('pathNext').textContent = 'Skip to the question';
+    let i = 0;
+    const then = () => {
+      Path.skip = null;
+      $('pathNext').hidden = true;
+      $('pathAsk').textContent = node.ask;
+      if (view.board.fen() !== node.before) view.setFen(node.before);
+      setTimeout(reply, PATH_REPLY_MS);
+    };
+    Path.skip = () => { i = Infinity; then(); };
+    const step = () => {
+      if (Path.turn !== turn || i === Infinity) return;
+      if (i >= node.lead.length) { then(); return; }
+      const move = moveFromUci(view.board, node.lead[i++]);
+      if (!move || !view.apply(move)) { then(); return; }
+      setTimeout(step, PATH_WATCH_MS);
+    };
+    setTimeout(step, PATH_WATCH_MS);
+    return;
+  }
   if (view.board.fen() !== node.before) view.setFen(node.before); else { view.arrows = []; view.marks = []; view.refresh(); }
-  setTimeout(() => {
-    if (Path.turn !== turn) return;
-    const move = moveFromUci(view.board, node.theirUci);
-    if (!move || !view.apply(move)) view.setFen(node.fen);
-    take();
-  }, PATH_REPLY_MS);
+  setTimeout(reply, PATH_REPLY_MS);
 }
 
 function renderPathOptions(item) {
@@ -27330,13 +28598,14 @@ function onPathMove({ move, san, uci }) {
     if (Path.lesson.kind === 'shuffle') {
       if (first) {
         shuffleAnswer(pathData(), node.key, true, dayStamp());
-        pathEarn(pathData(), 1);
+        if (pathEarn(pathData(), 1).done) markPractised('openings');
         renderPathTop();
         Store.set('openings', App.openings);
       }
-    } else if (item.type === 'play' && !item.again && Path.lesson.kind !== 'trap') pathRemember(pathData(), node.key, first, dayStamp());
+    } else if (item.type === 'play' && !item.again && Path.lesson.kind !== 'trap' && node.key) pathRemember(pathData(), node.key, first, dayStamp());
     // GOING WELL IS QUICK: a move remembered needs no button to go on. One
     // that was missed stops, with its reason, until it has been read.
+    if (first && node.pause) { settlePathItem(`Yes, ${san}. ${node.idea}`); return; }
     if (item.type === 'show' || first) { settlePathItem(item.type === 'show' ? '' : `Yes, ${san}.`, { on: true }); return; }
     settlePathItem(Path.run.missed ? `${san}. ${node.idea}` : `Yes, ${san}.`);
     return;
@@ -27344,7 +28613,7 @@ function onPathMove({ move, san, uci }) {
 
   Path.view.refresh();
   if (item.type === 'show') { $('pathAnswer').textContent = `This one is ${node.san}: follow the arrow.`; return; }
-  if (!node.trap && pathAlsoRight(pathOpening(node.opening), node, san)) {
+  if (!node.trap && !node.game && pathAlsoRight(pathOpening(node.opening), node, san)) {
     $('pathAnswer').textContent = `${san} is right too — you play it here in another line. This one goes on with something else.`;
     return;
   }
@@ -27353,12 +28622,16 @@ function onPathMove({ move, san, uci }) {
   renderPathTop();
   Sound.bad();
   if (Path.tries >= 2) { showPathMove(); return; }
+  if (node.tempt === san) {
+    $('pathAnswer').textContent = `${san} is what you have been playing. One more try.`;
+    return;
+  }
   if (node.trap && san === OPENING_TRAPS.find((t) => t.id === node.trap).tempt) {
     $('pathAnswer').textContent = `${san} is the trap. One more try.`;
     return;
   }
   const danger = moveDanger(node.fen, uci);
-  $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : (node.trap ? ' There is better.' : ' It is not a move of this line.')} One more try.`;
+  $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : (node.trap || node.game ? ' There is better.' : ' It is not a move of this line.')} One more try.`;
 }
 
 /** The item on the board was missed. In the shuffle that is kept at once, so that stopping there does not lose it. */
@@ -27414,6 +28687,7 @@ function settlePathItem(words, { on = false } = {}) {
 
 function nextPathItem() {
   if (!Path.run) return;
+  if (Path.skip) { Path.skip(); return; }
   if (!pathItem(Path.run)) { leavePathLesson(); return; }
   if (!Path.settled) return;
   pathNext(Path.run);
@@ -27446,7 +28720,8 @@ async function finishPathRun() {
   // same card, so Today does not ask tomorrow for what was shown today.
   if (lesson.kind === 'line') scoreOpeningRun(openingCardKey(opening), run.right === run.of);
   if (lesson.kind === 'trap') pathRemember(data, trapKey(lesson.trap), run.right === run.of, dayStamp());
-  if (xp) pathEarn(data, xp);
+  if (lesson.kind === 'fix') { data.fixed[lesson.row.key] = { at: Date.now() }; }
+  if (xp && pathEarn(data, xp).done) markPractised('openings');
 
   const day = data.days[dayKey()] ?? { xp: 0 };
   $('pathKind').textContent = run.out ? 'Not this time' : 'Done';
@@ -27455,21 +28730,35 @@ async function finishPathRun() {
     ? 'That was the third miss. The moves you missed will come up in practice; have another go when they have.'
     : (queened ? `Your pawn has queened. You know the ${opening.name}: the line, and what to do when they leave it.`
       : `${lesson.trap ? `${lesson.trap.name}. ` : ''}${run.right} of ${run.of} right first time.`);
+  if (lesson.kind === 'plan') $('pathReasons').appendChild(el('p', 'idea', `The plan, in a sentence: ${OPENING_PLANS[opening.id].aim}`));
+  if (lesson.game) $('pathReasons').appendChild(gameCredit(lesson.game));
+  if (lesson.kind === 'fix') $('pathReasons').appendChild(el('p', 'note', 'Play some games. The report on Openings will say whether you still leave the line here.'));
   if (lesson.trap) $('pathReasons').appendChild(el('p', 'idea', lesson.trap.why));
   $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
-    lesson.kind === 'learn' || lesson.kind === 'branch' ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
+    ['learn', 'branch', 'plan'].includes(lesson.kind) ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
   $('pathNext').hidden = false;
-  $('pathNext').textContent = lesson.kind === 'practice' ? 'Done' : (lesson.kind === 'trap' && Path.back === 'traps' ? 'Back to the traps' : 'Back to the path');
+  $('pathNext').textContent = ['practice', 'fix'].includes(lesson.kind) ? 'Done' : (lesson.kind === 'trap' && Path.back === 'traps' ? 'Back to the traps' : 'Back to the path');
   $('pathNext').focus({ preventScroll: true });
   if (run.out) Sound.bad(); else Sound.good();
   await Store.set('openings', App.openings);
+}
+
+/** Whose game it was and where it is from: what its licence asks for, and what anybody would want to know. */
+function gameCredit(game) {
+  const p = el('p', 'note', `${game.white} (${game.elo[0]}) – ${game.black} (${game.elo[1]}), ${game.event}${game.event.includes(game.date.slice(0, 4)) ? '' : `, ${game.date.slice(0, 4)}`}. From the Lichess broadcasts, CC BY-SA 4.0: `);
+  // The app on a phone has no way out to a browser, so there the address is only text.
+  const link = el(IN_ANDROID_APP ? 'span' : 'a', null, game.url.replace('https://', ''));
+  if (!IN_ANDROID_APP) { link.href = game.url; link.target = '_blank'; link.rel = 'noopener'; }
+  link.style.overflowWrap = 'anywhere';
+  p.appendChild(link);
+  return p;
 }
 
 function leavePathLesson() {
   // What was remembered or missed on the way is kept, finished or not.
   Store.set('openings', App.openings);
   const { lesson, opening } = Path;
-  if (['practice', 'shuffle'].includes(lesson?.kind) || !opening) closePath();
+  if (['practice', 'shuffle', 'fix'].includes(lesson?.kind) || !opening) closePath();
   else if (lesson?.kind === 'trap' && Path.back === 'traps') openTraps();
   else openPath(opening);
 }
@@ -27477,6 +28766,7 @@ function leavePathLesson() {
 function setupPath() {
   $('pathMapClose').addEventListener('click', closePath);
   $('trapsClose').addEventListener('click', closePath);
+  $('playOpeningStop').addEventListener('click', () => { Play.opening = null; if (Play.game) Play.game.opening = null; renderPlayStatus(); });
   $('pathLeave').addEventListener('click', leavePathLesson);
   $('pathNext').addEventListener('click', nextPathItem);
   $('pathHint').addEventListener('click', pathHint);
@@ -28488,11 +29778,13 @@ async function boot() {
   });
   $('asWhite').addEventListener('click', () => {
     Play.myColour = WHITE;
+    dropPlayOpening(WHITE);
     $('asWhite').classList.add('primary'); $('asBlack').classList.remove('primary');
     newPlayGame();
   });
   $('asBlack').addEventListener('click', () => {
     Play.myColour = BLACK;
+    dropPlayOpening(BLACK);
     $('asBlack').classList.add('primary'); $('asWhite').classList.remove('primary');
     newPlayGame();
   });

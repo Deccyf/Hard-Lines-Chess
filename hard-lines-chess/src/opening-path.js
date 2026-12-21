@@ -46,8 +46,8 @@ function openingPathData(stored) {
     moves: plain(src.moves),      // move key -> its card
     xp: Number.isFinite(src.xp) && src.xp > 0 ? src.xp : 0,
     goal: PATH_GOALS.includes(src.goal) ? src.goal : 20,
-    days: plain(src.days),        // day -> { xp, done, run }, counted by daily.js
-    best: Number.isFinite(src.best) ? src.best : 0,
+    days: plain(src.days),        // day -> { xp, done }
+    fixed: plain(src.fixed),      // a place your games went wrong -> { at } when it was worked on
     // The shuffle: how many asked and right, the run going on, and the longest.
     shuffle: { asked: 0, right: 0, streak: 0, best: 0, ...plain(src.shuffle) },
   };
@@ -71,6 +71,11 @@ const pathPlace = (fen) => fen.split(' ').slice(0, 4).join(' ');
  */
 function pathNodes(opening, branch = null) {
   const { line, ideas } = openingBranchLine(opening, branch);
+  return lineNodes(opening, line, ideas, branch);
+}
+
+/** Your moves in any line of moves from the start, with a reason for each move that has one. */
+function lineNodes(opening, line, ideas, branch = null) {
   const mine = opening.side === 'white' ? 0 : 1;
   const board = new Board();
   const nodes = [];
@@ -221,7 +226,7 @@ function pathDue(data, openings, limit = PATH_PRACTICE) {
   for (const opening of openings) {
     if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
     const met = new Set();
-    for (const { nodes } of pathLines(opening)) {
+    for (const { nodes } of [...pathLines(opening), { nodes: planNodes(opening) }]) {
       for (const node of nodes) {
         if (met.has(node.key) || !data.moves[node.key]) continue;
         met.add(node.key);
@@ -324,7 +329,7 @@ function shufflePool(data, openings) {
   const pool = new Map();
   for (const opening of openings) {
     if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
-    for (const { nodes } of pathLines(opening)) for (const n of nodes) if (data.moves[n.key] && !pool.has(n.key)) pool.set(n.key, n);
+    for (const { nodes } of [...pathLines(opening), { nodes: planNodes(opening) }]) for (const n of nodes) if (data.moves[n.key] && !pool.has(n.key)) pool.set(n.key, n);
   }
   for (const trap of OPENING_TRAPS) if (data.moves[trapKey(trap)]) pool.set(trapKey(trap), trapQuestion(trap));
   return [...pool.values()];
@@ -391,13 +396,14 @@ function pathWorth(kind, run) {
   return PATH_XP.lesson + (run.of > 0 && run.right === run.of ? PATH_XP.clean : 0);
 }
 
-/** Add XP to the day, and mark the day once it reaches the goal — a day once reached stays reached. */
+/** Add XP to the day, and mark the day once it reaches the goal — a day once reached stays reached. Days running are counted in daily.js, with every other kind of practice. */
 function pathEarn(data, xp, now = Date.now()) {
   const key = dayKey(now);
   const day = { ...(data.days[key] ?? {}) };
   day.xp = (day.xp ?? 0) + xp;
   day.done = Boolean(day.done) || day.xp >= data.goal;
   data.xp += xp;
-  markDay(data, key, day);
+  data.days[key] = day;
+  for (const old of Object.keys(data.days).sort().slice(0, -DAILY_KEEP_DAYS)) delete data.days[old];
   return day;
 }

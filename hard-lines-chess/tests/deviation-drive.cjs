@@ -189,7 +189,7 @@ const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
 
   await gotoSection(page, 'openings');
   await page.waitForTimeout(300);
-  await page.click('#deviationList button');
+  await page.click('#deviationList button:has-text("Learn this line")');
   await page.waitForTimeout(400);
   check('"Learn this line" opens the lesson', await page.$eval('#openingStudy', (e) => !e.hidden), true);
   check('and it starts near the move that went wrong',

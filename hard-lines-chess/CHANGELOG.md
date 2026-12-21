@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.10.0 — 2026-12-21
+
+### From the opening into the game
+- **What now?** For each of the twenty-five openings, the first moves of the plan
+  once the line has run out, with reasons. Every one was put to Stockfish
+  (`tools/verify-plans.mjs`).
+- **Model games.** Twenty-two real games from this year's and last year's events,
+  one to an opening, played through on the board and stopped at the moves that
+  won them. From the Lichess broadcasts, CC BY-SA 4.0, credited at the end of each.
+  Three openings have none.
+- **Fix it.** A place where your own games keep leaving the line is now a lesson,
+  not only a report, and the report counts how the games since have gone.
+- **Play it against the computer**, which goes into the opening and then plays on.
+- **One count of days.** The openings goal, a lesson of the course and the daily
+  session each make the day. There were two counts. Days counted only by the
+  openings before this version are not carried over.
+- A comparison with a missed or allowed mate no longer reads as hundreds of points.
+
 ## 1.9.0 — 2026-12-21
 
 ### Traps to play out, and a shuffle of everything learnt

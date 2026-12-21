@@ -381,6 +381,12 @@ function pointsWords(cp) {
  */
 function alternativeSentence(name, secondSan, gap) {
   const stockfish = name === 'Stockfish';
+  // A gap this wide is a mate on one side of it, and is not a number of points.
+  if (gap >= 5000) {
+    return stockfish
+      ? `It is the only good move here: the next best, ${secondSan}, is nowhere near it.`
+      : `For ${name} it was the only good move: its next best, ${secondSan}, is nowhere near it.`;
+  }
   if (gap >= 150) {
     return stockfish
       ? `It is the only good move here: the next best, ${secondSan}, is ${(gap / 100).toFixed(1)} points worse.`

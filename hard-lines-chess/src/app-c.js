@@ -186,11 +186,13 @@ async function boot() {
   });
   $('asWhite').addEventListener('click', () => {
     Play.myColour = WHITE;
+    dropPlayOpening(WHITE);
     $('asWhite').classList.add('primary'); $('asBlack').classList.remove('primary');
     newPlayGame();
   });
   $('asBlack').addEventListener('click', () => {
     Play.myColour = BLACK;
+    dropPlayOpening(BLACK);
     $('asBlack').classList.add('primary'); $('asWhite').classList.remove('primary');
     newPlayGame();
   });

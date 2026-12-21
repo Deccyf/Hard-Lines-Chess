@@ -151,6 +151,10 @@
             <div class="status teach" id="teachStatus"><b id="teachHead">Nothing set</b><span id="teachBody"></span></div>
             <div id="teachListWrap" hidden style="margin-top:8px"><h4>This game's problems</h4><div class="record" id="teachList"></div></div>
           </div>
+          <div id="playOpening" class="after" hidden>
+            <p class="note" id="playOpeningText"></p>
+            <div class="row"><button class="btn" id="playOpeningStop" type="button">Stop practising it</button></div>
+          </div>
           <!-- A MOVE THAT GIVES SOMETHING AWAY IS ASKED ABOUT FIRST — see src/safety.js. -->
           <div id="playWarn" class="warn-box" hidden>
             <p id="playWarnText"></p>
@@ -387,6 +391,10 @@
         </div>
       </div>
       <ol class="walk" id="pathSquares"></ol>
+      <div class="stage" style="margin-top:14px">
+        <h3>After the lessons</h3>
+        <div class="lessons" id="pathMapAfterRows"></div>
+      </div>
       <div class="stage" id="pathMapTraps" style="margin-top:14px" hidden>
         <h3>Traps in this opening</h3>
         <div class="lessons" id="pathMapTrapRows"></div>

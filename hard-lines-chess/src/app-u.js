@@ -550,6 +550,8 @@ async function markLessonDone(lesson, score) {
     ...(score ? { right: score.right, of: score.of } : {}),
     times: (had?.times ?? 0) + 1,
   };
+  // A lesson done on the board makes a day; one marked done by hand does not.
+  if (score) markPractised('course');
   await Store.set('course', App.course);
 }
 
@@ -711,7 +713,7 @@ function renderWeekCard() {
   stat(now7.lessons, now7.lessons === 1 ? 'lesson' : 'lessons');
   stat(`${now7.solved}/${now7.puzzles}`, 'puzzles solved');
   stat(now7.games, now7.games === 1 ? 'game' : 'games');
-  stat(now7.days, now7.days === 1 ? 'day’s session' : 'days’ sessions');
+  stat(now7.days, now7.days === 1 ? 'day practised' : 'days practised');
   box.appendChild(grid);
 
   // WHAT GOT BETTER, only where both weeks have enough in them to compare.

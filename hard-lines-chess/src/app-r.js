@@ -210,6 +210,13 @@ async function finishSession() {
   show('today');
 }
 
+/** Something else was seen through today: the day counts, and the reminder is told. */
+function markPractised(by) {
+  if (!practisedToday(App.daily, by)) return;
+  Store.set('daily', App.daily);
+  tellReminder();
+}
+
 // ── the bar ────────────────────────────────────────────────────────────────
 
 function renderSessionBar() {
@@ -287,10 +294,10 @@ function renderSessionCard() {
     card.appendChild(el('h3', null, 'Done for today'));
     const run = el('p', 'session-run', `${daysWords(state.run)} running.`);
     card.appendChild(run);
-    const did = sessionDoneWords(today?.parts);
+    const did = sessionDoneWords(today?.parts) || ({ openings: 'Today’s openings goal was reached.', course: 'A lesson of the course was finished.' }[today?.by] ?? '');
     if (did) card.appendChild(el('p', 'note', did));
     if (best > state.run) card.appendChild(el('p', 'note', `Your longest run is ${daysWords(best)}.`));
-    if (plan.length) card.appendChild(button('Another session', false, startSession));
+    if (plan.length) card.appendChild(button(today?.parts ? 'Another session' : 'Today’s session as well', false, startSession));
     renderReminder(card);
     return;
   }
