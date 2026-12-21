@@ -911,7 +911,7 @@ npm test               # 33 node suites: perft, motifs, the move explainer, Reck
                        # the Android app's file handling (needs a Java compiler),
                        # evaluation symmetry, the fast paths against the long
                        # way round, repeatability, interface vocabulary
-npm run test:browser   # 63 Playwright drivers against dist/
+npm run test:browser   # 64 Playwright drivers against dist/
 npm run verify:openings
 ```
 

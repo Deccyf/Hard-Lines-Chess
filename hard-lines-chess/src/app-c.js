@@ -442,7 +442,9 @@ async function boot() {
   setupCourse();
   setupPath();
   newPlayGame();
-  show('today');
+  // Today, unless a tab was tapped while all this was going on.
+  App.ready = true;
+  show(App.section);
 
   // Whether there are puzzles beside this page is found out once it is up,
   // and Today is drawn again if the answer adds a row to it.

@@ -1,6 +1,7 @@
 // ── the app ────────────────────────────────────────────────────────────────
 const App = {
   section: 'today',
+  ready: false,        // everything stored has been read, and every board made
   engine: new Engine(),
   play: null,
   openings: null,
@@ -191,6 +192,9 @@ function show(section) {
     button.classList.toggle('on', g === group);
     button.setAttribute('aria-current', g === group && g.sections.length === 1 ? 'page' : 'false');
   }
+  // TAPPED WHILE THE APP IS STILL STARTING: that is where it will open, and it
+  // is drawn then, from what is stored rather than from nothing.
+  if (!App.ready) return;
   if (section === 'today') renderToday();
   if (section === 'openings') renderOpenings();
   if (section === 'drills') renderDrills();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 — 2026-12-21
+
+- A tab tapped in the first moment after opening the app is where it opens. It
+  used to jump back to Today once it had finished starting.
+
 ## 1.10.0 — 2026-12-21
 
 ### From the opening into the game
