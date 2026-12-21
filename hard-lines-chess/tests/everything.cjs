@@ -121,6 +121,8 @@ const FULL = JSON.parse(require('fs').readFileSync('selfplay.json', 'utf8')).pgn
   check('the game was walked', review.judged > 10, true);
   check('and stored', review.stored, 1);
   check('with an accuracy', Number.isFinite(review.accuracy), true);
+  // The result is saved before it is drawn, so having one is not yet having a picture.
+  await page.waitForSelector('#reviewCurve svg, .curve-frame svg', { state: 'attached', timeout: 10000 }).catch(() => {});
   check('the curve is drawn', await page.$$eval('#reviewCurve svg, .curve-frame svg', (e) => e.length > 0), true);
 
   // ── 5. its mistakes become drills, and the drill screen works ────────────

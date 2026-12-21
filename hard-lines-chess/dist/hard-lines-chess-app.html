@@ -24885,7 +24885,8 @@ function renderDeviationRows() {
       fix.type = 'button';
       fix.dataset.fix = row.key;
       fix.addEventListener('click', () => startFix(row));
-      row2.appendChild(fix);
+      // No button for a lesson that cannot be made.
+      if (fixItems(row, pathOpening(row.openingId))) row2.appendChild(fix);
       item.appendChild(row2);
       const go = el('button', 'btn', 'Learn this line');
       go.type = 'button';
@@ -24914,7 +24915,7 @@ function deviationTask() {
   if (!Deviations.built) buildDeviations();
   // One that has been worked on is off the list until a game goes wrong there again.
   const games = deviationGames();
-  const top = Deviations.rows.find((r) => r.times >= 2 && !(pathData().fixed[r.key] && !fixSince(r, games, pathData().fixed[r.key].at).again));
+  const top = Deviations.rows.find((r) => r.times >= 2 && fixItems(r, pathOpening(r.openingId)) && !(pathData().fixed[r.key] && !fixSince(r, games, pathData().fixed[r.key].at).again));
   if (!top) return null;
   return {
     kind: 'Openings',
