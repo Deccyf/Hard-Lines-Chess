@@ -12,7 +12,7 @@
 //     is made (src/safety.js counts it).
 //   - A GAME THAT EXPLAINS ITSELF. When a game ends it is reviewed, and the
 //     review is put in three cards: your best moment, your biggest mistake,
-//     and one thing to practise — each a tap from the board.
+//     and one thing to practice — each a tap from the board.
 //   - AN OPPONENT AT THE RIGHT LEVEL. Easier and Harder, and, if wanted, a
 //     level that moves after every game so that games stay close.
 
@@ -259,7 +259,7 @@ async function reviewFinishedGame(record) {
   renderGameSummary(parsed, side, result);
 }
 
-/** The three cards: best moment, biggest mistake, one thing to practise. */
+/** The three cards: best moment, biggest mistake, one thing to practice. */
 function renderGameSummary(parsed, side, result) {
   const box = $('playSummary');
   box.innerHTML = '';
@@ -318,9 +318,9 @@ function renderGameSummary(parsed, side, result) {
   const aim = theme ? WEAK_AIMS[theme]?.[0] : null;
   const lesson = aim ? courseLessons().find((l) => l.pack?.theme === aim) : null;
   if (lesson) {
-    card('One thing to practise', '', `${PUZZLE_THEME_WORDS[aim]?.many ? weakCapital(PUZZLE_THEME_WORDS[aim].many) : lesson.title}: it is what went wrong in this game. The lesson "${lesson.title}" has positions on it.`, 'Practise it', () => { show('course'); startLesson(lesson.id); });
+    card('One thing to practice', '', `${PUZZLE_THEME_WORDS[aim]?.many ? weakCapital(PUZZLE_THEME_WORDS[aim].many) : lesson.title}: it is what went wrong in this game. The lesson "${lesson.title}" has positions on it.`, 'Practice it', () => { show('course'); startLesson(lesson.id); });
   } else if (worst) {
-    card('One thing to practise', '', 'Before every move, ask: what does my opponent want, and is anything of mine loose?', 'Practise it', () => { show('course'); startLesson('loose'); });
+    card('One thing to practice', '', 'Before every move, ask: what does my opponent want, and is anything of mine loose?', 'Practice it', () => { show('course'); startLesson('loose'); });
   }
   if (result.accuracy !== null && result.accuracy !== undefined) {
     box.appendChild(el('p', 'note', `${result.mistakes.length} ${result.mistakes.length === 1 ? 'mistake' : 'mistakes'} in your ${result.counted} moves. The whole game is under Game review, and its mistakes are in Drills.`));

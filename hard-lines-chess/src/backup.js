@@ -273,7 +273,7 @@ renderBackup.asked = 0;
 // and still have it, and how a history is brought across. The panel goes as
 // soon as anything has been made here.
 
-/** Whether this copy holds nothing anybody has made in it: no game, drill, puzzle, opening practised or session. */
+/** Whether this copy holds nothing anybody has made in it: no game, drill, puzzle, opening practiced or session. */
 function copyHoldsNothing() {
   const held = backupCounts(Store.snapshot());
   if (held.games || held.drills || held.puzzles || held.played) return false;

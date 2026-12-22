@@ -44,7 +44,7 @@ const COURSE_SEEN_KEEP = 2000;
 /**
  * Whether this copy is new to somebody: no answers yet, and nothing done in it
  * of ANY kind. The welcome has a phone to itself, so somebody who had only ever
- * practised openings here would find it standing where Today should be.
+ * practiced openings here would find it standing where Today should be.
  */
 function welcomeDue() {
   return Boolean(App.course) && !App.course.profile && !App.history.games.length && !App.reviews.games.length
@@ -769,7 +769,7 @@ function renderWeekCard() {
   stat(now7.lessons, now7.lessons === 1 ? 'lesson' : 'lessons');
   stat(`${now7.solved}/${now7.puzzles}`, 'puzzles solved');
   stat(now7.games, now7.games === 1 ? 'game' : 'games');
-  stat(now7.days, now7.days === 1 ? 'day practised' : 'days practised');
+  stat(now7.days, now7.days === 1 ? 'day practiced' : 'days practiced');
   box.appendChild(grid);
 
   // WHAT GOT BETTER, only where both weeks have enough in them to compare.

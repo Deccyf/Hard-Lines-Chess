@@ -117,7 +117,7 @@ const left = S.openingStanding(map, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7
 ok('leaving it is noticed, with what it plays', left.state === 'left' && left.ply === 4 && left.played === 'Bb5' && left.book.includes('Bc4'), JSON.stringify(left));
 same('their leaving is not yours', S.openingStanding(map, ['e2e4', 'h7h5'], true).state, 'over');
 
-// ── practised again later ──────────────────────────────────────────────────
+// ── practiced again later ──────────────────────────────────────────────────
 const data = S.openingPathData({});
 same('nothing worked on yet', data.fixed, {});
 const planned = S.planNodes(it)[0];

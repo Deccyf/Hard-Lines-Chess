@@ -231,7 +231,7 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
     await page.click('#playResign');
     await page.waitForFunction(() => /Your biggest mistake/.test(document.getElementById('playSummary').textContent), null, { timeout: 60000 });
     const summary = await text(page, '#playSummary');
-    ok('a finished game is reviewed into cards', /Your biggest mistake/.test(summary) && /One thing to practise|None: the review found no mistake/.test(summary), summary);
+    ok('a finished game is reviewed into cards', /Your biggest mistake/.test(summary) && /One thing to practice|None: the review found no mistake/.test(summary), summary);
     const filed = await page.evaluate(() => {
       const game = App.history.games[App.history.games.length - 1];
       const reviews = App.reviews.games.filter((g) => g.played === game.at);

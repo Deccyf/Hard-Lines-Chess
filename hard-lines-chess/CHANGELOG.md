@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1 — 2026-12-22
+
+- "Practise" is spelt "Practice" throughout the app.
+
 ## 1.12.0 — 2026-12-22
 
 ### One thing at a time

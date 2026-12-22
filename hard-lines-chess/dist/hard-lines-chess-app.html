@@ -1189,7 +1189,7 @@
     <div id="courseHome">
       <div class="banner big" id="courseNextCard"></div>
       <div id="coursePath" class="path"></div>
-      <h3 class="trail-head">Practise any time</h3>
+      <h3 class="trail-head">Practice any time</h3>
       <div class="tasks">
         <button class="task" type="button" data-show="notation"><span class="sqr" aria-hidden="true">♞&#xFE0E;</span><span class="task-words"><span class="task-title">Notation board</span><span class="task-note">Make any move and see how it is written.</span></span></button>
         <button class="task" type="button" data-show="vision"><span class="sqr" aria-hidden="true">♝&#xFE0E;</span><span class="task-words"><span class="task-title">Board vision</span><span class="task-note">Thirty seconds to name as many squares as you can.</span></span></button>
@@ -1260,7 +1260,7 @@
           </div>
           <div id="playOpening" class="after" hidden>
             <p class="note" id="playOpeningText"></p>
-            <div class="row"><button class="btn" id="playOpeningStop" type="button">Stop practising it</button></div>
+            <div class="row"><button class="btn" id="playOpeningStop" type="button">Stop practicing it</button></div>
           </div>
           <!-- A MOVE THAT GIVES SOMETHING AWAY IS ASKED ABOUT FIRST — see src/safety.js. -->
           <div id="playWarn" class="warn-box" hidden>
@@ -1311,7 +1311,7 @@
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="bookToggle" checked><span>Open with moves from your own games<small id="bookNote"></small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="adaptToggle"><span>Adjust the level after every game<small>A win moves you one level up, a loss one level down, so games stay close. Against the ladder only.</small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="warnToggle"><span>Warn me before I give a piece away<small>Before a move that lets your opponent take something for free, or give mate, you are asked whether you meant it. It counts captures on the board; it does not see forks or pins.</small></span></label>
-          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="autoReviewToggle"><span>Review each game when it ends<small>Your best moment, your biggest mistake and one thing to practise, worked out by this app's engine at Quick.</small></span></label>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="autoReviewToggle"><span>Review each game when it ends<small>Your best moment, your biggest mistake and one thing to practice, worked out by this app's engine at Quick.</small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="teachToggle"><span>Coach mode<small>Before your move the coach checks for a trap and warns you, then reviews how you handled it. Two to four per game. Not counted in your record.</small></span></label>
           </details>
           <details class="more">
@@ -1634,7 +1634,7 @@
 
       <div class="after" style="margin-top:14px">
         <h3>Analyse your games</h3>
-        <p class="note">Oldest first, saved as it goes. Stop at any time and continue later. Mistakes worth practising
+        <p class="note">Oldest first, saved as it goes. Stop at any time and continue later. Mistakes worth practicing
           are added to Drills.</p>
         <details class="more">
           <summary>What this re-measures, and why</summary>
@@ -8520,7 +8520,7 @@ const COURSE = [
           { fen: 'k7/8/8/8/8/8/8/K1B5 w - - 0 1', ask: 'Move your bishop to f4.', goal: { type: 'moves', moves: ['c1f4'] } },
           { fen: 'k7/8/8/8/8/8/8/K1B5 w - - 0 1', ask: 'Move your king to b2.', goal: { type: 'moves', moves: ['a1b2'] } },
         ],
-        link: { section: 'vision', label: 'Practise square names on Vision' },
+        link: { section: 'vision', label: 'Practice square names on Vision' },
       },
       {
         id: 'letters', title: 'Pieces have letters',
@@ -8683,7 +8683,7 @@ const COURSE = [
       },
       {
         id: 'review-games', title: 'Now play, and learn from your games',
-        idea: 'Play a game, and the app reviews it when it ends: your best moment, your biggest mistake and one thing to practise. The Weak spots puzzles are then aimed at what goes wrong in your own games.',
+        idea: 'Play a game, and the app reviews it when it ends: your best moment, your biggest mistake and one thing to practice. The Weak spots puzzles are then aimed at what goes wrong in your own games.',
         link: { section: 'play', label: 'Play a game' },
       },
     ],
@@ -10473,7 +10473,7 @@ function openingMap(opening) {
 /**
  * The computer's move while the game is still in the opening, or null when it
  * is not. EVERY WAY THEY LEAVE THE LINE COMES UP AS OFTEN AS THE NEXT, and the
- * line itself no more: what has to be practised is telling them apart.
+ * line itself no more: what has to be practiced is telling them apart.
  */
 function openingReply(map, fen, rng = Math.random) {
   const next = map.get(pathPlace(fen));
@@ -11148,7 +11148,7 @@ function markDay(data, key, day) {
 /**
  * A day on which something was seen through that is not a session: an
  * openings goal reached, a lesson of the course finished. ONE COUNT OF DAYS,
- * whatever was practised — two counts side by side only ask which is the real
+ * whatever was practiced — two counts side by side only ask which is the real
  * one. A day already done is left as it is. True when this is what did it.
  */
 function practisedToday(data, by, now = Date.now()) {
@@ -17586,7 +17586,7 @@ function renderToday() {
       kind: 'Openings',
       title: `${openings.length} ${openings.length === 1 ? 'line' : 'lines'} to run through`,
       note: openings.slice(0, 3).map((o) => o.name).join(', ') + (openings.length > 3 ? '…' : ''),
-      action: 'Practise',
+      action: 'Practice',
       go: () => { show('openings'); },
     });
   }
@@ -17725,7 +17725,7 @@ const Play = {
   // change the opponent mid-game and file the result under whichever band the
   // select showed at the end.
   stage: 'setup',      // 'setup' | 'game' | 'over': what a phone shows of this screen
-  opening: null,       // the id of an opening being practised against the computer
+  opening: null,       // the id of an opening being practiced against the computer
   band: BANDS[4],
   myColour: WHITE,
   control: TIME_CONTROLS[0],
@@ -18115,7 +18115,7 @@ function engineMove() {
   // THE BOOK FIRST, and only in the opening. A reply his own opponents have
   // actually played beats a reply the engine likes, because the point of the
   // exercise is the positions he keeps landing in.
-  // — unless an opening is being practised, whose lines come before either.
+  // — unless an opening is being practiced, whose lines come before either.
   const fromBook = playOpeningReply() ?? bookReply(Play.moves.map((m) => m.uci));
   if (fromBook) {
     const move = Play.view.board.legalMoves().find((m) => moveToUci(m) === fromBook.uci);
@@ -25320,7 +25320,7 @@ function renderDeviationRows() {
           : 'You have worked on it. No game has reached this position since.'));
       }
       const row2 = el('div', 'row');
-      const fix = el('button', harmless ? 'btn' : 'btn primary', fixedAt ? 'Work on it again' : (harmless ? 'Practise it' : 'Fix it'));
+      const fix = el('button', harmless ? 'btn' : 'btn primary', fixedAt ? 'Work on it again' : (harmless ? 'Practice it' : 'Fix it'));
       fix.type = 'button';
       fix.dataset.fix = row.key;
       fix.addEventListener('click', () => startFix(row));
@@ -27394,7 +27394,7 @@ const COURSE_SEEN_KEEP = 2000;
 /**
  * Whether this copy is new to somebody: no answers yet, and nothing done in it
  * of ANY kind. The welcome has a phone to itself, so somebody who had only ever
- * practised openings here would find it standing where Today should be.
+ * practiced openings here would find it standing where Today should be.
  */
 function welcomeDue() {
   return Boolean(App.course) && !App.course.profile && !App.history.games.length && !App.reviews.games.length
@@ -28119,7 +28119,7 @@ function renderWeekCard() {
   stat(now7.lessons, now7.lessons === 1 ? 'lesson' : 'lessons');
   stat(`${now7.solved}/${now7.puzzles}`, 'puzzles solved');
   stat(now7.games, now7.games === 1 ? 'game' : 'games');
-  stat(now7.days, now7.days === 1 ? 'day practised' : 'days practised');
+  stat(now7.days, now7.days === 1 ? 'day practiced' : 'days practiced');
   box.appendChild(grid);
 
   // WHAT GOT BETTER, only where both weeks have enough in them to compare.
@@ -28182,7 +28182,7 @@ function setupCourse() {
 //     is made (src/safety.js counts it).
 //   - A GAME THAT EXPLAINS ITSELF. When a game ends it is reviewed, and the
 //     review is put in three cards: your best moment, your biggest mistake,
-//     and one thing to practise — each a tap from the board.
+//     and one thing to practice — each a tap from the board.
 //   - AN OPPONENT AT THE RIGHT LEVEL. Easier and Harder, and, if wanted, a
 //     level that moves after every game so that games stay close.
 
@@ -28429,7 +28429,7 @@ async function reviewFinishedGame(record) {
   renderGameSummary(parsed, side, result);
 }
 
-/** The three cards: best moment, biggest mistake, one thing to practise. */
+/** The three cards: best moment, biggest mistake, one thing to practice. */
 function renderGameSummary(parsed, side, result) {
   const box = $('playSummary');
   box.innerHTML = '';
@@ -28488,9 +28488,9 @@ function renderGameSummary(parsed, side, result) {
   const aim = theme ? WEAK_AIMS[theme]?.[0] : null;
   const lesson = aim ? courseLessons().find((l) => l.pack?.theme === aim) : null;
   if (lesson) {
-    card('One thing to practise', '', `${PUZZLE_THEME_WORDS[aim]?.many ? weakCapital(PUZZLE_THEME_WORDS[aim].many) : lesson.title}: it is what went wrong in this game. The lesson "${lesson.title}" has positions on it.`, 'Practise it', () => { show('course'); startLesson(lesson.id); });
+    card('One thing to practice', '', `${PUZZLE_THEME_WORDS[aim]?.many ? weakCapital(PUZZLE_THEME_WORDS[aim].many) : lesson.title}: it is what went wrong in this game. The lesson "${lesson.title}" has positions on it.`, 'Practice it', () => { show('course'); startLesson(lesson.id); });
   } else if (worst) {
-    card('One thing to practise', '', 'Before every move, ask: what does my opponent want, and is anything of mine loose?', 'Practise it', () => { show('course'); startLesson('loose'); });
+    card('One thing to practice', '', 'Before every move, ask: what does my opponent want, and is anything of mine loose?', 'Practice it', () => { show('course'); startLesson('loose'); });
   }
   if (result.accuracy !== null && result.accuracy !== undefined) {
     box.appendChild(el('p', 'note', `${result.mistakes.length} ${result.mistakes.length === 1 ? 'mistake' : 'mistakes'} in your ${result.counted} moves. The whole game is under Game review, and its mistakes are in Drills.`));
@@ -28628,7 +28628,7 @@ function renderPathHome() {
     row.appendChild(button('See the path', () => openPath(opening)));
   }
   // OFFERED FOR WHAT IS DUE, from every opening begun and not only this one.
-  if (due) row.appendChild(button(`Practise ${due} ${due === 1 ? 'move' : 'moves'}`, startPathPractice, false, 'pathPractise'));
+  if (due) row.appendChild(button(`Practice ${due} ${due === 1 ? 'move' : 'moves'}`, startPathPractice, false, 'pathPractise'));
   const met = OPENING_TRAPS.filter((t) => data.moves[trapKey(t)]).length;
   row.appendChild(button(met ? `Traps · ${met} of ${OPENING_TRAPS.length}` : 'Traps', openTraps, false, 'pathTraps'));
   // Not before there is something to shuffle: five of the same few is a drill.
@@ -28684,14 +28684,14 @@ function pathTodayRow() {
   const due = pathDue(data, OPENINGS).length;
   if (!next && !due) return null;
   // What was learnt comes before anything new, once there is enough of it.
-  const practise = due && (!next || due >= 6);
+  const practice = due && (!next || due >= 6);
   return {
     kind: 'Opening, step by step',
     hue: openingHue(opening),
-    title: practise ? `${due} opening ${due === 1 ? 'move' : 'moves'} to practise` : `${esc(opening.name)}: ${esc(next.title)}`,
-    note: practise ? 'Moves you have learnt, asked again as they start to fade.' : `${done} of ${of} lessons done.`,
-    action: practise ? 'Practise' : 'Continue',
-    go: () => { show('openings'); if (practise) startPathPractice(); else startPathLesson(opening, next); },
+    title: practice ? `${due} opening ${due === 1 ? 'move' : 'moves'} to practice` : `${esc(opening.name)}: ${esc(next.title)}`,
+    note: practice ? 'Moves you have learnt, asked again as they start to fade.' : `${done} of ${of} lessons done.`,
+    action: practice ? 'Practice' : 'Continue',
+    go: () => { show('openings'); if (practice) startPathPractice(); else startPathLesson(opening, next); },
   };
 }
 
@@ -28827,7 +28827,7 @@ function playOpening(opening) {
   newPlayGame();
 }
 
-/** The computer's move while the game is still in the opening being practised. */
+/** The computer's move while the game is still in the opening being practiced. */
 function playOpeningReply() {
   const map = playOpeningMap();
   const uci = map && openingReply(map, Play.view.board.fen());
@@ -29833,7 +29833,7 @@ renderBackup.asked = 0;
 // and still have it, and how a history is brought across. The panel goes as
 // soon as anything has been made here.
 
-/** Whether this copy holds nothing anybody has made in it: no game, drill, puzzle, opening practised or session. */
+/** Whether this copy holds nothing anybody has made in it: no game, drill, puzzle, opening practiced or session. */
 function copyHoldsNothing() {
   const held = backupCounts(Store.snapshot());
   if (held.games || held.drills || held.puzzles || held.played) return false;

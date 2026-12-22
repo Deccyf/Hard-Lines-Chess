@@ -141,7 +141,7 @@ const COURSE = [
           { fen: 'k7/8/8/8/8/8/8/K1B5 w - - 0 1', ask: 'Move your bishop to f4.', goal: { type: 'moves', moves: ['c1f4'] } },
           { fen: 'k7/8/8/8/8/8/8/K1B5 w - - 0 1', ask: 'Move your king to b2.', goal: { type: 'moves', moves: ['a1b2'] } },
         ],
-        link: { section: 'vision', label: 'Practise square names on Vision' },
+        link: { section: 'vision', label: 'Practice square names on Vision' },
       },
       {
         id: 'letters', title: 'Pieces have letters',
@@ -304,7 +304,7 @@ const COURSE = [
       },
       {
         id: 'review-games', title: 'Now play, and learn from your games',
-        idea: 'Play a game, and the app reviews it when it ends: your best moment, your biggest mistake and one thing to practise. The Weak spots puzzles are then aimed at what goes wrong in your own games.',
+        idea: 'Play a game, and the app reviews it when it ends: your best moment, your biggest mistake and one thing to practice. The Weak spots puzzles are then aimed at what goes wrong in your own games.',
         link: { section: 'play', label: 'Play a game' },
       },
     ],

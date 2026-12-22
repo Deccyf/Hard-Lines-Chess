@@ -74,7 +74,7 @@ function renderPathHome() {
     row.appendChild(button('See the path', () => openPath(opening)));
   }
   // OFFERED FOR WHAT IS DUE, from every opening begun and not only this one.
-  if (due) row.appendChild(button(`Practise ${due} ${due === 1 ? 'move' : 'moves'}`, startPathPractice, false, 'pathPractise'));
+  if (due) row.appendChild(button(`Practice ${due} ${due === 1 ? 'move' : 'moves'}`, startPathPractice, false, 'pathPractise'));
   const met = OPENING_TRAPS.filter((t) => data.moves[trapKey(t)]).length;
   row.appendChild(button(met ? `Traps · ${met} of ${OPENING_TRAPS.length}` : 'Traps', openTraps, false, 'pathTraps'));
   // Not before there is something to shuffle: five of the same few is a drill.
@@ -130,14 +130,14 @@ function pathTodayRow() {
   const due = pathDue(data, OPENINGS).length;
   if (!next && !due) return null;
   // What was learnt comes before anything new, once there is enough of it.
-  const practise = due && (!next || due >= 6);
+  const practice = due && (!next || due >= 6);
   return {
     kind: 'Opening, step by step',
     hue: openingHue(opening),
-    title: practise ? `${due} opening ${due === 1 ? 'move' : 'moves'} to practise` : `${esc(opening.name)}: ${esc(next.title)}`,
-    note: practise ? 'Moves you have learnt, asked again as they start to fade.' : `${done} of ${of} lessons done.`,
-    action: practise ? 'Practise' : 'Continue',
-    go: () => { show('openings'); if (practise) startPathPractice(); else startPathLesson(opening, next); },
+    title: practice ? `${due} opening ${due === 1 ? 'move' : 'moves'} to practice` : `${esc(opening.name)}: ${esc(next.title)}`,
+    note: practice ? 'Moves you have learnt, asked again as they start to fade.' : `${done} of ${of} lessons done.`,
+    action: practice ? 'Practice' : 'Continue',
+    go: () => { show('openings'); if (practice) startPathPractice(); else startPathLesson(opening, next); },
   };
 }
 
@@ -273,7 +273,7 @@ function playOpening(opening) {
   newPlayGame();
 }
 
-/** The computer's move while the game is still in the opening being practised. */
+/** The computer's move while the game is still in the opening being practiced. */
 function playOpeningReply() {
   const map = playOpeningMap();
   const uci = map && openingReply(map, Play.view.board.fen());

@@ -152,8 +152,8 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   // ── practice, Today, and what is kept ─────────────────────────────────────
   await page.evaluate(async () => { for (const c of Object.values(pathData().moves).slice(0, 7)) c.due = 1; await Store.set('openings', App.openings); });
   await gotoSection(page, 'today');
-  ok('Today has the moves that are due', /7 opening moves to practise/.test(await text('#todayList')), await text('#todayList'));
-  await page.locator('#todayList .task', { hasText: 'opening moves to practise' }).click();
+  ok('Today has the moves that are due', /7 opening moves to practice/.test(await text('#todayList')), await text('#todayList'));
+  await page.locator('#todayList .task', { hasText: 'opening moves to practice' }).click();
   await item();
   ok('practice names the opening', /Italian Game/.test(await text('#pathAsk')));
   await page.click('#pathLeave');

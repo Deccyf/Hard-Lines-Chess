@@ -289,7 +289,7 @@ function renderToday() {
       kind: 'Openings',
       title: `${openings.length} ${openings.length === 1 ? 'line' : 'lines'} to run through`,
       note: openings.slice(0, 3).map((o) => o.name).join(', ') + (openings.length > 3 ? '…' : ''),
-      action: 'Practise',
+      action: 'Practice',
       go: () => { show('openings'); },
     });
   }
@@ -428,7 +428,7 @@ const Play = {
   // change the opponent mid-game and file the result under whichever band the
   // select showed at the end.
   stage: 'setup',      // 'setup' | 'game' | 'over': what a phone shows of this screen
-  opening: null,       // the id of an opening being practised against the computer
+  opening: null,       // the id of an opening being practiced against the computer
   band: BANDS[4],
   myColour: WHITE,
   control: TIME_CONTROLS[0],
@@ -818,7 +818,7 @@ function engineMove() {
   // THE BOOK FIRST, and only in the opening. A reply his own opponents have
   // actually played beats a reply the engine likes, because the point of the
   // exercise is the positions he keeps landing in.
-  // — unless an opening is being practised, whose lines come before either.
+  // — unless an opening is being practiced, whose lines come before either.
   const fromBook = playOpeningReply() ?? bookReply(Play.moves.map((m) => m.uci));
   if (fromBook) {
     const move = Play.view.board.legalMoves().find((m) => moveToUci(m) === fromBook.uci);

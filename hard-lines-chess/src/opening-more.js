@@ -133,7 +133,7 @@ function openingMap(opening) {
 /**
  * The computer's move while the game is still in the opening, or null when it
  * is not. EVERY WAY THEY LEAVE THE LINE COMES UP AS OFTEN AS THE NEXT, and the
- * line itself no more: what has to be practised is telling them apart.
+ * line itself no more: what has to be practiced is telling them apart.
  */
 function openingReply(map, fen, rng = Math.random) {
   const next = map.get(pathPlace(fen));

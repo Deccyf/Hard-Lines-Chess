@@ -101,7 +101,7 @@ const task = (id, n) => S.courseLesson(id).tasks[n];
   ok('and taking the defended one is told why', /axb5/.test(S.courseMoveIsRight(t.goal, t.fen, 'd3b5').why));
 }
 
-// ── the practice sets have puzzles to practise on ───────────────────────────
+// ── the practice sets have puzzles to practice on ───────────────────────────
 if (existsSync(new URL('../vendor/puzzles/pack.txt', import.meta.url))) {
   const pack = S.parsePuzzlePack(read('vendor/puzzles/pack.txt'));
   for (const lesson of S.courseLessons().filter((l) => l.pack)) {

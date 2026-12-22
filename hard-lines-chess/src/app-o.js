@@ -202,7 +202,7 @@ function renderDeviationRows() {
           : 'You have worked on it. No game has reached this position since.'));
       }
       const row2 = el('div', 'row');
-      const fix = el('button', harmless ? 'btn' : 'btn primary', fixedAt ? 'Work on it again' : (harmless ? 'Practise it' : 'Fix it'));
+      const fix = el('button', harmless ? 'btn' : 'btn primary', fixedAt ? 'Work on it again' : (harmless ? 'Practice it' : 'Fix it'));
       fix.type = 'button';
       fix.dataset.fix = row.key;
       fix.addEventListener('click', () => startFix(row));

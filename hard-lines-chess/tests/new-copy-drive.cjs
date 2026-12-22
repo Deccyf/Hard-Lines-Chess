@@ -204,7 +204,7 @@ const PRETEND_APP = ({ file, arrived }) => {
       'a drill': ['drills', { items: [{ id: 'x' }] }],
       'a puzzle from a game': ['puzzles', { items: [{ id: 'x' }], scanned: [] }],
       'a game played here': ['history', { bands: {}, games: [{ at: 1 }] }],
-      'an opening practised': ['openings', { cards: { italian: { seen: 1 } } }],
+      'an opening practiced': ['openings', { cards: { italian: { seen: 1 } } }],
       'a game played with the teacher': ['teaching', { games: [{ at: 1 }] }],
       'an endgame tried': ['endgames', { kpk: { won: 1 } }],
       'a round of naming squares': ['vision', { squares: 12 }],

@@ -138,7 +138,7 @@ function markDay(data, key, day) {
 /**
  * A day on which something was seen through that is not a session: an
  * openings goal reached, a lesson of the course finished. ONE COUNT OF DAYS,
- * whatever was practised — two counts side by side only ask which is the real
+ * whatever was practiced — two counts side by side only ask which is the real
  * one. A day already done is left as it is. True when this is what did it.
  */
 function practisedToday(data, by, now = Date.now()) {
