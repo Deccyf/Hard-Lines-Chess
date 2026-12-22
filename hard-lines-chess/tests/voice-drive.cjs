@@ -11,7 +11,7 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   const srv = serve(path.join(DIST, 'pwa'), 8401);
   await srv.ready;
   const browser = await launch();
-  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1 })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block' })).newPage();
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -110,8 +110,8 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   await real.waitForFunction(() => window.log.length >= 1);
   const [heard] = await real.evaluate(() => window.log);
   ok('a sentence is played, for as long as it lasts', heard.said === 'You play E4.' && !heard.error && heard.length > 500 && heard.ms > heard.length * 0.8, JSON.stringify(heard));
-  ok('and only the files it is in are fetched', asked.length > 0 && asked.every((f) => ['voice-moves', 'voice-always', 'voice-italian-game'].includes(f)), asked.join(' '));
-  ok('a sentence nobody recorded is passed over', await real.evaluate(async () => { window.log = []; await Speech.say(beatsOf('Nobody ever recorded this one. Yes.')); return window.log.map((l) => l.said).join() === 'Yes.'; }));
+  ok('and only the files it is in are fetched', asked.length > 0 && asked.every((f) => ['voice-always', 'voice-italian-game'].includes(f)), asked.join(' '));
+  ok('a sentence nobody recorded is passed over', await real.evaluate(async () => { Speech.stop(); await new Promise((r) => setTimeout(r, 50)); window.log = []; await Speech.say(beatsOf('Nobody ever recorded this one. Yes.')); return window.log.map((l) => l.said).join() === 'Yes.'; }));
   await real.evaluate(() => { Speech.say(beatsOf('What do you play?')); });
   await real.waitForFunction(() => Speech.player && !Speech.player.paused);
   await real.click('#pathLesson .voice');

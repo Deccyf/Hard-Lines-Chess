@@ -426,6 +426,7 @@ function askPathItem() {
   const opening = pathOpening(node.opening);
   const view = Path.view;
   paintHue($('pathLesson'), openingHue(opening));
+  Recorded.from = opening.id;
   setDock('pathDock');
   Path.ready = false;
   Path.settled = false;

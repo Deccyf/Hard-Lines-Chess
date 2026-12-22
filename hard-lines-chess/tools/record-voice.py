@@ -9,7 +9,7 @@ soundfile and ffmpeg. `recorded/` keeps every sentence as a file of its own, so
 that after a lesson is reworded only what changed is said again. All of them
 take about an hour on four cores.
 
-Written to vendor/voice: a file for each opening, one for the course and two
+Written to vendor/voice: a file for each opening, one for the course and one
 that every lesson shares, each named for what is in it so that a phone keeps
 what it has already fetched; and voice.json, which says where each sentence is.
 """
@@ -52,13 +52,14 @@ if __name__ == '__main__':
     packs = json.load(open(LINES))
     os.makedirs(KEPT, exist_ok=True)
     # Shared ones first, then by opening, so that what is done is useful as it goes.
-    todo = [l for lines in packs.values() for l in lines if not os.path.exists(os.path.join(KEPT, l['key'] + '.flac'))]
+    every = {l['key']: l for lines in packs.values() for l in lines}
+    todo = [l for l in every.values() if not os.path.exists(os.path.join(KEPT, l['key'] + '.flac'))]
     print(len(todo), 'to record', flush=True)
     if todo:
         with Pool(4, begin) as pool:
             for n, _ in enumerate(pool.imap_unordered(record, todo), 1):
                 if n % 200 == 0: print(n, flush=True)
-    with Pool(4) as pool: small = dict(pool.imap_unordered(shrink, [l['key'] for lines in packs.values() for l in lines]))
+    with Pool(4) as pool: small = dict(pool.imap_unordered(shrink, list(every)))
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if re.fullmatch(r'voice-.*\.bin|voice\.json', f): os.remove(os.path.join(OUT, f))
@@ -67,7 +68,8 @@ if __name__ == '__main__':
         whole = b''
         for l in lines:
             sound = small[l['key']]
-            about['lines'][l['key']] = [len(about['files']), len(whole), len(sound)]
+            # A sentence two openings say is in both their files, and is listed at each.
+            about['lines'].setdefault(l['key'], []).extend([len(about['files']), len(whole), len(sound)])
             whole += sound
         name = f"voice-{pack}-{hashlib.sha256(whole).hexdigest()[:8]}.bin"
         about['files'].append(name)

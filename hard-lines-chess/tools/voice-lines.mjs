@@ -22,22 +22,24 @@ export function voiceLines() {
   const packs = {};
   const add = (pack, ...texts) => { for (const t of texts) if (t) for (const b of S.beatsOf(t)) (packs[pack] ??= new Set()).add(b.said); };
   add('always', ...ALWAYS);
-  // The short ones around a move are the same in every opening, so they are kept once.
-  const move = (node) => {
-    if (node.theirSan) add('moves', `They play ${node.theirSan}.`, `Now you play ${node.san}.`);
-    add('moves', `You play ${node.san}.`, `Yes, ${node.san}.`, `${node.san}.`);
+  // The short ones around a move are much the same in every opening, and each has
+  // its own all the same: one file of them for everybody was five megabytes to
+  // wait for before the first word.
+  const move = (id, node) => {
+    if (node.theirSan) add(id, `They play ${node.theirSan}.`, `Now you play ${node.san}.`);
+    add(id, `You play ${node.san}.`, `Yes, ${node.san}.`, `${node.san}.`);
   };
   for (const o of S.OPENINGS) {
     add(o.id, `${o.name}.`, 'Your pawn has queened.', `You know the ${o.name}: the line, and what to do when they leave it.`);
     for (const { branch, at, nodes } of [...S.pathLines(o), ...S.deeperNodes(o), { branch: null, at: 0, nodes: S.planNodes(o) }]) {
-      for (const node of nodes) { move(node); add(o.id, node.idea, node.theirIdea); }
+      for (const node of nodes) { move(o.id, node); add(o.id, node.idea, node.theirIdea); }
       const first = nodes.find((n) => n.ply >= at);
       if (branch !== null && first?.theirSan) add(o.id, `They leave the line with ${first.theirSan}.`);
     }
     if (S.OPENING_PLANS[o.id]) add(o.id, `The plan, in a sentence: ${S.OPENING_PLANS[o.id].aim}`, S.OPENING_PLANS[o.id].aim);
     for (const trap of S.OPENING_TRAPS.filter((t) => t.opening === o.id)) {
       add(o.id, `${trap.name}.`, trap.why, trap.tempt && `Yes, ${trap.tempt} loses.`);
-      for (const item of [...S.trapItems(trap), { node: S.trapQuestion(trap) }]) { add(o.id, item.ask, item.node.ask, item.node.idea); if (item.node.san) move(item.node); }
+      for (const item of [...S.trapItems(trap), { node: S.trapQuestion(trap) }]) { add(o.id, item.ask, item.node.ask, item.node.idea); if (item.node.san) move(o.id, item.node); }
     }
     const game = S.modelGame(o);
     if (game) for (const { node } of S.gameItems(game)) add(o.id, node.ask, node.idea, `Yes, ${node.san}.`, `${node.san}.`);
@@ -50,14 +52,7 @@ export function voiceLines() {
       if (task.goal.san) add('course', `Yes, ${task.goal.san}.`);
     }
   }
-  // What two openings both say goes with the moves, which every lesson has.
-  const met = new Map();
-  for (const [id, lines] of Object.entries(packs)) if (id !== 'always') for (const l of lines) met.set(l, (met.get(l) ?? 0) + 1);
-  for (const [l, n] of met) if (n > 1) packs.moves.add(l);
-  // Said in every lesson, or already with the moves: not twice.
-  const once = new Set([...packs.always, ...packs.moves]);
-  for (const [id, lines] of Object.entries(packs)) if (id !== 'always' && id !== 'moves') for (const l of once) lines.delete(l);
-  for (const l of packs.always) packs.moves.delete(l);
+  for (const [id, lines] of Object.entries(packs)) if (id !== 'always') for (const l of packs.always) lines.delete(l);
   return Object.fromEntries(Object.entries(packs).map(([id, lines]) => [id, [...lines].map((said) => ({ key: S.voiceKey(said), said }))]));
 }
 

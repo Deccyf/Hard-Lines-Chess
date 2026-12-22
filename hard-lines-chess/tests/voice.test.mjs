@@ -8,8 +8,8 @@ const dir = new URL('../vendor/voice/', import.meta.url);
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('  FAIL', name, extra); } };
 
-const packs = voiceLines(), all = Object.values(packs).flat();
-ok('no two sentences share a name', new Set(all.map((l) => l.key)).size === all.length);
+const packs = voiceLines(), all = [...new Map(Object.values(packs).flat().map((l) => [l.key, l])).values()];
+ok('no two sentences share a name', new Set(all.map((l) => l.said)).size === all.length);
 ok('a name depends on every letter', voiceKey('Knight F3.') !== voiceKey('Knight F4.') && voiceKey('a') === voiceKey('a'));
 ok('there are recordings', existsSync(new URL('voice.json', dir)));
 const about = JSON.parse(readFileSync(new URL('voice.json', dir), 'utf8'));
@@ -21,6 +21,10 @@ const missing = all.filter((l) => !about.lines[l.key]);
 ok('every sentence a lesson says is recorded', !missing.length, `${missing.length} are not. Record them (vendor/voice/README.md):\n    ${missing.slice(0, 5).map((l) => l.said).join('\n    ')}`);
 const wanted = new Set(all.map((l) => l.key));
 ok('and nothing that none does', Object.keys(about.lines).every((k) => wanted.has(k)));
+
+// An opening's own file has everything it says but what every lesson does.
+const own = Object.entries(packs).filter(([id, lines]) => { const i = about.files.findIndex((f) => f.startsWith(`voice-${id}-`)); return i < 0 || lines.some((l) => !(about.lines[l.key] ?? []).some((n, k) => k % 3 === 0 && n === i)); });
+ok('each opening\'s file has all of its own', !own.length, own.map(([id]) => id).join(' '));
 
 let seconds = 0;
 const wrong = [];

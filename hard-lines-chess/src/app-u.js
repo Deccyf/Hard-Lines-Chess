@@ -309,6 +309,7 @@ function showLessonFrame(lesson) {
   const idea = aloudText('span', null, lesson.idea);
   $('courseIdea').replaceChildren(idea.node);
   Course.idea = idea.beats;
+  Recorded.from = 'course';
   $('courseWhere').textContent = '';
   $('coursePrompt').textContent = '';
   $('courseAnswer').textContent = '';

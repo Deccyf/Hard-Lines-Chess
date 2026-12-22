@@ -93,13 +93,15 @@ const RECORDED_RATE = { slow: 0.85, normal: 1, fast: 1.2 };
 
 /**
  * The recordings. `about` is voice.json: { files, lines }, each line by its
- * voiceKey as [which file, where in it, how long].
+ * voiceKey as [which file, where in it, how long], and those three again for
+ * each other file it is in.
  *
  * A SENTENCE THAT WAS NOT RECORDED IS LEFT UNSAID, not said in another voice:
  * mostly what is worked out about a mistake as it is made.
  */
 const Recorded = {
   about: null,
+  from: '',            // the opening being taught, whose file is the one to look in first
   files: new Map(),    // name -> its bytes, as a promise; the last few used
 
   async find() {
@@ -127,8 +129,11 @@ const Recorded = {
 
   /** One sentence, as something an <audio> can play. */
   async sound(said) {
-    const [file, at, length] = this.about.lines[voiceKey(said)];
-    return new Blob([(await this.file(this.about.files[file])).slice(at, at + length)], { type: 'audio/mpeg' });
+    const all = this.about.lines[voiceKey(said)], { files } = this.about;
+    const places = Array.from({ length: all.length / 3 }, (_, i) => i * 3);
+    const pick = places.find((i) => files[all[i]].startsWith(`voice-${this.from}-`)) ?? places.find((i) => this.files.has(files[all[i]])) ?? 0;
+    const [file, at, length] = all.slice(pick, pick + 3);
+    return new Blob([(await this.file(files[file])).slice(at, at + length)], { type: 'audio/mpeg' });
   },
 };
 
