@@ -106,7 +106,8 @@ const CHESSCOM = (moves) => {
   const up = async () => {
     await page.waitForSelector('#tab-today', { timeout: 20000 });
     // Catching up starts once the page is up, and is over when nothing is running.
-    await page.waitForFunction(() => typeof CatchUp !== 'undefined' && !CatchUp.running && !Walk.running, null, { timeout: 180000 });
+    // Nothing is running BEFORE the page is up either, so that is waited for too.
+    await page.waitForFunction(() => typeof CatchUp !== 'undefined' && App.ready && !CatchUp.running && !Walk.running, null, { timeout: 180000 });
   };
   const reload = async () => { await page.reload(); await up(); };
   const flag = (name, value) => page.evaluate(([n, v]) => {
