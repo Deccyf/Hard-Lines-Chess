@@ -57,7 +57,8 @@ const PUZZLES = { 'puzzle-pack.json': 'application/json', 'puzzle-pack.txt': 'te
 // And the networks that play like a person (humanLikeAbout and humanLikeNets
 // there): the list of them always, and each network the build has. The asset
 // loader has no idea what a .bin is and says so; the page reads the bytes.
-const HUMAN_LIKE = (rel) => (rel === 'maia.json' ? 'application/json' : (/^maia-\d+\.bin$/.test(rel) ? 'application/octet-stream' : null));
+// The lessons' voice (voiceAbout and voiceFiles) is the same: a list, and files.
+const HUMAN_LIKE = (rel) => (['maia.json', 'voice.json'].includes(rel) ? 'application/json' : (/^(maia-\d+|voice-.+)\.bin$/.test(rel) ? 'application/octet-stream' : null));
 
 // Kept in step with PAGE_POLICY, ARCHIVE_HOST and ARCHIVE_PATH in MainActivity.
 const POLICY = { 'Content-Security-Policy': "connect-src 'self' https://api.chess.com" };

@@ -159,6 +159,22 @@ sets its own over it. White is read on every hue in both themes, so a new one ha
 to be dark enough: `tests/look-drive.cjs` measures the contrast on every screen,
 and that nothing runs off the side of a phone 360 wide.
 
+### What people really play
+
+`src/opening-deeper.js` has the replies met most often that an opening's own
+lines have no answer to, with the share of games that go that way.
+`tools/count-replies.mjs` counts them from a Lichess month and stars the ones
+with no answer; `tools/verify-deeper.mjs` puts every move to Stockfish. Run it
+after changing one. They are lessons after the path and no part of finishing it.
+
+### Lessons read aloud
+
+`src/speak.js` turns what is written into what is said, a sentence at a time,
+and plays it; `src/app-y.js` marks the words and lights the squares. The
+sentences are recorded (`vendor/voice`, which says how to do it again), and
+`tests/voice.test.mjs` fails when a lesson says something that has not been. A
+copy opened from a file has no recordings and uses the device's own voice.
+
 ### What has the screen
 
 On a phone (under 860 wide) whatever is under way takes all of it. `FOCUS` in
@@ -923,7 +939,7 @@ again by Puzzles.
 
 ```
 npm install            # playwright, for the browser drivers
-npm test               # 33 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
+npm test               # 35 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
                        # mate cap, multi-line search, the solved table, endgame
                        # and opening prose, notation, clocks, the stored areas,
                        # the weak-spot puzzles and the tool that makes their pack,
@@ -933,7 +949,7 @@ npm test               # 33 node suites: perft, motifs, the move explainer, Reck
                        # the Android app's file handling (needs a Java compiler),
                        # evaluation symmetry, the fast paths against the long
                        # way round, repeatability, interface vocabulary
-npm run test:browser   # 66 Playwright drivers against dist/
+npm run test:browser   # 67 Playwright drivers against dist/
 npm run verify:openings
 ```
 

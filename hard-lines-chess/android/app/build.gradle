@@ -47,12 +47,16 @@ def puzzlePack = rootProject.file('../dist/puzzle-pack.txt')
 // The list is always there; a build without networks has an empty one.
 def humanLikeAbout = rootProject.file('../dist/maia.json')
 def humanLikeNets = fileTree(rootProject.file('../dist')) { include 'maia-*.bin' }
+// AND THE LESSONS' VOICE, which the website fetches an opening at a time: all of
+// it is here, for the reason the networks are. voice.json is always there.
+def voiceAbout = rootProject.file('../dist/voice.json')
+def voiceFiles = fileTree(rootProject.file('../dist')) { include 'voice-*.bin' }
 def webAppDir = layout.buildDirectory.dir('generated/webAppAssets')
 
 def syncWebApp = tasks.register('syncWebApp', Copy) {
     description = 'Copies the built single-file app, and the engine it plays with, into the APK assets.'
     doFirst {
-        (stockfishFiles + [webApp, puzzlePackAbout, humanLikeAbout]).each { f ->
+        (stockfishFiles + [webApp, puzzlePackAbout, humanLikeAbout, voiceAbout]).each { f ->
             if (!f.exists()) {
                 throw new GradleException(
                     "${f} is missing. Build the app first:\n" +
@@ -68,6 +72,8 @@ def syncWebApp = tasks.register('syncWebApp', Copy) {
     from(puzzlePack)
     from(humanLikeAbout)
     from(humanLikeNets)
+    from(voiceAbout)
+    from(voiceFiles)
     into(webAppDir)
 }
 

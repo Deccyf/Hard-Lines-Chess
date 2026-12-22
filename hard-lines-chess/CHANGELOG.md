@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.13.0 — 2026-12-22
+
+### Lessons you can listen to
+- **Press "Listen" in any lesson and it is read to you**: what they played, what
+  you play and why, and the question. The sentence being said is marked, and the
+  squares it mentions light up on the board. Play on at any time and it stops;
+  tap the pawn to hear it again. Off until it is asked for; the speed is in Settings.
+- The voice is recorded, so it is the same on every phone and is there in the
+  Android app. It was made with an open speech model, Kokoro (vendor/voice). On
+  the website an opening's recordings are fetched when it is listened to, and
+  kept. What is worked out about a mistake as you make it is shown, not said.
+
+### What people really play
+- **Twenty-eight lessons on the replies met most that the openings had no answer
+  to**, in the Italian, the London, the Caro-Kann, the Queen's Gambit Declined and
+  the Scandinavian. Counted over a million Lichess games between players rated
+  800 to 1600; each says how often you will meet it.
+- They come up in practice and in the shuffle, the computer plays them when you
+  play an opening against it, and the report on your own games knows them.
+
 ## 1.12.1 — 2026-12-22
 
 - "Practise" is spelt "Practice" throughout the app.

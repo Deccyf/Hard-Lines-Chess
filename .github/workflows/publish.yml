@@ -104,6 +104,16 @@ jobs:
           if [ -f vendor/puzzles/pack.txt ]; then
             test -s dist/pwa/puzzle-pack.txt || { echo "dist/pwa/puzzle-pack.txt is missing or empty"; exit 1; }
           fi
+          # What the lessons say is a file to an opening, fetched when one is
+          # listened to: every file voice.json names has to be on the site.
+          test -s dist/pwa/voice.json || { echo "dist/pwa/voice.json is missing or empty — the page asks for it on every launch"; exit 1; }
+          node -e '
+            const fs = require("fs");
+            const v = JSON.parse(fs.readFileSync("dist/pwa/voice.json", "utf8"));
+            const missing = v.files.filter((f) => !fs.existsSync("dist/pwa/" + f) || fs.statSync("dist/pwa/" + f).size === 0);
+            if (missing.length) { console.error("dist/pwa is missing " + missing.join(", ")); process.exit(1); }
+            console.log(`Voice ok — ${Object.keys(v.lines).length} sentences in ${v.files.length} files`);
+          '
           # Reckless is downloaded piece by piece, and a piece the manifest names
           # but the site does not serve is a download that stops at the same
           # place on every phone, for ever.
@@ -214,6 +224,14 @@ jobs:
             unzip -l "$APK" | grep -q 'assets/puzzle-pack.txt' \
               || { echo "the APK is missing assets/puzzle-pack.txt — the Weak spots screen has nothing to choose from"; exit 1; }
           fi
+
+          # AND THE LESSONS' VOICE. The app cannot fetch a recording, so one that
+          # is not here is a lesson that goes quiet.
+          unzip -l "$APK" > apk-files.txt
+          grep -q 'assets/voice.json' apk-files.txt || { echo "the APK is missing assets/voice.json — the page asks for it on every launch"; exit 1; }
+          for f in $(node -p 'JSON.parse(require("fs").readFileSync("../dist/voice.json", "utf8")).files.join(" ")'); do
+            grep -q "assets/$f" apk-files.txt || { echo "the APK is missing assets/$f — an opening nobody can listen to"; exit 1; }
+          done
 
           # AND THE NETWORKS THAT PLAY LIKE A PERSON, with the list of them.
           # The app cannot fetch one — it may read a list of games and nothing

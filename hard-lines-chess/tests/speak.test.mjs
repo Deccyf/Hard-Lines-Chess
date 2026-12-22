@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('  FAIL', name, extra); } };
 const same = (name, got, want) => ok(name, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
 
-for (const [san, said] of [['Bc4', 'bishop C4'], ['Nxf7', 'knight takes F7'], ['exd5', 'E takes D5'], ['e4', 'E4'], ['Nbd2', 'knight from B D2'], ['R1xa3', 'rook from 1 takes A3'],
+for (const [san, said] of [['Bc4', 'bishop C4'], ['Nxf7', 'knight takes F7'], ['exd5', 'E takes D5'], ['e4', 'E4'], ['Nbd2', 'knight from B to D2'], ['R1xa3', 'rook from 1 takes A3'],
   ['Qxf7#', 'queen takes F7, checkmate'], ['Bb5+', 'bishop B5, check'], ['O-O', 'castles kingside'], ['O-O-O+', 'castles queenside, check'], ['e8=Q', 'E8, and becomes a queen']]) same(san, S.spokenMove(san), said);
 
 for (const [text, said] of [
@@ -17,6 +17,8 @@ for (const [text, said] of [
   ['Compare 1...e5, where f7 stares at c4.', 'Compare E5, where F7 stares at C4.'],
   ['They play O-O. Now play Re1.', 'They castle kingside. Now play rook E1.'],
   ['You prepare ...d5 with the c-pawn.', 'You prepare D5 with the C pawn.'],
+  ['It goes on 21...Qxf5 22.Rxb2 Rxe6.', 'It goes on queen takes F5, rook takes B2, rook takes E6.'],
+  ['It goes on 22…Rxb2.', 'It goes on rook takes B2.'],
   ['A mistake: 5.Bd3?, losing a pawn.', 'A mistake: bishop D3, losing a pawn.'],
 ]) same(text, S.spokenChess(text), said);
 same('a move number ends no sentence', S.sentencesOf('Then 4.Ng5 comes. It hits f7.'), ['Then 4.Ng5 comes.', 'It hits f7.']);
@@ -33,7 +35,7 @@ const texts = [
   ...S.OPENING_TRAPS.flatMap((t) => [t.ask, t.why, t.tempts]), ...S.MODEL_GAMES.flatMap((g) => g.keys.map((k) => k.note)),
   ...S.COURSE.flatMap((s) => s.lessons.flatMap((l) => [l.idea, ...(l.tasks ?? []).map((t) => t.ask)])),
 ].filter(Boolean);
-const left = texts.map((t) => S.spokenChess(t)).filter((t) => /\b[KQRBN]x?[a-h][1-8]\b|\b[a-h]x[a-h][1-8]\b|O-O|\d\.\.\.|\.\.\.|\b\d+\.[A-Za-z]|…|undefined/.test(t));
+const left = texts.map((t) => S.spokenChess(t)).filter((t) => /\b[KQRBN]x?[a-h][1-8]\b|\b[a-h]x[a-h][1-8]\b|O-O|\d\.\.\.|\.\.\.|\b\d+\.[A-Za-z]|…|undefined|\d[a-z]|[a-z]\d/.test(t));
 ok(`${texts.length} texts have no notation left in them`, !left.length, left.slice(0, 6).join('\n    '));
 
 // ── saying it ──────────────────────────────────────────────────────────────

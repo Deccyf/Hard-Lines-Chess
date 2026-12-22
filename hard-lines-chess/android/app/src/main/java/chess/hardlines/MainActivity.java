@@ -221,6 +221,10 @@ public class MainActivity extends ComponentActivity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setGeolocationEnabled(false);
+        // A lesson that is read aloud says one sentence after another, and only
+        // the first of them follows a tap. Nothing in the page makes a sound
+        // that was not asked for: the voice is off until it is turned on.
+        settings.setMediaPlaybackRequiresUserGesture(false);
 
         // WHAT TELLS THE PAGE WHERE IT IS. The page offers to install itself
         // and to save a copy of itself, and both are nonsense inside an app

@@ -143,6 +143,21 @@ print('built', standalone, '(standalone, for sending)')
 pwa_index = document('<link rel="manifest" href="manifest.webmanifest">\n')
 open('dist/pwa/index.html', 'w').write(pwa_index)
 
+# ── the lessons' voice, beside the page ────────────────────────────────────
+#
+# What src/speak.js plays, made by tools/record-voice.py and committed under
+# vendor/voice: a file of recordings for each opening, and voice.json, which
+# says where each sentence is. voice.json is always written, as the puzzle
+# pack's description is and for the same reason.
+_voice = json.load(open('vendor/voice/voice.json')) if os.path.exists('vendor/voice/voice.json') else {'format': 1, 'files': [], 'lines': {}}
+for _dir in ('dist/', 'dist/pwa/'):
+    os.makedirs(_dir, exist_ok=True)
+    for _old in os.listdir(_dir):
+        if re.fullmatch(r'voice-.*\.bin', _old) and _old not in _voice['files']: os.remove(_dir + _old)
+    for _f in _voice['files']: shutil.copy('vendor/voice/' + _f, _dir + _f)
+    json.dump(_voice, open(_dir + 'voice.json', 'w'), separators=(',', ':'))
+print(f"voice: {len(_voice['lines'])} sentences, {sum(os.path.getsize('vendor/voice/' + f) for f in _voice['files']) / 1e6:.1f} MB")
+
 # ── the puzzle pack, beside the page ───────────────────────────────────────
 #
 # The Weak spots screen chooses from a pack of puzzles (src/weak-spots.js),
@@ -270,10 +285,13 @@ _version_input += open('src/reckless-worker.js', 'rb').read()
 # from the old one beside a description of the new.
 for _f in PUZZLE_PACK:
     if os.path.exists('dist/pwa/' + _f): _version_input += open('dist/pwa/' + _f, 'rb').read()
+# And what the lessons say, though not the recordings: each is named for what
+# is in it, and has a cache that outlives a version.
 # And which levels play like a person. Not the networks themselves: they are
 # kept in a cache of their own that outlives a version (see the worker), and
 # a network is the same file for as long as it has the same name.
 _version_input += open('dist/pwa/' + MAIA_ABOUT, 'rb').read()
+_version_input += open('dist/pwa/voice.json', 'rb').read()
 sw_version = 'hard-lines-' + hashlib.sha256(_version_input).hexdigest()[:12]
 open('dist/pwa/sw.js', 'w').write(sw_template.replace('__VERSION__', sw_version))
 shutil.copy('pwa/manifest.webmanifest', 'dist/pwa/manifest.webmanifest')

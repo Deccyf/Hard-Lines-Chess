@@ -25,7 +25,7 @@ const VERSION = '__VERSION__';
 // levels. Each of those is a network of more than a megabyte, there are nine,
 // and most people will play one or two; see NETS below.
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  './stockfish.js', './stockfish.wasm', './reckless-worker.js', './puzzle-pack.json', './puzzle-pack.txt', './maia.json'];
+  './stockfish.js', './stockfish.wasm', './reckless-worker.js', './puzzle-pack.json', './puzzle-pack.txt', './maia.json', './voice.json'];
 
 // RECKLESS IS NOT THIS WORKER'S TO KEEP. It is 44 MB, downloaded only by the
 // people who ask for it, and kept by its own worker in a cache of its own
@@ -45,9 +45,14 @@ const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png',
 // the cache when it is there, and put in THIS cache rather than the version's
 // when it is not.
 const NETS = 'human-like-networks';
-const KEEP = ['reckless-engine', NETS];
+// AND THE LESSONS' VOICE, a file to an opening, for the second of those reasons.
+// Each is named for what is in it, so one that has been recorded again has
+// another name, and the old one is let go when the new one is kept.
+const VOICE = 'lesson-voice';
+const KEEP = ['reckless-engine', NETS, VOICE];
 const RECKLESS = new URL('reckless/', self.registration.scope).href;
 const isNetwork = (url) => /\/maia-\d+\.bin$/.test(new URL(url).pathname);
+const voiceOf = (url) => /\/(voice-.+)-[0-9a-f]{8}\.bin$/.exec(new URL(url).pathname)?.[1];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -113,7 +118,9 @@ self.addEventListener('fetch', (event) => {
     try {
       const response = await fetch(request);
       if (response.ok && new URL(request.url).origin === location.origin) {
-        const cache = await caches.open(isNetwork(request.url) ? NETS : VERSION);
+        const voice = voiceOf(request.url);
+        const cache = await caches.open(isNetwork(request.url) ? NETS : (voice ? VOICE : VERSION));
+        if (voice) for (const old of await cache.keys()) if (voiceOf(old.url) === voice && old.url !== request.url) await cache.delete(old);
         cache.put(request, response.clone());
       }
       return response;

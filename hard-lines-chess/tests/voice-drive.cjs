@@ -1,7 +1,7 @@
 // Lessons read aloud, and the lessons on what people really play, by taps in a
-// real browser. The browser here has no voices, so one is stood in for it that
-// notes what it is asked to say and says it is finished a moment later: what
-// it sounds like is not something this can hear.
+// real browser. First as a copy with no recordings has it, with a device's
+// voice stood in for that notes what it is asked to say; then with the
+// recordings, which are really played. What it sounds like this cannot hear.
 const { launch, serve, DIST } = require('./browser.cjs');
 const path = require('path');
 const SHOTS = process.env.SHOTS;
@@ -23,6 +23,7 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
     Object.defineProperty(window, 'speechSynthesis', { value: voice, configurable: true });
     window.SpeechSynthesisUtterance = Utterance;
   });
+  await page.route('**/voice.json', (route) => route.fulfill({ json: { format: 1, files: [], lines: {} } }));
   const up = async () => { await page.goto(`${srv.url}/index.html`); await page.waitForFunction(() => typeof App !== 'undefined' && App.ready); await page.evaluate(() => { App.course.profile ??= { skipped: true }; }); };
   const said = () => page.evaluate(() => window.said.splice(0));
   const quiet = () => page.waitForFunction(() => !Speech.waiting && !Speech.onBeat);
@@ -91,6 +92,30 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   // ── a device with no voice ───────────────────────────────────────────────
   await page.evaluate(() => { Object.defineProperty(window, 'speechSynthesis', { value: undefined }); renderVoiceButtons(); });
   ok('with no voice there is no button for one', await page.evaluate(() => [...document.querySelectorAll('.voice')].every((b) => b.hidden) && document.getElementById('settingVoiceRow').hidden));
+
+  // ── the recordings ───────────────────────────────────────────────────────
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const real = await context.newPage();
+  real.setDefaultTimeout(15000);
+  real.on('pageerror', (e) => errors.push(e.message));
+  const asked = [];
+  real.on('request', (q) => { if (/voice-.*\.bin/.test(q.url())) asked.push(q.url().split('/').pop().replace(/-[0-9a-f]{8}\.bin$/, '')); });
+  await real.goto(`${srv.url}/index.html`);
+  await real.waitForFunction(() => typeof App !== 'undefined' && App.ready && Recorded.about);
+  await real.evaluate(() => { App.course.profile = { skipped: true }; window.log = []; const was = Speech.one.bind(Speech); Speech.one = (said) => { const t = performance.now(); return was(said).then(() => { const p = Speech.player; window.log.push({ said, ms: performance.now() - t, length: p.duration * 1000, error: p.error?.message ?? null }); }); }; show('openings'); openPath(pathOpening('italian-game')); });
+  await real.click('#pathStart');
+  await real.waitForFunction(() => Path.ready);
+  ok('no recording is fetched until one is wanted', asked.length === 0);
+  await real.click('#pathLesson .voice');
+  await real.waitForFunction(() => window.log.length >= 1);
+  const [heard] = await real.evaluate(() => window.log);
+  ok('a sentence is played, for as long as it lasts', heard.said === 'You play E4.' && !heard.error && heard.length > 500 && heard.ms > heard.length * 0.8, JSON.stringify(heard));
+  ok('and only the files it is in are fetched', asked.length > 0 && asked.every((f) => ['voice-moves', 'voice-always', 'voice-italian-game'].includes(f)), asked.join(' '));
+  ok('a sentence nobody recorded is passed over', await real.evaluate(async () => { window.log = []; await Speech.say(beatsOf('Nobody ever recorded this one. Yes.')); return window.log.map((l) => l.said).join() === 'Yes.'; }));
+  await real.evaluate(() => { Speech.say(beatsOf('What do you play?')); });
+  await real.waitForFunction(() => Speech.player && !Speech.player.paused);
+  await real.click('#pathLesson .voice');
+  ok('turned off, it stops at once', await real.evaluate(() => Speech.player.paused && !Speech.waiting));
 
   await browser.close();
   srv.stop();

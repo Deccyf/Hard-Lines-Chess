@@ -56,10 +56,12 @@ function renderVoiceButtons() {
   $('settingVoice').checked = Speech.on;
   $('settingVoiceRow').hidden = !Speech.engine();
   $('settingPaceRow').hidden = !Speech.on || !Speech.engine();
+  $('settingVoiceNote').textContent = Speech.engine() === 'recorded' ? 'Recorded for the app, with the squares it mentions lit up. Works without a connection once an opening has been heard.' : 'In this device’s own voice, with the squares it mentions lit up.';
   for (const b of $('settingPace').children) b.classList.toggle('on', b.dataset.pace === Speech.pace);
 }
 
 function setVoice(on) {
+  if (on) Speech.wake();
   Speech.stop();
   Speech.on = on;
   App.prefs.voice = on;
@@ -81,5 +83,8 @@ function setupVoice() {
     Speech.say(plainBeat('This is how fast it will be.'));
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Speech.stop(); });
+  // Left on from last time, the first tap anywhere is the one that lets it speak.
+  document.addEventListener('pointerdown', () => { if (Speech.on) Speech.wake(); }, { once: true });
+  Recorded.find().then(renderVoiceButtons);
   renderVoiceButtons();
 }
