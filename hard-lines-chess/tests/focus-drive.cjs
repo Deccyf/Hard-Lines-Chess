@@ -39,6 +39,15 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   await page.waitForFunction(() => typeof App !== 'undefined' && App.ready);
   ok('and is not asked again', await menus() && await page.evaluate(() => !App.prefs.warn && !App.course.start));
 
+  await page.evaluate(async () => {
+    App.course.profile = null; await Store.set('course', App.course);
+    pathRemember(pathData(), pathNodes(OPENINGS[0])[0].key, true, 1); pathData().done['italian-game/1'] = { at: 1, right: 1, of: 1, times: 1 };
+    await Store.set('openings', App.openings);
+  });
+  await page.reload();
+  await page.waitForFunction(() => typeof App !== 'undefined' && App.ready);
+  ok('nor of somebody who has only learnt openings here', await menus() && !(await page.isVisible('#welcome')));
+
   // ── a game ───────────────────────────────────────────────────────────────
   await go('play');
   ok('a game is chosen before there is a board', await page.isVisible('#playStart') && !(await page.isVisible('#playBoard')));

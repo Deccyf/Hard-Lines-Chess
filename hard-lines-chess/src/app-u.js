@@ -41,10 +41,14 @@ const COURSE_SEEN_KEEP = 2000;
 
 // ── the welcome, on Today ───────────────────────────────────────────────────
 
-/** Whether this copy is new to somebody: nothing played or reviewed, and no answers yet. */
+/**
+ * Whether this copy is new to somebody: no answers yet, and nothing done in it
+ * of ANY kind. The welcome has a phone to itself, so somebody who had only ever
+ * practised openings here would find it standing where Today should be.
+ */
 function welcomeDue() {
   return Boolean(App.course) && !App.course.profile && !App.history.games.length && !App.reviews.games.length
-    && !Object.keys(App.course.lessons).length;
+    && !Object.keys(App.course.lessons).length && copyHoldsNothing();
 }
 
 const Welcome = { rules: null, online: null };

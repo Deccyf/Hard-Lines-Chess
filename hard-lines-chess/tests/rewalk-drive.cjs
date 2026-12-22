@@ -17,7 +17,7 @@
 // again at its own setting, to put the record back — that every game ends up
 // recording the budget that measured it, and that pressing the button again
 // afterwards says so rather than walking everything a second time.
-const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 
 (async () => {
   const srv = serve(DIST, 8431); await srv.ready;
@@ -25,7 +25,7 @@ const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('http://127.0.0.1:8431/hard-lines-chess-app.html');
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   const say = (k, v) => console.log(String(k).padEnd(34), v);
   const fails = [];
   const check = (what, got, want) => {

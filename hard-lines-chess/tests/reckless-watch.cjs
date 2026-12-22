@@ -24,7 +24,7 @@
 //
 //   7. WHERE IT CANNOT RUN, IT SAYS SO: in the APK, from a file, and in a build
 //      without it — and in the APK it asks the network for nothing.
-const { launch, serve, DIST, app, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, app, gotoSection, pastWelcome } = require('./browser.cjs');
 const fs = require('fs');
 const path = require('path');
 
@@ -239,7 +239,7 @@ const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 
   const apk = await apkCtx.newPage();
   apk.on('pageerror', (e) => errors.push(`apk: ${e.message}`));
   await apk.goto(base);
-  await apk.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(apk);
   await gotoSection(apk, 'watch');
   await apk.selectOption('#watchSfOpponent', 'reckless');
   await apk.waitForFunction(() => /website/.test(document.getElementById('watchSfNote').textContent), null, { timeout: 20000 });

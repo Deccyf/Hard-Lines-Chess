@@ -23639,10 +23639,12 @@ async function finishVision() {
 
   const key = `${Vision.mode}:${Vision.orientation}`;
   const previous = Vision.best[key] ?? 0;
+  // What it came to is on the screen before it is saved, not after.
+  let saved = null;
   const beaten = Vision.score > previous;
   if (beaten) {
     Vision.best[key] = Vision.score;
-    await Store.set('vision', Vision.best);
+    saved = Store.set('vision', Vision.best);
   }
   const rate = Vision.asked ? Math.round((Vision.score / Vision.asked) * 100) : 0;
   $('visionSummary').textContent = Vision.asked === 0
@@ -23655,6 +23657,7 @@ async function finishVision() {
       tiles: [[Vision.score, 'right'], [`${rate}%`, 'of those asked'], [Vision.best[key] ?? 0, 'your best']] });
     window.scrollTo?.({ top: 0 });
   }
+  await saved;
 }
 
 function stopVision() {
@@ -23887,10 +23890,12 @@ async function finishStorm(reason = 'time') {
   $('stormClock').textContent = '0:00';
   setDock('stormPanel');
 
+  // What it came to is on the screen before it is saved, not after.
+  let saved = null;
   const beaten = !Storm.best || Storm.solved > Storm.best.score;
   if (beaten) {
     Storm.best = { score: Storm.solved, at: Date.now(), solved: Storm.solved, missed: Storm.missed, streak: Storm.bestStreak };
-    await Store.set('storm', Storm.best);
+    saved = Store.set('storm', Storm.best);
   }
   const attempted = Storm.solved + Storm.missed;
   $('stormSummary').textContent = attempted === 0
@@ -23903,6 +23908,7 @@ async function finishStorm(reason = 'time') {
       tiles: [[Storm.solved, 'solved'], [Storm.missed, 'missed'], [Storm.bestStreak, 'in a row']] });
     window.scrollTo?.({ top: 0 });
   }
+  await saved;
 }
 
 function stopStorm() {
@@ -27378,10 +27384,14 @@ const COURSE_SEEN_KEEP = 2000;
 
 // ── the welcome, on Today ───────────────────────────────────────────────────
 
-/** Whether this copy is new to somebody: nothing played or reviewed, and no answers yet. */
+/**
+ * Whether this copy is new to somebody: no answers yet, and nothing done in it
+ * of ANY kind. The welcome has a phone to itself, so somebody who had only ever
+ * practised openings here would find it standing where Today should be.
+ */
 function welcomeDue() {
   return Boolean(App.course) && !App.course.profile && !App.history.games.length && !App.reviews.games.length
-    && !Object.keys(App.course.lessons).length;
+    && !Object.keys(App.course.lessons).length && copyHoldsNothing();
 }
 
 const Welcome = { rules: null, online: null };

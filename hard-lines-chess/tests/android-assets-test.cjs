@@ -22,7 +22,7 @@
 // Stockfish not starting — its worker script and its .wasm are the two files
 // the build copies in beside the page, and the .wasm needs the MIME type
 // MainActivity gives it or the engine will not compile.
-const { launch } = require('./browser.cjs');
+const { launch, pastWelcome } = require('./browser.cjs');
 const fs = require('fs');
 const path = require('path');
 
@@ -146,7 +146,7 @@ function check(what, got, want) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`https://${DOMAIN}/assets/index.html`);
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   await page.evaluate(() => document.fonts.ready);
   // A face the current screen does not render stays "unloaded" however well
   // it is bundled — the monospace faces are only used on move lists and
@@ -212,6 +212,7 @@ function check(what, got, want) {
     }, human);
     check('and every one of their networks is read from the APK', read, human.map(() => '6x64').join(' '));
     await page.selectOption('#bandSelect', `human-${human[0]}`);
+    await page.click('#playStart');
     await page.click('#playBoard .sq[aria-label="e2"]');
     await page.click('#playBoard .sq[aria-label="e4"]');
     await page.waitForFunction(() => (Play.moves.length === 2 && !Play.thinking) || Play.fault, null, { timeout: 30000 });
