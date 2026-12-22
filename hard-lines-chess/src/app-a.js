@@ -182,6 +182,7 @@ function show(section) {
   // scrolling; the second row still can, so this stays.
   const group = groupOf(section);
   LastInGroup[group.id] = section;
+  document.body.dataset.group = group.id;  // each has its own colour: see head.html
   buildSubTabs(group, section);
   const tab = document.getElementById('tab-' + section);
   if (tab?.scrollIntoView) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -192,6 +193,8 @@ function show(section) {
     button.classList.toggle('on', g === group);
     button.setAttribute('aria-current', g === group && g.sections.length === 1 ? 'page' : 'false');
   }
+  syncLessonScreen();
+  renderTopStats();
   // TAPPED WHILE THE APP IS STILL STARTING: that is where it will open, and it
   // is drawn then, from what is stored rather than from nothing.
   if (!App.ready) return;
@@ -234,6 +237,11 @@ function dueOpenings() {
 function dueDrills() {
   return App.drills.items.filter((d) => SRS.isDue(d.card));
 }
+
+/** The piece and the colour of each kind of thing Today offers. */
+const TASK_LOOK = {
+  'Opening, step by step': ['♞', 0], Openings: ['♞', 4], Puzzles: ['♛', 2], 'Weak spots': ['♝', 2], Drills: ['♜', 3], Review: ['♚', 1], 'Nothing owed': ['♟', 1],
+};
 
 function renderToday() {
   // REREAD EVERY TIME, because a write can start failing long after the page
@@ -362,11 +370,13 @@ function renderToday() {
 
   for (const row of rows) {
     const card = el('button', 'task');
-    card.innerHTML = `<span class="task-kind">${row.kind}</span>
+    const [glyph, hue] = TASK_LOOK[row.kind] ?? ['♟', 0];
+    paintHue(card, row.hue ?? hue);
+    card.innerHTML = `<span class="sqr" aria-hidden="true">${glyph}\uFE0E</span><span class="task-words"><span class="task-kind">${row.kind}</span>
       <span class="task-title">${row.title}</span>
-      <span class="task-note">${row.note}</span>`;
+      <span class="task-note">${row.note}</span></span>`;
     const go = el('span', 'task-go', row.action + ' →');
-    card.appendChild(go);
+    card.lastElementChild.appendChild(go);
     card.addEventListener('click', row.go);
     box.appendChild(card);
   }

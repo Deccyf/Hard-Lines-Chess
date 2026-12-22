@@ -91,21 +91,26 @@ function renderOpenings() {
       const item = el('div', 'opening' + (due && card.seen > 0 ? ' due' : ''));
       const branches = opening.variations?.length ?? 0;
 
+      const { done: stepsDone, of: steps } = pathProgress(pathData(), opening);
+      paintHue(item, openingHue(opening));
       item.innerHTML = `
-        <div class="opening-head">
-          <span class="opening-name">${esc(opening.name)}</span>
-          <span class="opening-eco">${esc(opening.eco)}</span>
+        <div class="opening-top">
+          <div class="opening-words">
+            <span class="opening-name">${esc(opening.name)}</span>
+            <span class="opening-eco">${esc(opening.eco)} · ${stepsDone} of ${steps} lessons</span>
+            <div class="progress"><span style="width:${Math.round((stepsDone / steps) * 100)}%"></span></div>
+          </div>
         </div>
         <p class="opening-plan">${esc(opening.plan)}</p>
         <p class="opening-state">${esc(state)} · ${opening.line.length} moves${branches ? ` · ${branches} ${branches === 1 ? 'branch' : 'branches'}` : ''} · seen ${card.seen} ${card.seen === 1 ? 'time' : 'times'}</p>`;
 
+      item.querySelector('.opening-top').prepend(miniBoard(lineFen(opening), opening.side === 'white'));
       const row = el('div', 'row');
       const learn = el('button', 'btn', 'Learn it');
       learn.addEventListener('click', () => startOpening(opening, 'learn'));
       const drill = el('button', 'btn' + (due ? ' primary' : ''), 'Test me');
       drill.addEventListener('click', () => startOpening(opening, 'drill'));
-      const { done: stepsDone, of: steps } = pathProgress(pathData(), opening);
-      const step = el('button', 'btn', stepsDone ? `Step by step · ${stepsDone} of ${steps}` : 'Step by step');
+      const step = el('button', 'btn step-go', stepsDone === steps ? 'See the path' : stepsDone ? 'Continue' : 'Start learning');
       step.dataset.path = opening.id;
       step.addEventListener('click', () => openPath(opening));
       row.appendChild(step);

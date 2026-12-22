@@ -3,6 +3,7 @@
     <div class="brand">
       <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <h1>Hard Lines Chess</h1>
+      <p class="top-stats" id="topStats"></p>
     </div>
     <div class="tabs-wrap" id="tabsWrap"><nav class="tabs" id="tabs" aria-label="Sections"></nav></div>
     <div class="tabs-wrap subtabs-wrap" id="subtabsWrap" hidden><nav class="tabs subtabs" id="subtabs" aria-label="Screens in this section"></nav></div>
@@ -30,7 +31,6 @@
 
   <!-- TODAY -->
   <section id="section-today">
-    <p class="lede">Your training for today. Items appear only when there is something to do.</p>
     <!-- THE FIRST THING A NEW COPY SAYS IS HELLO. It used to be the backup card,
          which is the right first word only to somebody who has used the app
          before; the welcome asks, and offers the backup to the one who has. -->
@@ -48,7 +48,7 @@
       <p class="note" id="catchUpNote"></p>
       <div class="row"><button class="btn danger" id="catchUpStop" type="button" hidden>Stop</button></div>
     </div>
-    <div id="sessionCard" class="panel session-card" hidden></div>
+    <div id="sessionCard" class="banner big session-card" hidden></div>
     <div id="weekCard" class="panel" hidden></div>
     <div id="todayList" class="tasks"></div>
     <div id="todayRecord" class="panel"></div>
@@ -91,36 +91,39 @@
   <!-- START HERE: the course -->
   <section id="section-course" hidden>
     <div id="courseHome">
-      <p class="lede">From the rules to your first opening, one idea at a time.</p>
-      <div class="panel" id="courseNextCard"></div>
+      <div class="banner big" id="courseNextCard"></div>
       <div id="coursePath" class="path"></div>
     </div>
-    <div id="courseLessonWrap" hidden>
-      <div class="layout">
-        <div>
-          <div id="courseBoard"></div>
-          <div class="legend" id="courseLegend" hidden>
-            <span><i class="k-best"></i> the move</span>
-          </div>
+    <div class="lesson" id="courseLessonWrap" hidden>
+      <div class="path-top">
+        <button class="lesson-x" id="courseBack" type="button" aria-label="Back to the course">✕</button>
+        <div class="progress"><span id="courseFill"></span></div>
+      </div>
+      <div class="finish" id="courseDone" hidden></div>
+      <div class="say">
+        <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+        <div class="say-words">
+          <p class="task-kind"><span id="courseStageName"></span> · <span id="courseLessonTitle"></span></p>
+          <p class="say-ask" id="coursePrompt"></p>
+          <p class="note" id="courseWhere"></p>
         </div>
-        <div>
-          <div class="panel">
-            <p class="task-kind" id="courseStageName"></p>
-            <h3 id="courseLessonTitle"></h3>
-            <p class="note" id="courseIdea"></p>
-            <p class="note" id="courseWhere"></p>
-            <p class="prompt" id="coursePrompt"></p>
-            <div class="row" id="courseChoices" hidden></div>
-            <p class="idea" id="courseAnswer"></p>
-            <div class="row">
-              <button class="btn primary" id="courseNext" type="button" hidden>Next</button>
-              <button class="btn" id="courseHint" type="button" hidden>Hint</button>
-              <button class="btn" id="courseShow" type="button" hidden>Show the answer</button>
-              <button class="btn" id="courseGo" type="button" hidden></button>
-              <button class="btn" id="courseMark" type="button" hidden>Mark as done</button>
-            </div>
-            <div class="row" style="margin-top:14px"><button class="btn" id="courseBack" type="button">Back to the course</button></div>
-          </div>
+      </div>
+      <div class="lesson-board">
+        <div id="courseBoard"></div>
+        <div class="legend" id="courseLegend" hidden>
+          <span><i class="k-best"></i> the move</span>
+        </div>
+      </div>
+      <div class="row path-options short" id="courseChoices" hidden></div>
+      <p class="lesson-reasons" id="courseIdea"></p>
+      <div class="dock" id="courseDock">
+        <p class="dock-words" id="courseAnswer" aria-live="polite"></p>
+        <div class="row chunky">
+          <button class="btn" id="courseHint" type="button" hidden>Hint</button>
+          <button class="btn" id="courseShow" type="button" hidden>Show me</button>
+          <button class="btn" id="courseMark" type="button" hidden>Mark as done</button>
+          <button class="btn" id="courseGo" type="button" hidden></button>
+          <button class="btn primary" id="courseNext" type="button" hidden>Next</button>
         </div>
       </div>
     </div>
@@ -334,7 +337,7 @@
   <!-- OPENINGS -->
   <section id="section-openings" hidden>
     <div id="openingBrowse">
-      <div class="panel" id="pathHome"></div>
+      <div class="banner big" id="pathHome"></div>
       <div class="panel" id="openingStarters" hidden></div>
       <!-- Where your games left the repertoire comes first: it is the only
            thing on this screen that knows anything about you. -->
@@ -378,26 +381,29 @@
 
     <!-- STEP BY STEP: an opening as a pawn's walk up the board, a lesson a square. -->
     <div id="pathMap" hidden>
-      <div class="panel">
-        <div class="opening-head">
-          <h2 id="pathName"></h2>
-          <span class="opening-eco" id="pathSide"></span>
+      <div class="banner big">
+        <button class="banner-back" id="pathMapClose" type="button">‹ All openings</button>
+        <div class="banner-row">
+          <div>
+            <p class="task-kind" id="pathSide"></p>
+            <h2 id="pathName"></h2>
+          </div>
+          <div id="pathMini"></div>
         </div>
+        <div class="banner-bar"><div class="progress"><span id="pathMapFill"></span></div><b id="pathMapCount"></b></div>
         <p class="note" id="pathSaid"></p>
-        <div class="row">
+        <div class="row chunky">
           <button class="btn primary" id="pathStart" type="button"></button>
           <button class="btn" id="pathWalk" type="button">Read the line through</button>
-          <button class="btn" id="pathMapClose" type="button">All openings</button>
         </div>
       </div>
-      <ol class="walk" id="pathSquares"></ol>
-      <div class="stage" style="margin-top:14px">
-        <h3>After the lessons</h3>
-        <div class="lessons" id="pathMapAfterRows"></div>
-      </div>
-      <div class="stage" id="pathMapTraps" style="margin-top:14px" hidden>
-        <h3>Traps in this opening</h3>
-        <div class="lessons" id="pathMapTrapRows"></div>
+      <ol id="pathSquares"></ol>
+      <div class="panel"><h3>The idea of it</h3><p class="note" id="pathPlan"></p></div>
+      <h3 class="trail-head">After the lessons</h3>
+      <div id="pathMapAfterRows"></div>
+      <div id="pathMapTraps" hidden>
+        <h3 class="trail-head">Traps in this opening</h3>
+        <div id="pathMapTrapRows"></div>
       </div>
     </div>
 
@@ -412,30 +418,30 @@
       <div class="path" id="trapGroups"></div>
     </div>
 
-    <div id="pathLesson" hidden>
+    <div class="lesson" id="pathLesson" hidden>
       <div class="path-top">
-        <button class="btn" id="pathLeave" type="button" aria-label="Leave the lesson">✕</button>
+        <button class="lesson-x" id="pathLeave" type="button" aria-label="Leave the lesson">✕</button>
         <div class="progress" role="progressbar" aria-label="How far through the lesson" aria-valuemin="0" aria-valuemax="100" id="pathBar"><span id="pathFill"></span></div>
         <span class="path-streak" id="pathStreak" aria-live="polite" hidden></span>
         <span class="path-lives" id="pathLives" hidden></span>
       </div>
-      <div class="layout">
-        <div><div id="pathBoard"></div></div>
-        <div>
-          <div class="panel">
-            <p class="task-kind" id="pathKind"></p>
-            <p class="prompt" id="pathAsk"></p>
-            <div class="path-options" id="pathOptions" hidden></div>
-            <p class="idea" id="pathAnswer" aria-live="polite"></p>
-            <div class="row">
-              <button class="btn primary" id="pathNext" type="button" hidden>Next</button>
-              <button class="btn" id="pathHint" type="button" hidden>Hint</button>
-              <button class="btn" id="pathShow" type="button" hidden>Show me</button>
-            </div>
-            <!-- The reasons come after what to do, so that on a phone the
-                 instruction is under the board and not below the fold. -->
-            <div id="pathReasons"></div>
-          </div>
+      <div class="finish" id="pathDone" hidden></div>
+      <div class="say">
+        <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+        <div class="say-words">
+          <p class="task-kind" id="pathKind"></p>
+          <p class="say-ask" id="pathAsk"></p>
+        </div>
+      </div>
+      <div class="lesson-board"><div id="pathBoard"></div></div>
+      <div class="path-options" id="pathOptions" hidden></div>
+      <div class="lesson-reasons" id="pathReasons"></div>
+      <div class="dock" id="pathDock">
+        <p class="dock-words" id="pathAnswer" aria-live="polite"></p>
+        <div class="row chunky">
+          <button class="btn" id="pathHint" type="button" hidden>Hint</button>
+          <button class="btn" id="pathShow" type="button" hidden>Show me</button>
+          <button class="btn primary" id="pathNext" type="button" hidden>Next</button>
         </div>
       </div>
     </div>
@@ -479,6 +485,7 @@
 
   <!-- GAME REVIEW -->
   <section id="section-review" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♚&#xFE0E;</span><div><h2>Game review</h2><p class="note">Bring in your games and see where each one turned.</p></div></div>
     <div class="panel">
       <h2>Import from Chess.com</h2>
       <p class="note" style="margin:0 0 4px">Your public games, read directly from Chess.com. No password is needed.</p>
@@ -641,9 +648,8 @@
 
   <!-- PUZZLES -->
   <section id="section-puzzles" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♛&#xFE0E;</span><div><h2>Puzzles from your games</h2><p class="note">Moments your opponent went wrong and one move punished it.</p></div></div>
     <div class="panel">
-      <h2>Puzzles from your games</h2>
-      <p class="note" style="margin:0 0 10px">Moments your opponent went wrong and one move punished it.</p>
       <div id="puzzleHead" hidden></div>
       <p class="note" id="puzzleCount"></p>
       <p class="note" id="puzzleEmpty">
@@ -695,10 +701,8 @@
 
   <!-- WEAK SPOTS -->
   <section id="section-weak" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♞&#xFE0E;</span><div><h2>Weak spots</h2><p class="note">Lichess puzzles, ten at a time: mostly of the kinds your own games go wrong in, all at your level.</p></div></div>
     <div class="panel" id="weakSetup">
-      <h2>Puzzles for your weak spots</h2>
-      <p class="note" style="margin:0 0 10px">From the Lichess puzzle database, ten at a time: most of them of the kinds
-        your own games go wrong in, all of them at your level.</p>
       <div id="weakHead" hidden></div>
       <div id="weakAims"></div>
       <p class="note" id="weakNote"></p>
@@ -747,7 +751,7 @@
 
   <!-- TIMED PUZZLES -->
   <section id="section-storm" hidden>
-    <p class="lede" id="stormLede">Three minutes. One position after another.</p>
+    <div class="banner hero" id="stormLede"><span class="hero-piece" aria-hidden="true">♜&#xFE0E;</span><div><h2>Against the clock</h2><p class="note">Three minutes. One position after another.</p></div></div>
 
     <div class="panel" id="stormSetup">
       <p class="note" style="margin:0 0 10px">Everything else here is untimed, because a drill you rush is a drill you did not do.
@@ -789,7 +793,7 @@
 
   <!-- ENDGAMES -->
   <section id="section-endgames" hidden>
-    <p class="lede">Essential techniques, against a defence that gives nothing away.</p>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♚&#xFE0E;</span><div><h2>Endgames</h2><p class="note">Essential techniques, against a defence that gives nothing away.</p></div></div>
 
     <div id="endgameBoardWrap" hidden>
       <div class="layout">
@@ -834,7 +838,7 @@
 
   <!-- WATCH -->
   <section id="section-watch" hidden>
-    <p class="lede">A game a move at a time, with the engine's view of each.</p>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♝&#xFE0E;</span><div><h2>Watch and learn</h2><p class="note">A game a move at a time, with the engine's view of each.</p></div></div>
 
     <div class="panel">
       <h3>Stockfish, explained</h3>
@@ -928,7 +932,7 @@
 
   <!-- NOTATION -->
   <section id="section-notation" hidden>
-    <p class="lede">How moves are written, read from the board in front of you.</p>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♞&#xFE0E;</span><div><h2>Notation</h2><p class="note">How moves are written, read from the board in front of you.</p></div></div>
 
     <div id="notationStage">
       <div class="layout">
@@ -998,7 +1002,7 @@
 
   <!-- BOARD VISION -->
   <section id="section-vision" hidden>
-    <p class="lede" id="visionLede">Know every square without counting from a1.</p>
+    <div class="banner hero" id="visionLede"><span class="hero-piece" aria-hidden="true">♝&#xFE0E;</span><div><h2>Board vision</h2><p class="note">Know every square without counting from a1.</p></div></div>
 
     <div class="panel" id="visionSetup">
       <p class="note" style="margin:0 0 10px">The openings, the review and the coach all name squares. Thirty seconds a round, until the names
@@ -1055,9 +1059,8 @@
 
   <!-- DRILLS -->
   <section id="section-drills" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♜&#xFE0E;</span><div><h2>Drills</h2><p class="note">Positions where <em>you</em> went wrong. Chances your opponent gave you are under Puzzles.</p></div></div>
     <div class="panel">
-      <h2>Drills</h2>
-      <p class="note" style="margin:0 0 10px">Positions where <em>you</em> went wrong. Chances your opponent gave you are under Puzzles.</p>
       <p class="note" id="drillCount"></p>
       <p class="note" id="drillEmpty">
         No drills yet. Review a game and its mistakes come back after a day, a week, then longer — for as long as you
@@ -1098,12 +1101,13 @@
 
   <!-- PROGRESS -->
   <section id="section-progress" hidden>
-    <p class="lede">How you are playing, across every game you have reviewed.</p>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♛&#xFE0E;</span><div><h2>Your progress</h2><p class="note">How you are playing, across every game you have reviewed.</p></div></div>
     <div id="progressOut"></div>
   </section>
 
   <!-- SETTINGS -->
   <section id="section-settings" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♟&#xFE0E;</span><div><h2>Settings</h2><p class="note">The board, the pieces and how the app behaves.</p></div></div>
     <div class="layout">
       <div>
         <div class="panel">

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.11.0 — 2026-12-22
+
+### A new look
+- **Paths you can see.** The course and every opening are a winding trail of
+  steps with a piece on each, in a colour of their own. Nothing is locked.
+- **A lesson has the whole screen.** The menus go until it is over, the question
+  is in a bubble over the board, and a bar along the bottom says right or wrong.
+- **A lesson ends on what it came to**: XP, how many first time, the days in a row.
+- **The rest of the app matches.** Each part has its own colour and every screen a
+  head saying what it is for; Today's rows, buttons, cards and choices are redrawn;
+  openings and endgames show the position they are about.
+- Days in a row and today's XP are at the top of every screen.
+- Movement stops where the phone, or Settings, asks for less of it.
+
 ## 1.10.1 — 2026-12-21
 
 - A tab tapped in the first moment after opening the app is where it opens. It

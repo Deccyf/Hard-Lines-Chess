@@ -116,7 +116,7 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
 
     // Today names the next lesson, and the path marks what is done.
     await page.click('#courseBack');
-    ok('the path ticks the rook', await page.isVisible('.lesson-row.done[data-lesson="rook"]'));
+    ok('the path ticks the rook', await page.isVisible('#coursePath .done[data-lesson="rook"]'));
     await gotoSection(page, 'today');
     await page.waitForTimeout(200);
     const rows = await page.$$eval('#todayList .task-kind', (xs) => xs.map((x) => x.textContent));

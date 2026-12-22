@@ -58,8 +58,8 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   ok('Openings offers to learn one step by step', /step by step/.test(await text('#pathHome')));
   ok('and so does every opening', await page.evaluate(() => document.querySelectorAll('[data-path]').length === OPENINGS.length));
   await page.click('[data-path="italian-game"]');
-  ok('an opening opens as a walk of seven squares', (await page.locator('#pathSquares li').count()) === 7);
-  ok('with the pawn on the first', await page.evaluate(() => /♟/.test(document.querySelector('#pathSquares li.next .sqr').textContent) && document.querySelector('#pathSquares li').classList.contains('next')));
+  ok('an opening opens as a walk of seven squares', (await page.locator('#pathSquares .trail-step').count()) === 7);
+  ok('with the pawn on the first', await page.evaluate(() => /♟/.test(document.querySelector('#pathSquares li.next .sqr').textContent) && document.querySelector('#pathSquares .trail-step').classList.contains('next')));
   ok('and the queen on the last', /♛/.test(await page.textContent('#pathSquares li:last-child')));
   await shot('path-map');
 
@@ -87,7 +87,7 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   ok('and is worth fifteen', /\+15 XP/.test(await text('#pathAnswer')), await text('#pathAnswer'));
   await shot('path-done');
   await page.click('#pathNext');
-  ok('the pawn has moved up a square', await page.evaluate(() => { const l = document.querySelectorAll('#pathSquares li'); return l[0].classList.contains('done') && l[1].classList.contains('next'); }));
+  ok('the pawn has moved up a square', await page.evaluate(() => { const l = document.querySelectorAll('#pathSquares .trail-step'); return l[0].classList.contains('done') && l[1].classList.contains('next'); }));
   let kept = await data();
   ok('it is kept, with a memory for each move', kept.done['italian-game/learn/0']?.times === 1 && Object.keys(kept.moves).length === 3, JSON.stringify(kept.moves));
   ok('none of them due before tomorrow', await page.evaluate(() => pathDue(pathData(), OPENINGS).length === 0));
@@ -169,7 +169,8 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   it = await item();
   ok('an opening for Black is played from Black\'s side', await page.evaluate(() => Path.view.orientation === BLACK && Path.view.board.turn === BLACK));
   await shot('path-black');
-  await gotoSection(page, 'today');
+  // A lesson has the whole screen, so another one is only got to from inside the app.
+  await page.evaluate(() => show('today'));
   await gotoSection(page, 'openings');
   ok('a lesson is still there after looking elsewhere', await page.isVisible('#pathLesson'));
   await page.reload();

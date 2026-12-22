@@ -137,8 +137,15 @@ async function finishWelcome({ place }) {
 
 // ── the path ────────────────────────────────────────────────────────────────
 
+/** The piece on a lesson's step: the one it is about, or its stage's. */
+const COURSE_GLYPHS = {
+  rook: '♜', bishop: '♝', queen: '♛', knight: '♞', king: '♚', pawn: '♟', checkmate: '♚', stalemate: '♚', castling: '♜', promotion: '♛', enpassant: '♟',
+  notation: '♝', safety: '♜', mates: '♚', 'back-rank': '♜', 'basic-mates': '♛', tactics: '♞', pin: '♝', skewer: '♜', opening: '♟', endgames: '♚',
+};
+
 function renderCourse() {
   if (Course.mode) return;  // a lesson is on the board
+  syncLessonScreen();
   $('courseHome').hidden = false;
   $('courseLessonWrap').hidden = true;
   const data = App.course;
@@ -146,12 +153,13 @@ function renderCourse() {
 
   const card = $('courseNextCard');
   card.innerHTML = '';
+  paintHue(card, next ? stageHue(next.stage) : 0);
   if (next) {
     const stage = COURSE.find((s) => s.id === next.stage);
     card.appendChild(el('p', 'task-kind', `Next · ${stage.title}`));
     card.appendChild(el('h3', null, next.title));
     card.appendChild(el('p', 'note', next.idea));
-    const row = el('div', 'row');
+    const row = el('div', 'row chunky');
     const go = el('button', 'btn primary', 'Start');
     go.id = 'courseStart';
     go.type = 'button';
@@ -178,31 +186,29 @@ function renderCourse() {
   path.innerHTML = '';
   for (const stage of COURSE) {
     const { done, of } = courseStageProgress(data, stage);
-    const box = el('div', 'stage' + (next?.stage === stage.id ? ' current' : ''));
-    const head = el('div', 'stage-head');
+    const box = el('div', 'unit' + (next?.stage === stage.id ? ' current' : ''));
+    paintHue(box, stageHue(stage.id));
+    const head = el('div', 'banner');
+    head.appendChild(el('p', 'task-kind', `Stage ${COURSE.indexOf(stage) + 1} · ${done} of ${of}`));
     head.appendChild(el('h3', null, stage.title));
-    head.appendChild(el('span', 'stage-count', `${done} of ${of}`));
-    box.appendChild(head);
-    box.appendChild(el('p', 'stage-blurb', stage.blurb));
+    head.appendChild(el('p', 'note', stage.blurb));
     const bar = el('div', 'progress');
     const fill = el('span');
     fill.style.width = `${Math.round((done / of) * 100)}%`;
     bar.appendChild(fill);
-    box.appendChild(bar);
-    const list = el('div', 'lessons');
-    for (const lesson of stage.lessons) {
-      const isDone = Boolean(data.lessons[lesson.id]?.done);
-      const row = el('button', 'lesson-row' + (isDone ? ' done' : '') + (next?.id === lesson.id ? ' next' : ''));
-      row.type = 'button';
-      row.dataset.lesson = lesson.id;
-      row.appendChild(el('span', 'tick', isDone ? '✓' : ''));
-      row.appendChild(el('span', null, lesson.title));
+    head.appendChild(bar);
+    box.appendChild(head);
+    const list = el('ol');
+    renderTrail(list, stage.lessons.map((lesson) => {
       const n = (lesson.tasks?.length ?? 0) + (lesson.pack?.count ?? 0);
-      const kind = n ? `${n} ${n === 1 ? 'position' : 'positions'}` : 'another screen';
-      row.appendChild(el('span', 'kind', kind));
-      row.addEventListener('click', () => startLesson(lesson.id));
-      list.appendChild(row);
-    }
+      const isNext = next?.id === lesson.id;
+      return {
+        name: lesson.title, sub: n ? `${n} ${n === 1 ? 'position' : 'positions'}` : 'On another screen',
+        glyph: COURSE_GLYPHS[lesson.id] ?? COURSE_GLYPHS[stage.id] ?? '♟',
+        done: Boolean(data.lessons[lesson.id]?.done), next: isNext, flag: Object.keys(data.lessons).length ? 'Next' : 'Start here',
+        data: { lesson: lesson.id }, go: () => startLesson(lesson.id),
+      };
+    }));
     box.appendChild(list);
     path.appendChild(box);
   }
@@ -263,6 +269,13 @@ function showLessonFrame(lesson) {
   $('courseHome').hidden = true;
   $('courseLessonWrap').hidden = false;
   const stage = COURSE.find((s) => s.id === lesson.stage);
+  paintHue($('courseLessonWrap'), stage ? stageHue(stage.id) : 1);
+  $('courseLessonWrap').classList.remove('finished');
+  $('courseLessonWrap').classList.toggle('no-board', !lesson.tasks?.length && !lesson.pack && lesson.stage !== undefined);
+  $('courseDone').hidden = true;
+  $('courseFill').style.width = '0';
+  setDock('courseDock');
+  syncLessonScreen();
   $('courseStageName').textContent = stage ? stage.title : 'Placement';
   $('courseLessonTitle').textContent = lesson.title;
   $('courseIdea').textContent = lesson.idea;
@@ -303,6 +316,7 @@ function leaveLesson() {
   Course.cur = null;
   Course.turn++;
   Course.placement = null;
+  syncLessonScreen();
 }
 
 /** The side to move in a position, as a word. */
@@ -318,7 +332,9 @@ function nextCourseItem() {
   $('courseChoices').hidden = true;
   $('courseLegend').hidden = true;
   Course.view.marks = [];
+  setDock('courseDock');
   const total = Course.items.length;
+  $('courseFill').style.width = `${Math.round((Course.at / total) * 100)}%`;
   $('courseWhere').textContent = Course.mode === 'placement'
     ? `Puzzle ${Course.at + 1} of ${total}.`
     : `Position ${Course.at + 1} of ${total}${item.kind === 'pack' ? ' · from a real game' : ''}.`;
@@ -378,6 +394,7 @@ function renderCourseChoices(task) {
         b.disabled = true;
         $('courseAnswer').textContent = `Not ${option}. ${choiceWhy(option, answer)}`;
         if (typeof Sound !== 'undefined') Sound.bad();
+        setDock('courseDock', 'bad');
       }
     });
     box.appendChild(b);
@@ -424,6 +441,7 @@ function onCourseMove({ move, san, uci }) {
       const why = said.why || (task.goal.type === 'moves' ? '' : wrongMoveWords(task.fen, uci, san));
       $('courseAnswer').textContent = `Not ${san}.${why ? ` ${why}` : ''} Try again.`;
       if (typeof Sound !== 'undefined') Sound.bad();
+      setDock('courseDock', 'bad');
       return;
     }
     Course.view.marks = [];
@@ -449,6 +467,7 @@ function onCourseMove({ move, san, uci }) {
     const allowed = wrongMoveWords(step.fen, uci, san);
     $('courseAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look.`;
     if (typeof Sound !== 'undefined') Sound.bad();
+    setDock('courseDock', 'bad');
     return;
   }
   Course.view.marks = [];
@@ -486,6 +505,7 @@ function courseItemDone(firstTime, words) {
   $('courseNext').hidden = false;
   $('courseNext').textContent = Course.at >= Course.items.length - 1 ? 'Finish the lesson' : 'Next';
   if (typeof Sound !== 'undefined') { if (firstTime) Sound.good(); }
+  setDock('courseDock', firstTime ? 'good' : '');
 }
 
 function courseHint() {
@@ -568,6 +588,13 @@ async function finishLesson() {
     ? 'Worth doing again tomorrow — the positions that went wrong are the ones that teach most.'
     : (right === of ? 'Every one first time.' : 'Good. On to the next.');
   if (typeof Sound !== 'undefined' && right === of) Sound.good();
+  $('courseFill').style.width = '100%';
+  setDock('courseDock', 'good');
+  $('courseLessonWrap').classList.add('finished');
+  renderFinish($('courseDone'), {
+    title: 'Lesson complete', glyph: COURSE_GLYPHS[lesson.id] ?? COURSE_GLYPHS[lesson.stage] ?? '♟',
+    tiles: [[`${right}/${of}`, 'first time'], [Object.values(App.course.lessons).filter((l) => l.done).length, `of ${courseLessons().length} lessons`], daysTile()],
+  });
   const next = courseNext(App.course);
   if (lesson.link) {
     $('courseGo').hidden = false;
@@ -635,6 +662,7 @@ function placementAnswered(ok, words) {
   $('courseNext').hidden = false;
   $('courseNext').textContent = p.results.length >= PLACEMENT.count ? 'See where to start' : 'Next';
   if (typeof Sound !== 'undefined') { if (ok) Sound.good(); else Sound.bad(); }
+  setDock('courseDock', ok ? 'good' : 'bad');
 }
 
 async function finishPlacement() {

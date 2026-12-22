@@ -46,6 +46,7 @@ function renderPathHome() {
   const data = pathData();
   box.innerHTML = '';
   const opening = pathOpening(data.current);
+  paintHue(box, opening ? openingHue(opening) : 0);
   const due = pathDue(data, OPENINGS).length;
   const button = (text, go, primary = false, id = null) => {
     const b = el('button', 'btn' + (primary ? ' primary' : ''), text);
@@ -58,12 +59,16 @@ function renderPathHome() {
 
   if (!opening) {
     box.appendChild(el('h2', null, 'Learn an opening step by step'));
-    box.appendChild(el('p', 'note', 'Pick an opening and take it a few minutes at a time: three or four moves, why they are played, then from memory — and then what to do when your opponent plays something else. Press “Step by step” on any opening below.'));
+    box.appendChild(el('p', 'note', 'Pick an opening and take it a few minutes at a time: three or four moves, why they are played, then from memory.'));
     if ($('openingStarters').hidden) row.appendChild(button('Start with the Italian Game', () => openPath(pathOpening('italian-game')), true));
   } else {
     const { done, of, next } = pathProgress(data, opening);
     box.appendChild(el('p', 'task-kind', `You are learning · ${done} of ${of}`));
     box.appendChild(el('h2', null, opening.name));
+    const bar = el('div', 'progress'), fill = el('span');
+    fill.style.width = `${Math.round((done / of) * 100)}%`;
+    bar.appendChild(fill);
+    box.appendChild(bar);
     box.appendChild(el('p', 'note', next ? `Next: ${next.title}.` : 'Every lesson is done. Practice keeps it, and another opening is there when you want one.'));
     if (next) row.appendChild(button(done ? 'Continue' : 'Start', () => startPathLesson(opening, next), true, 'pathContinue'));
     row.appendChild(button('See the path', () => openPath(opening)));
@@ -75,6 +80,7 @@ function renderPathHome() {
   // Not before there is something to shuffle: five of the same few is a drill.
   if (Object.keys(data.moves).length >= 5) row.appendChild(button('Shuffle everything', startShuffle, false, 'pathShuffle'));
   box.appendChild(row);
+  row.classList.add('chunky');
   if (data.shuffle.asked) box.appendChild(el('p', 'note', `Shuffle: ${data.shuffle.right} of ${data.shuffle.asked} right so far, ${data.shuffle.best} in a row at best.`));
   if (data.xp) box.appendChild(pathDayLine());
 }
@@ -127,6 +133,7 @@ function pathTodayRow() {
   const practise = due && (!next || due >= 6);
   return {
     kind: 'Opening, step by step',
+    hue: openingHue(opening),
     title: practise ? `${due} opening ${due === 1 ? 'move' : 'moves'} to practise` : `${esc(opening.name)}: ${esc(next.title)}`,
     note: practise ? 'Moves you have learnt, asked again as they start to fade.' : `${done} of ${of} lessons done.`,
     action: practise ? 'Practise' : 'Continue',
@@ -147,6 +154,7 @@ function hidePath() {
   $('pathMap').hidden = true;
   $('trapList').hidden = true;
   $('pathLesson').hidden = true;
+  syncLessonScreen();
 }
 
 function showPathView(where) {
@@ -156,6 +164,9 @@ function showPathView(where) {
   $('openingBrowse').hidden = true;
   $('openingStudy').hidden = true;
   $({ map: 'pathMap', traps: 'trapList', lesson: 'pathLesson' }[where]).hidden = false;
+  $('pathLesson').classList.remove('finished', 'keep-board');
+  $('pathDone').hidden = true;
+  syncLessonScreen();
   window.scrollTo?.({ top: 0 });
 }
 
@@ -189,31 +200,26 @@ function openPath(opening) {
   }
   $('pathWalk').onclick = () => startOpening(opening, 'learn');
 
-  const list = $('pathSquares');
-  list.innerHTML = '';
-  for (const lesson of lessons) {
+  $('pathMapFill').style.width = `${Math.round((done / of) * 100)}%`;
+  $('pathMapCount').textContent = `${done} of ${of}`;
+  $('pathMini').replaceChildren(miniBoard(lineFen(opening), white));
+  paintHue($('pathMap'), openingHue(opening));
+  $('pathPlan').textContent = opening.plan;
+
+  // The pawn stands on the next step, and the queen waits at the end — and is
+  // what it has become when all is done.
+  renderTrail($('pathSquares'), lessons.map((lesson) => {
     const had = pathData().done[lesson.id];
     const isNext = next?.id === lesson.id;
-    const li = el('li', had ? 'done' : (isNext ? 'next' : ''));
-    const b = el('button');
-    b.type = 'button';
-    b.dataset.lesson = lesson.id;
-    // The pawn stands on the next square; what it has passed is ticked; the
-    // queen waits at the end — and is what it has become when all is done.
-    const mark = lesson.kind === 'mixed' ? (isNext ? '♟' : '♛') : (had ? '✓' : (isNext ? '♟' : ''));
-    const square = el('span', 'sqr', mark ? mark + '\uFE0E' : '');
-    square.setAttribute('aria-hidden', 'true');
-    b.appendChild(square);
-    const words = el('span');
-    words.appendChild(el('b', null, lesson.kind === 'branch' ? `If they play: ${lesson.title}` : lesson.title));
-    words.appendChild(el('small', null, had
-      ? (lesson.kind === 'mixed' ? 'Passed' : `Done · ${had.right} of ${had.of} first time`)
-      : (isNext ? 'Next' : { learn: 'New moves', line: 'A test', branch: 'New moves', mixed: 'A test, with three misses allowed' }[lesson.kind])));
-    b.appendChild(words);
-    b.addEventListener('click', () => startPathLesson(opening, lesson));
-    li.appendChild(b);
-    list.appendChild(li);
-  }
+    return {
+      name: lesson.kind === 'branch' ? `If they play: ${lesson.title}` : lesson.title,
+      sub: had ? (lesson.kind === 'mixed' ? 'Passed' : `${had.right} of ${had.of} first time`)
+        : { learn: 'New moves', line: 'A test', branch: 'New moves', mixed: 'A test, with three misses allowed' }[lesson.kind],
+      glyph: isNext ? '♟' : { learn: '♞', line: '♜', branch: '♝', mixed: '♛' }[lesson.kind],
+      done: Boolean(had), next: isNext, flag: done ? 'Next' : 'Start here',
+      data: { lesson: lesson.id }, go: () => startPathLesson(opening, lesson),
+    };
+  }));
   const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
   $('pathMapTraps').hidden = !traps.length;
   renderTrapRows($('pathMapTrapRows'), traps, 'map');
@@ -223,23 +229,14 @@ function openPath(opening) {
 // ── after the lessons: the plan, a game, and playing it ────────────────────
 
 function renderAfterRows(opening) {
-  const box = $('pathMapAfterRows');
-  box.innerHTML = '';
-  const add = (id, name, kind, done, go) => {
-    const b = el('button', 'lesson-row' + (done ? ' done' : ''));
-    b.type = 'button';
-    b.dataset.after = id;
-    b.appendChild(el('span', 'tick', done ? '✓' : ''));
-    b.appendChild(el('span', null, name));
-    b.appendChild(el('span', 'kind', kind));
-    b.addEventListener('click', go);
-    box.appendChild(b);
-  };
+  const steps = [];
+  const add = (id, name, sub, had, go, glyph) => steps.push({ name, sub, glyph, done: Boolean(had), data: { after: id }, go });
   const { done } = pathData();
-  if (OPENING_PLANS[opening.id]) add('plan', 'What now? The plan after the opening', 'lesson', done[`${opening.id}/plan`], () => startAfter(opening, { id: `${opening.id}/plan`, kind: 'plan', title: 'What now?' }, planItems(opening)));
+  if (OPENING_PLANS[opening.id]) add('plan', 'What now?', 'The plan once the opening is over', done[`${opening.id}/plan`], () => startAfter(opening, { id: `${opening.id}/plan`, kind: 'plan', title: 'What now?' }, planItems(opening)), '♚');
   const game = modelGame(opening);
-  if (game) add('game', `A game won with it: ${gameWords(game)}`, `${game.keys.length} moves to find`, done[`${opening.id}/game`], () => startAfter(opening, { id: `${opening.id}/game`, kind: 'game', game, title: 'A game' }, gameItems(game)));
-  add('play', 'Play it against the computer', 'game', false, () => playOpening(opening));
+  if (game) add('game', 'A game won with it', `${gameWords(game)} · ${game.keys.length} moves to find`, done[`${opening.id}/game`], () => startAfter(opening, { id: `${opening.id}/game`, kind: 'game', game, title: 'A game' }, gameItems(game)), '♛');
+  add('play', 'Play it against the computer', 'A real game that starts here', false, () => playOpening(opening), '♜');
+  renderTrail($('pathMapAfterRows'), steps);
 }
 
 /** "Psyk – Anand": surnames, as a game is spoken of. */
@@ -320,6 +317,7 @@ function openTraps() {
     const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
     if (!traps.length) continue;
     const panel = el('div', 'stage');
+    paintHue(panel, openingHue(opening));
     panel.appendChild(el('h3', null, opening.name));
     const rows = el('div', 'lessons');
     renderTrapRows(rows, traps, 'traps');
@@ -329,18 +327,10 @@ function openTraps() {
 }
 
 function renderTrapRows(box, traps, back) {
-  box.innerHTML = '';
-  for (const trap of traps) {
-    const met = Boolean(pathData().moves[trapKey(trap)]);
-    const b = el('button', 'lesson-row' + (met ? ' done' : ''));
-    b.type = 'button';
-    b.dataset.trap = trap.id;
-    b.appendChild(el('span', 'tick', met ? '✓' : ''));
-    b.appendChild(el('span', null, trap.name));
-    b.appendChild(el('span', 'kind', trap.kind === 'punish' ? 'punish it' : 'avoid it'));
-    b.addEventListener('click', () => startTrap(trap, back));
-    box.appendChild(b);
-  }
+  renderTrail(box, traps.map((trap) => ({
+    name: trap.name, sub: trap.kind === 'punish' ? 'Their mistake: punish it' : 'Your mistake: avoid it', glyph: trap.kind === 'punish' ? '♞' : '♟',
+    done: Boolean(pathData().moves[trapKey(trap)]), data: { trap: trap.id }, go: () => startTrap(trap, back),
+  })));
 }
 
 function startTrap(trap, back) {
@@ -422,6 +412,8 @@ function askPathItem() {
   const { node } = item;
   const opening = pathOpening(node.opening);
   const view = Path.view;
+  paintHue($('pathLesson'), openingHue(opening));
+  setDock('pathDock');
   Path.ready = false;
   Path.settled = false;
   Path.tries = 0;
@@ -436,6 +428,8 @@ function askPathItem() {
   const turned = view.orientation !== orientation;
   view.orientation = orientation;
   view.interactive = false;
+  // Reasons are long, so the board gives them room.
+  $('pathLesson').classList.toggle('asks', item.type === 'why');
 
   if (item.type === 'why') {
     // The move is played out on the board, from the position it belongs to.
@@ -455,6 +449,7 @@ function askPathItem() {
     view.arrows = item.type === 'show' ? arrowsFor(null, node.uci) : [];
     view.marks = [];
     view.refresh();
+    if (item.type === 'show') $('pathAnswer').textContent = 'Follow the arrow on the board.';
     if (item.type === 'play') { $('pathHint').hidden = false; $('pathShow').hidden = false; }
   };
   const reply = () => {
@@ -525,9 +520,11 @@ function renderPathOptions(item) {
         b.disabled = true;
         $('pathAnswer').textContent = item.type === 'spot' ? `No, ${option} is a good move here.` : 'No, that is a different move. Look at what this one touches.';
         Sound.bad();
+  setDock('pathDock', 'bad');
         return;
       }
       b.classList.add('right');
+      b.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       for (const other of box.children) other.disabled = true;
       // The rest of the reason, where the option was only the start of it.
       if (item.type === 'spot') { settlePathItem(`Yes, ${option} loses. See how.`); return; }
@@ -575,6 +572,7 @@ function onPathMove({ move, san, uci }) {
   missPathItem();
   renderPathTop();
   Sound.bad();
+  setDock('pathDock', 'bad');
   if (Path.tries >= 2) { showPathMove(); return; }
   if (node.tempt === san) {
     $('pathAnswer').textContent = `${san} is what you have been playing. One more try.`;
@@ -626,7 +624,8 @@ function showPathMove() {
 /** Answered: say so, and go on — by itself with `on`, or when Next is pressed. */
 function settlePathItem(words, { on = false } = {}) {
   Path.settled = true;
-  $('pathAnswer').textContent = words;
+  $('pathAnswer').textContent = words || 'Good.';
+  setDock('pathDock', Path.run.missed ? '' : 'good');
   $('pathHint').hidden = true;
   $('pathShow').hidden = true;
   const turn = Path.turn;
@@ -690,10 +689,22 @@ async function finishPathRun() {
   if (lesson.trap) $('pathReasons').appendChild(el('p', 'idea', lesson.trap.why));
   $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
     ['learn', 'branch', 'plan'].includes(lesson.kind) ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
+  $('pathLesson').classList.add('finished');
+  // A trap ends on the position it is about, so that board stays.
+  $('pathLesson').classList.toggle('keep-board', lesson.kind === 'trap');
+  // The tiles already say how many were right: the bubble is for when there is more to say.
+  $('pathLesson').classList.toggle('says', run.out || queened || lesson.kind === 'trap');
+  renderFinish($('pathDone'), {
+    title: run.out ? 'Not this time' : (queened ? 'Your pawn has queened' : { practice: 'Practice done', trap: 'Trap learnt', game: 'Game won', fix: 'Put right' }[lesson.kind] ?? 'Lesson complete'),
+    glyph: run.out ? '♟' : (queened ? '♛' : '♞'), sad: run.out, plain: lesson.kind === 'trap',
+    tiles: [[run.out ? 0 : `+${xp}`, 'XP'], [`${run.right}/${run.of}`, 'first time'], daysTile()],
+  });
+  renderTopStats();
   $('pathNext').hidden = false;
   $('pathNext').textContent = ['practice', 'fix'].includes(lesson.kind) ? 'Done' : (lesson.kind === 'trap' && Path.back === 'traps' ? 'Back to the traps' : 'Back to the path');
   $('pathNext').focus({ preventScroll: true });
   if (run.out) Sound.bad(); else Sound.good();
+  setDock('pathDock', run.out ? '' : 'good');
   await Store.set('openings', App.openings);
 }
 

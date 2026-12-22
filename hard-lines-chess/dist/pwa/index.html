@@ -784,36 +784,233 @@
   .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 
   /* ── openings, step by step ────────────────────────────────────────── */
-  .walk { list-style: none; margin: 0 auto; padding: 0; max-width: 440px; }
-  .walk button {
-    display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; width: 100%; min-height: 64px; padding: 0 12px 0 0;
-    border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer;
+  /* The colour is the opening's or the stage's: --hue and --hue-deep, set by
+     paintHue(). White is read on both, in either theme. */
+  .banner { background: var(--hue, #1f6f5c); color: #fff; border-radius: 18px; padding: 16px 18px; box-shadow: 0 5px 0 var(--hue-deep, #154d40); margin-bottom: 20px; }
+  .banner h2, .banner h3 { color: #fff; margin: 2px 0 4px; font-size: 20px; line-height: 1.2; }
+  .banner.big h2, .banner.big h3 { font-size: 25px; letter-spacing: -.01em; }
+  .banner .note, .banner .task-kind, .banner .path-day, .banner .path-day b { color: #fff; }
+  .banner .task-kind { font-size: 12.5px; margin: 0; }
+  .banner .good-note { background: rgba(0, 0, 0, .2); border-radius: 10px; padding: 8px 10px; }
+  .banner .progress, .banner-bar .progress { height: 12px; border-radius: 6px; background: rgba(0, 0, 0, .28); margin: 10px 0 4px; }
+  .banner .progress span { background: #fff; border-radius: 6px; }
+  .banner-row { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
+  .banner-row .mini { width: 104px; }
+  .banner-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .banner-bar .progress { flex: 1; }
+  .banner-back { background: none; border: 0; color: #fff; font: inherit; font-size: 14px; font-weight: 600; padding: 4px 0 10px; cursor: pointer; }
+  .banner .row { margin-top: 14px; }
+  .chunky .btn { min-height: 48px; padding: 10px 18px; border-radius: 14px; font-size: 15px; font-weight: 700; border-width: 2px; box-shadow: 0 4px 0 var(--line-strong); }
+  .chunky .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line-strong); }
+  .banner .btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); box-shadow: none; }
+  .banner .btn:hover { background: rgba(255, 255, 255, .14); }
+  .banner .btn.primary { background: #fff; color: #16191f; border-color: #fff; box-shadow: 0 4px 0 var(--hue-deep); }
+  .banner select { background: rgba(0, 0, 0, .25); color: #fff; border-color: rgba(255, 255, 255, .5); }
+  .banner select option { color: #16191f; background: #fff; }
+
+  .mini { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; width: 92px; flex: none; border-radius: 8px; overflow: hidden; container-type: inline-size; box-shadow: 0 0 0 2px rgba(0, 0, 0, .18); }
+  .mini i { display: grid; place-items: center; font-style: normal; min-width: 0; min-height: 0; aspect-ratio: 1; }
+  .mini .l { background: var(--board-light); }
+  .mini .d { background: var(--board-dark); }
+  .mini .piece, :root[data-pieces] .mini .piece { font-size: 10.5cqw; }
+
+  .trail { list-style: none; position: relative; margin: 0 auto 10px; padding: 0; max-width: 420px; }
+  .trail-svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .trail-way path { fill: none; stroke: var(--line-strong); stroke-width: 10; stroke-linecap: round; }
+  .trail-way .walked { stroke: var(--hue); }
+  .step { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; height: 104px; padding: 0 4px 16px 0; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+  .sqr {
+    position: relative; flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 22px; font-size: 40px; line-height: 1;
+    background: var(--panel); color: var(--ink-faint); border: 3px solid var(--line-strong); box-shadow: 0 6px 0 var(--line-strong); transition: transform .08s, box-shadow .08s;
   }
-  .walk .sqr { width: 64px; align-self: stretch; min-height: 64px; display: grid; place-items: center; font-size: 38px; line-height: 1; background: var(--board-light); color: #1b1f24; }
-  .walk li:nth-child(even) .sqr { background: var(--board-dark); }
-  .walk li:first-child .sqr { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
-  .walk li:last-child .sqr { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
-  .walk li.done .sqr { font-size: 26px; }
-  .walk li.next .sqr { box-shadow: inset 0 0 0 4px var(--accent); }
-  .walk li:not(.done):not(.next) .sqr { color: rgba(0, 0, 0, .38); }
-  .walk b { display: block; font-size: 15px; font-weight: 600; }
-  .walk li.next b { color: var(--accent); }
-  .walk small { color: var(--ink-soft); font-size: 13px; }
-  .walk button:hover b { text-decoration: underline; }
+  .step:active .sqr { transform: translateY(5px); box-shadow: 0 1px 0 var(--line-strong); }
+  .step.done .sqr, .step.next .sqr { background: var(--hue); border-color: var(--hue); color: #fff; box-shadow: 0 6px 0 var(--hue-deep); }
+  .step.done .sqr::after { content: "✓"; position: absolute; right: -9px; top: -9px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: var(--good); color: #fff; font-size: 15px; font-weight: 700; border: 3px solid var(--page); }
+  :root[data-theme="dark"] .step.done .sqr::after { color: #0e1116; }
+  .step.next .sqr { outline: 5px solid color-mix(in srgb, var(--hue) 28%, transparent); outline-offset: 3px; animation: step-lift 1.6s ease-in-out infinite; }
+  @keyframes step-lift { 50% { transform: translateY(-4px); } }
+  .step-words { min-width: 0; }
+  .step-words b { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.25; }
+  .step-words small { color: var(--ink-soft); font-size: 13px; }
+  .step-flag { display: inline-block; margin-bottom: 4px; padding: 3px 9px; border-radius: 8px; background: var(--hue); color: #fff; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .trail-head { text-align: center; font-size: 15px; margin: 18px 0 14px; display: flex; align-items: center; gap: 12px; color: var(--ink-soft); }
+  .trail-head::before, .trail-head::after { content: ""; flex: 1; height: 2px; background: var(--line); }
+  .unit { margin-bottom: 12px; }
+  .stage > h3 { margin: 0 0 14px; }
+
+  .opening-top { display: flex; gap: 14px; align-items: center; }
+  .opening-words { flex: 1; min-width: 0; }
+  .opening-words .opening-name { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; margin-bottom: 3px; }
+  .opening .progress { height: 9px; border-radius: 5px; margin-top: 8px; }
+  .opening .progress span { background: var(--hue); }
+  .btn.step-go { background: var(--hue); border-color: var(--hue); color: #fff; font-weight: 700; box-shadow: 0 3px 0 var(--hue-deep); }
+
+  /* ── a lesson has the whole screen ─────────────────────────────────── */
+  .lesson-on header { display: none; }
+  .lesson-on .wrap { max-width: 600px; padding: 10px 16px 0; }
+  .lesson-on footer { display: none; }
+  .lesson:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100vh - 10px); min-height: calc(100dvh - 10px); }
+  .lesson-x { flex: none; width: 44px; height: 44px; margin-left: -10px; border: 0; background: none; color: var(--ink-soft); font-size: 22px; cursor: pointer; border-radius: 12px; }
+  .lesson-board { width: 100%; }
+  .lesson .board-frame { margin: 0 auto; max-width: min(520px, max(260px, calc(100vh - 330px))); max-width: min(520px, max(260px, calc(100dvh - 330px))); }
+  .lesson .coords { max-width: min(520px, max(260px, calc(100vh - 330px))); margin-left: auto; margin-right: auto; }
+  .say { display: flex; align-items: flex-end; gap: 14px; margin: 2px 0 14px; }
+  .say-piece { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--hue); color: #fff; font-size: 32px; line-height: 1; box-shadow: 0 4px 0 var(--hue-deep); margin-bottom: 4px; }
+  .say-words { position: relative; flex: 1; min-width: 0; border: 2px solid var(--line-strong); background: var(--panel); border-radius: 16px; padding: 10px 14px; }
+  .say-words::before { content: ""; position: absolute; left: -9px; bottom: 18px; width: 14px; height: 14px; background: var(--panel); border-left: 2px solid var(--line-strong); border-bottom: 2px solid var(--line-strong); transform: rotate(45deg); }
+  .say-words .task-kind { margin: 0; }
+  .say-words .note { margin: 2px 0 0; }
+  .say-ask { margin: 2px 0 0; font-size: 17px; font-weight: 600; line-height: 1.35; }
+  .lesson-reasons { font-size: 15px; line-height: 1.5; margin: 14px 0 16px; }
+  .lesson-reasons .idea { font-size: 15px; margin: 0 0 6px; }
+  .dock { position: sticky; bottom: 0; z-index: 20; margin: auto -16px 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); min-height: 92px; background: var(--panel); border-top: 2px solid var(--line); }
+  .dock-words { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+  .dock-words:empty { display: none; }
+  .dock-words:not(:empty) + .row { margin-top: 12px; }
+  .dock .btn { flex: 1 1 0; }
+  .dock .btn.primary { flex: 2 1 0; background: var(--hue); border-color: var(--hue); color: #fff; box-shadow: 0 4px 0 var(--hue-deep); }
+  .dock.good, .dock.bad { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; align-content: start; }
+  .dock.good::before, .dock.bad::before { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 18px; color: var(--panel); }
+  .dock.good::before { content: "✓"; background: var(--good); }
+  .dock.bad::before { content: "✕"; background: var(--danger); font-size: 16px; }
+  .dock.good .row, .dock.bad .row { grid-column: 1 / -1; }
+  .dock.good { background: var(--good-tint); border-top-color: var(--good); }
+  .dock.bad { background: var(--danger-tint); border-top-color: var(--danger); }
+  .dock.good .btn.primary { background: #167542; border-color: #167542; box-shadow: 0 4px 0 #0e4f2c; }
+
+  /* ── the finish ────────────────────────────────────────────────────── */
+  .finish { position: relative; text-align: center; padding: 20px 0 22px; }
+  .finish h2 { font-size: 28px; margin: 18px 0; letter-spacing: -.01em; }
+  .finish-piece { width: 128px; height: 128px; margin: 0 auto; display: grid; place-items: center; border-radius: 38px; background: var(--hue); color: #fff; font-size: 84px; line-height: 1; box-shadow: 0 9px 0 var(--hue-deep); animation: finish-in .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .finish-piece.sad { background: var(--ink-faint); box-shadow: 0 9px 0 var(--ink-soft); }
+  @keyframes finish-in { from { transform: scale(.4) rotate(-14deg); opacity: 0; } }
+  .finish-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .finish-tiles div { border: 2px solid var(--hue); border-radius: 16px; padding: 12px 6px; background: var(--panel); }
+  .finish-tiles b { display: block; font-size: 24px; }
+  .finish-tiles span { font-size: 12.5px; color: var(--ink-soft); }
+  .finished .lesson-board, .finished .say .task-kind, .finished #courseWhere, .finished #courseIdea, .no-board .lesson-board { display: none; }
+  .finished.keep-board .lesson-board { display: block; }
+  .paper { position: absolute; inset: -40px 0 auto; height: 0; pointer-events: none; }
+  .paper i { position: absolute; top: 0; width: 9px; height: 14px; border-radius: 2px; animation: paper-fall 2.1s cubic-bezier(.2, .5, .6, 1) both; }
+  @keyframes paper-fall { from { opacity: 1; } 75% { opacity: 1; } to { transform: translate(var(--sway), 74vh) rotate(var(--turn)); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .step.next .sqr, .finish-piece { animation: none; } }
+  :root[data-animate="off"] .step.next .sqr, :root[data-animate="off"] .finish-piece { animation: none; }
+
   .path-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  .path-top .progress { flex: 1; margin: 0; height: 10px; border-radius: 5px; }
-  .path-top .progress span { border-radius: 5px; transition: width .3s ease; }
+  .path-top .progress { flex: 1; margin: 0; height: 16px; border-radius: 8px; background: var(--line); }
+  .path-top .progress span { border-radius: 8px; background: var(--hue); transition: width .3s ease; }
   .path-streak { flex: 1; font-size: 14px; color: var(--ink-soft); }
   .path-streak b { font-size: 20px; color: var(--ink); }
   .path-lives { font-size: 20px; letter-spacing: 2px; white-space: nowrap; }
-  .path-options { display: grid; gap: 8px; margin: 10px 0; }
-  .path-options .btn { text-align: left; white-space: normal; height: auto; line-height: 1.45; padding: 10px 12px; font-weight: 400; }
+  .path-options { display: grid; gap: 10px; margin: 14px 0 0; }
+  .path-options .btn { text-align: left; white-space: normal; height: auto; line-height: 1.4; padding: 13px 14px; font-weight: 500; font-size: 15px; border-width: 2px; border-radius: 14px; box-shadow: 0 3px 0 var(--line-strong); }
   .path-options.short { grid-auto-flow: column; grid-auto-columns: 1fr; }
   .path-options.short .btn { text-align: center; font-family: var(--mono); }
   .path-options .right { background: var(--good-tint); border-color: var(--good); opacity: 1; }
   .path-options .wrong { text-decoration: line-through; }
   .path-day { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); margin-top: 10px; }
   .path-day b { color: var(--ink); }
+
+  /* ── the whole app in the same clothes ─────────────────────────────── */
+  /* EACH PART OF THE APP HAS ITS COLOUR, and what can be pressed in it is that
+     colour. At night the words take a lighter one; what white is read on does not change. */
+  body { --hue: #1f6f5c; --hue-deep: #154d40; --night: #5cc4a4; --accent: #1f6f5c; --accent-deep: #154d40; }
+  body[data-group="play"] { --hue: #2b62b8; --hue-deep: #1d4584; --night: #7eaaf2; --accent: #2b62b8; --accent-deep: #1d4584; }
+  body[data-group="train"] { --hue: #8a3d9c; --hue-deep: #622a70; --night: #cf92de; --accent: #8a3d9c; --accent-deep: #622a70; }
+  body[data-group="watch"] { --hue: #b0482a; --hue-deep: #7e321c; --night: #ee9272; --accent: #b0482a; --accent-deep: #7e321c; }
+  body[data-group="you"] { --hue: #4a4fb5; --hue-deep: #343884; --night: #a3a7f2; --accent: #4a4fb5; --accent-deep: #343884; }
+  body { --accent-tint: color-mix(in srgb, var(--accent) 11%, var(--panel)); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body { --accent: var(--night); --accent-deep: color-mix(in srgb, var(--night) 62%, #000); } }
+  :root[data-theme="dark"] body { --accent: var(--night); --accent-deep: color-mix(in srgb, var(--night) 62%, #000); }
+
+  header { grid-template-columns: minmax(0, 1fr); }
+  .brand h1 { font-size: 18px; }
+  .top-stats { margin: 0 0 0 auto; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--ink-soft); }
+  .top-stats b { font-size: 16px; color: var(--ink); }
+  .top-stats .run { display: inline-flex; align-items: center; gap: 4px; }
+  .top-stats svg { width: 22px; height: 22px; fill: var(--line-strong); }
+  .top-stats .lit svg { fill: #e06a1b; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .tab { font-weight: 600; }
+  .tabs.subtabs { background: none; padding: 0; gap: 6px; }
+  .subtab { border: 2px solid var(--line); background: var(--panel); border-radius: 12px; font-weight: 600; }
+  /* Six of them are on Learn, and a phone is 360 wide. */
+  @media (max-width: 859px) {
+    .tabs.subtabs { gap: 3px; }
+    .subtab { padding: 6px 3px; font-size: 11.5px; letter-spacing: -.015em; border-width: 1px; }
+  }
+  .subtab.on { background: var(--hue); border: 2px solid var(--hue); border-bottom: 2px solid var(--hue); color: #fff; box-shadow: none; font-weight: 700; }
+
+  h2, .panel h2 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  h3 { font-size: 16px; font-weight: 700; }
+  .panel, .stage, .opening, .task { border: 2px solid var(--line); border-radius: 18px; box-shadow: none; }
+  .note { font-size: 13.5px; color: var(--ink-soft); }
+  .group { font-size: 13px; color: var(--ink-soft); margin: 22px 0 10px; }
+
+  .btn { border-width: 2px; border-radius: 12px; padding: 9px 15px; font-size: 14px; font-weight: 600; box-shadow: 0 3px 0 var(--line-strong); margin-bottom: 3px; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line-strong); }
+  .btn.primary { font-weight: 700; box-shadow: 0 3px 0 var(--accent-deep); }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); filter: brightness(1.08); }
+  .btn.primary:active { box-shadow: 0 1px 0 var(--accent-deep); }
+  .btn.danger { box-shadow: 0 3px 0 color-mix(in srgb, var(--danger) 65%, #000); }
+  .btn[disabled] { box-shadow: none; }
+
+  .segmented { background: none; padding: 0; gap: 6px; flex-wrap: wrap; }
+  .seg { border: 2px solid var(--line-strong); background: var(--panel); border-radius: 12px; font-weight: 600; padding: 7px 13px; }
+  .seg.on { background: var(--accent-tint); border-color: var(--accent); color: var(--ink); box-shadow: none; font-weight: 700; }
+  select, input[type="text"], input[type="time"], textarea { border-width: 2px; border-radius: 12px; }
+  .rung { border-width: 2px; border-radius: 14px; }
+
+  .status, .prompt { border: 2px solid var(--line-strong); background: var(--panel); border-radius: 14px; padding: 11px 14px; }
+  .prompt { font-size: 16px; font-weight: 600; line-height: 1.4; }
+  .status b { font-size: 17px; font-weight: 700; }
+  .readout div, .week-grid div { border: 2px solid var(--line); background: var(--panel); border-radius: 14px; }
+  .readout .v, .week-grid b { font-weight: 700; }
+  .week-grid b { font-size: 22px; }
+  .progress { height: 10px; border-radius: 5px; background: var(--line); }
+  .progress span { border-radius: 5px; }
+  .tag { border-width: 2px; }
+  .board-frame { border-radius: 12px; }
+
+  /* the head of a screen */
+  .hero { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 0; }
+  .hero h2 { font-size: 21px; margin: 0; }
+  .hero .note { margin: 3px 0 0; line-height: 1.4; }
+  .hero-piece { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; background: rgba(255, 255, 255, .17); font-size: 36px; line-height: 1; }
+  .hero > * { margin-top: 0; }
+  section > .hero + *, .banner.big + * { margin-top: 22px; }
+  .note:empty { display: none; }
+  .note + .row { margin-top: 12px; }
+  /* once there is a position to look at, the head makes way for it */
+  section:not(#section-vision):has(> [id$="BoardWrap"]:not([hidden])) > .hero, section:has(> #watchStage:not([hidden])) > .hero { display: none; }
+
+  .task { grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 14px; }
+  .task .sqr { width: 54px; height: 54px; border-radius: 16px; font-size: 32px; background: var(--hue); border-color: var(--hue); color: #fff; box-shadow: 0 4px 0 var(--hue-deep); }
+  .task-words { display: grid; gap: 2px; min-width: 0; }
+  .task-title { font-size: 16.5px; font-weight: 700; }
+  .task-go { font-weight: 700; font-size: 14px; }
+  .banner .session-run { color: #fff; font-size: 17px; }
+
+  .opening { padding: 14px 16px 16px; gap: 10px; }
+  .opening-plan { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .opening .btn.primary { background: var(--panel); color: var(--ink); border-color: var(--hue); box-shadow: 0 3px 0 var(--hue); }
+  .opening .btn.step-go { box-shadow: 0 3px 0 var(--hue-deep); }
+  .endgame-top { display: flex; gap: 14px; align-items: flex-start; }
+  .endgame-top > :last-child { flex: 1; min-width: 0; }
+
+  .lesson .task-kind { color: color-mix(in srgb, var(--hue) 45%, var(--ink)); }
+  .lesson-on .asks .board-frame, .lesson-on .asks .coords { max-width: min(220px, 28vh); }
+  .path-options .right { opacity: 1; scroll-margin-bottom: 170px; }
+  .finished .say { display: none; }
+  .finished.says .say { display: flex; }
+  .chunky .btn { margin-bottom: 4px; min-height: 48px; padding: 10px 18px; border-radius: 14px; font-size: 15px; font-weight: 700; box-shadow: 0 4px 0 var(--line-strong); }
+  .banner .btn { box-shadow: none; }
+  .banner .btn.primary { background: #fff; border-color: #fff; color: #16191f; box-shadow: 0 4px 0 var(--hue-deep); }
+  .dock .btn.primary { background: var(--hue); border-color: var(--hue); color: #fff; box-shadow: 0 4px 0 var(--hue-deep); }
+  .dock.good .btn.primary { background: #167542; border-color: #167542; box-shadow: 0 4px 0 #0e4f2c; }
+  .path-options .btn { font-weight: 500; font-size: 15px; padding: 13px 14px; border-radius: 14px; }
+  .session-bar .btn { padding: 6px 10px; font-size: 13px; }
 </style>
 
 </head>
@@ -823,6 +1020,7 @@
     <div class="brand">
       <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <h1>Hard Lines Chess</h1>
+      <p class="top-stats" id="topStats"></p>
     </div>
     <div class="tabs-wrap" id="tabsWrap"><nav class="tabs" id="tabs" aria-label="Sections"></nav></div>
     <div class="tabs-wrap subtabs-wrap" id="subtabsWrap" hidden><nav class="tabs subtabs" id="subtabs" aria-label="Screens in this section"></nav></div>
@@ -850,7 +1048,6 @@
 
   <!-- TODAY -->
   <section id="section-today">
-    <p class="lede">Your training for today. Items appear only when there is something to do.</p>
     <!-- THE FIRST THING A NEW COPY SAYS IS HELLO. It used to be the backup card,
          which is the right first word only to somebody who has used the app
          before; the welcome asks, and offers the backup to the one who has. -->
@@ -868,7 +1065,7 @@
       <p class="note" id="catchUpNote"></p>
       <div class="row"><button class="btn danger" id="catchUpStop" type="button" hidden>Stop</button></div>
     </div>
-    <div id="sessionCard" class="panel session-card" hidden></div>
+    <div id="sessionCard" class="banner big session-card" hidden></div>
     <div id="weekCard" class="panel" hidden></div>
     <div id="todayList" class="tasks"></div>
     <div id="todayRecord" class="panel"></div>
@@ -911,36 +1108,39 @@
   <!-- START HERE: the course -->
   <section id="section-course" hidden>
     <div id="courseHome">
-      <p class="lede">From the rules to your first opening, one idea at a time.</p>
-      <div class="panel" id="courseNextCard"></div>
+      <div class="banner big" id="courseNextCard"></div>
       <div id="coursePath" class="path"></div>
     </div>
-    <div id="courseLessonWrap" hidden>
-      <div class="layout">
-        <div>
-          <div id="courseBoard"></div>
-          <div class="legend" id="courseLegend" hidden>
-            <span><i class="k-best"></i> the move</span>
-          </div>
+    <div class="lesson" id="courseLessonWrap" hidden>
+      <div class="path-top">
+        <button class="lesson-x" id="courseBack" type="button" aria-label="Back to the course">✕</button>
+        <div class="progress"><span id="courseFill"></span></div>
+      </div>
+      <div class="finish" id="courseDone" hidden></div>
+      <div class="say">
+        <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+        <div class="say-words">
+          <p class="task-kind"><span id="courseStageName"></span> · <span id="courseLessonTitle"></span></p>
+          <p class="say-ask" id="coursePrompt"></p>
+          <p class="note" id="courseWhere"></p>
         </div>
-        <div>
-          <div class="panel">
-            <p class="task-kind" id="courseStageName"></p>
-            <h3 id="courseLessonTitle"></h3>
-            <p class="note" id="courseIdea"></p>
-            <p class="note" id="courseWhere"></p>
-            <p class="prompt" id="coursePrompt"></p>
-            <div class="row" id="courseChoices" hidden></div>
-            <p class="idea" id="courseAnswer"></p>
-            <div class="row">
-              <button class="btn primary" id="courseNext" type="button" hidden>Next</button>
-              <button class="btn" id="courseHint" type="button" hidden>Hint</button>
-              <button class="btn" id="courseShow" type="button" hidden>Show the answer</button>
-              <button class="btn" id="courseGo" type="button" hidden></button>
-              <button class="btn" id="courseMark" type="button" hidden>Mark as done</button>
-            </div>
-            <div class="row" style="margin-top:14px"><button class="btn" id="courseBack" type="button">Back to the course</button></div>
-          </div>
+      </div>
+      <div class="lesson-board">
+        <div id="courseBoard"></div>
+        <div class="legend" id="courseLegend" hidden>
+          <span><i class="k-best"></i> the move</span>
+        </div>
+      </div>
+      <div class="row path-options short" id="courseChoices" hidden></div>
+      <p class="lesson-reasons" id="courseIdea"></p>
+      <div class="dock" id="courseDock">
+        <p class="dock-words" id="courseAnswer" aria-live="polite"></p>
+        <div class="row chunky">
+          <button class="btn" id="courseHint" type="button" hidden>Hint</button>
+          <button class="btn" id="courseShow" type="button" hidden>Show me</button>
+          <button class="btn" id="courseMark" type="button" hidden>Mark as done</button>
+          <button class="btn" id="courseGo" type="button" hidden></button>
+          <button class="btn primary" id="courseNext" type="button" hidden>Next</button>
         </div>
       </div>
     </div>
@@ -1154,7 +1354,7 @@
   <!-- OPENINGS -->
   <section id="section-openings" hidden>
     <div id="openingBrowse">
-      <div class="panel" id="pathHome"></div>
+      <div class="banner big" id="pathHome"></div>
       <div class="panel" id="openingStarters" hidden></div>
       <!-- Where your games left the repertoire comes first: it is the only
            thing on this screen that knows anything about you. -->
@@ -1198,26 +1398,29 @@
 
     <!-- STEP BY STEP: an opening as a pawn's walk up the board, a lesson a square. -->
     <div id="pathMap" hidden>
-      <div class="panel">
-        <div class="opening-head">
-          <h2 id="pathName"></h2>
-          <span class="opening-eco" id="pathSide"></span>
+      <div class="banner big">
+        <button class="banner-back" id="pathMapClose" type="button">‹ All openings</button>
+        <div class="banner-row">
+          <div>
+            <p class="task-kind" id="pathSide"></p>
+            <h2 id="pathName"></h2>
+          </div>
+          <div id="pathMini"></div>
         </div>
+        <div class="banner-bar"><div class="progress"><span id="pathMapFill"></span></div><b id="pathMapCount"></b></div>
         <p class="note" id="pathSaid"></p>
-        <div class="row">
+        <div class="row chunky">
           <button class="btn primary" id="pathStart" type="button"></button>
           <button class="btn" id="pathWalk" type="button">Read the line through</button>
-          <button class="btn" id="pathMapClose" type="button">All openings</button>
         </div>
       </div>
-      <ol class="walk" id="pathSquares"></ol>
-      <div class="stage" style="margin-top:14px">
-        <h3>After the lessons</h3>
-        <div class="lessons" id="pathMapAfterRows"></div>
-      </div>
-      <div class="stage" id="pathMapTraps" style="margin-top:14px" hidden>
-        <h3>Traps in this opening</h3>
-        <div class="lessons" id="pathMapTrapRows"></div>
+      <ol id="pathSquares"></ol>
+      <div class="panel"><h3>The idea of it</h3><p class="note" id="pathPlan"></p></div>
+      <h3 class="trail-head">After the lessons</h3>
+      <div id="pathMapAfterRows"></div>
+      <div id="pathMapTraps" hidden>
+        <h3 class="trail-head">Traps in this opening</h3>
+        <div id="pathMapTrapRows"></div>
       </div>
     </div>
 
@@ -1232,30 +1435,30 @@
       <div class="path" id="trapGroups"></div>
     </div>
 
-    <div id="pathLesson" hidden>
+    <div class="lesson" id="pathLesson" hidden>
       <div class="path-top">
-        <button class="btn" id="pathLeave" type="button" aria-label="Leave the lesson">✕</button>
+        <button class="lesson-x" id="pathLeave" type="button" aria-label="Leave the lesson">✕</button>
         <div class="progress" role="progressbar" aria-label="How far through the lesson" aria-valuemin="0" aria-valuemax="100" id="pathBar"><span id="pathFill"></span></div>
         <span class="path-streak" id="pathStreak" aria-live="polite" hidden></span>
         <span class="path-lives" id="pathLives" hidden></span>
       </div>
-      <div class="layout">
-        <div><div id="pathBoard"></div></div>
-        <div>
-          <div class="panel">
-            <p class="task-kind" id="pathKind"></p>
-            <p class="prompt" id="pathAsk"></p>
-            <div class="path-options" id="pathOptions" hidden></div>
-            <p class="idea" id="pathAnswer" aria-live="polite"></p>
-            <div class="row">
-              <button class="btn primary" id="pathNext" type="button" hidden>Next</button>
-              <button class="btn" id="pathHint" type="button" hidden>Hint</button>
-              <button class="btn" id="pathShow" type="button" hidden>Show me</button>
-            </div>
-            <!-- The reasons come after what to do, so that on a phone the
-                 instruction is under the board and not below the fold. -->
-            <div id="pathReasons"></div>
-          </div>
+      <div class="finish" id="pathDone" hidden></div>
+      <div class="say">
+        <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+        <div class="say-words">
+          <p class="task-kind" id="pathKind"></p>
+          <p class="say-ask" id="pathAsk"></p>
+        </div>
+      </div>
+      <div class="lesson-board"><div id="pathBoard"></div></div>
+      <div class="path-options" id="pathOptions" hidden></div>
+      <div class="lesson-reasons" id="pathReasons"></div>
+      <div class="dock" id="pathDock">
+        <p class="dock-words" id="pathAnswer" aria-live="polite"></p>
+        <div class="row chunky">
+          <button class="btn" id="pathHint" type="button" hidden>Hint</button>
+          <button class="btn" id="pathShow" type="button" hidden>Show me</button>
+          <button class="btn primary" id="pathNext" type="button" hidden>Next</button>
         </div>
       </div>
     </div>
@@ -1299,6 +1502,7 @@
 
   <!-- GAME REVIEW -->
   <section id="section-review" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♚&#xFE0E;</span><div><h2>Game review</h2><p class="note">Bring in your games and see where each one turned.</p></div></div>
     <div class="panel">
       <h2>Import from Chess.com</h2>
       <p class="note" style="margin:0 0 4px">Your public games, read directly from Chess.com. No password is needed.</p>
@@ -1461,9 +1665,8 @@
 
   <!-- PUZZLES -->
   <section id="section-puzzles" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♛&#xFE0E;</span><div><h2>Puzzles from your games</h2><p class="note">Moments your opponent went wrong and one move punished it.</p></div></div>
     <div class="panel">
-      <h2>Puzzles from your games</h2>
-      <p class="note" style="margin:0 0 10px">Moments your opponent went wrong and one move punished it.</p>
       <div id="puzzleHead" hidden></div>
       <p class="note" id="puzzleCount"></p>
       <p class="note" id="puzzleEmpty">
@@ -1515,10 +1718,8 @@
 
   <!-- WEAK SPOTS -->
   <section id="section-weak" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♞&#xFE0E;</span><div><h2>Weak spots</h2><p class="note">Lichess puzzles, ten at a time: mostly of the kinds your own games go wrong in, all at your level.</p></div></div>
     <div class="panel" id="weakSetup">
-      <h2>Puzzles for your weak spots</h2>
-      <p class="note" style="margin:0 0 10px">From the Lichess puzzle database, ten at a time: most of them of the kinds
-        your own games go wrong in, all of them at your level.</p>
       <div id="weakHead" hidden></div>
       <div id="weakAims"></div>
       <p class="note" id="weakNote"></p>
@@ -1567,7 +1768,7 @@
 
   <!-- TIMED PUZZLES -->
   <section id="section-storm" hidden>
-    <p class="lede" id="stormLede">Three minutes. One position after another.</p>
+    <div class="banner hero" id="stormLede"><span class="hero-piece" aria-hidden="true">♜&#xFE0E;</span><div><h2>Against the clock</h2><p class="note">Three minutes. One position after another.</p></div></div>
 
     <div class="panel" id="stormSetup">
       <p class="note" style="margin:0 0 10px">Everything else here is untimed, because a drill you rush is a drill you did not do.
@@ -1609,7 +1810,7 @@
 
   <!-- ENDGAMES -->
   <section id="section-endgames" hidden>
-    <p class="lede">Essential techniques, against a defence that gives nothing away.</p>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♚&#xFE0E;</span><div><h2>Endgames</h2><p class="note">Essential techniques, against a defence that gives nothing away.</p></div></div>
 
     <div id="endgameBoardWrap" hidden>
       <div class="layout">
@@ -1654,7 +1855,7 @@
 
   <!-- WATCH -->
   <section id="section-watch" hidden>
-    <p class="lede">A game a move at a time, with the engine's view of each.</p>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♝&#xFE0E;</span><div><h2>Watch and learn</h2><p class="note">A game a move at a time, with the engine's view of each.</p></div></div>
 
     <div class="panel">
       <h3>Stockfish, explained</h3>
@@ -1748,7 +1949,7 @@
 
   <!-- NOTATION -->
   <section id="section-notation" hidden>
-    <p class="lede">How moves are written, read from the board in front of you.</p>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♞&#xFE0E;</span><div><h2>Notation</h2><p class="note">How moves are written, read from the board in front of you.</p></div></div>
 
     <div id="notationStage">
       <div class="layout">
@@ -1818,7 +2019,7 @@
 
   <!-- BOARD VISION -->
   <section id="section-vision" hidden>
-    <p class="lede" id="visionLede">Know every square without counting from a1.</p>
+    <div class="banner hero" id="visionLede"><span class="hero-piece" aria-hidden="true">♝&#xFE0E;</span><div><h2>Board vision</h2><p class="note">Know every square without counting from a1.</p></div></div>
 
     <div class="panel" id="visionSetup">
       <p class="note" style="margin:0 0 10px">The openings, the review and the coach all name squares. Thirty seconds a round, until the names
@@ -1875,9 +2076,8 @@
 
   <!-- DRILLS -->
   <section id="section-drills" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♜&#xFE0E;</span><div><h2>Drills</h2><p class="note">Positions where <em>you</em> went wrong. Chances your opponent gave you are under Puzzles.</p></div></div>
     <div class="panel">
-      <h2>Drills</h2>
-      <p class="note" style="margin:0 0 10px">Positions where <em>you</em> went wrong. Chances your opponent gave you are under Puzzles.</p>
       <p class="note" id="drillCount"></p>
       <p class="note" id="drillEmpty">
         No drills yet. Review a game and its mistakes come back after a day, a week, then longer — for as long as you
@@ -1918,12 +2118,13 @@
 
   <!-- PROGRESS -->
   <section id="section-progress" hidden>
-    <p class="lede">How you are playing, across every game you have reviewed.</p>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♛&#xFE0E;</span><div><h2>Your progress</h2><p class="note">How you are playing, across every game you have reviewed.</p></div></div>
     <div id="progressOut"></div>
   </section>
 
   <!-- SETTINGS -->
   <section id="section-settings" hidden>
+    <div class="banner hero"><span class="hero-piece" aria-hidden="true">♟&#xFE0E;</span><div><h2>Settings</h2><p class="note">The board, the pieces and how the app behaves.</p></div></div>
     <div class="layout">
       <div>
         <div class="panel">
@@ -17165,6 +17366,7 @@ function show(section) {
   // scrolling; the second row still can, so this stays.
   const group = groupOf(section);
   LastInGroup[group.id] = section;
+  document.body.dataset.group = group.id;  // each has its own colour: see head.html
   buildSubTabs(group, section);
   const tab = document.getElementById('tab-' + section);
   if (tab?.scrollIntoView) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -17175,6 +17377,8 @@ function show(section) {
     button.classList.toggle('on', g === group);
     button.setAttribute('aria-current', g === group && g.sections.length === 1 ? 'page' : 'false');
   }
+  syncLessonScreen();
+  renderTopStats();
   // TAPPED WHILE THE APP IS STILL STARTING: that is where it will open, and it
   // is drawn then, from what is stored rather than from nothing.
   if (!App.ready) return;
@@ -17217,6 +17421,11 @@ function dueOpenings() {
 function dueDrills() {
   return App.drills.items.filter((d) => SRS.isDue(d.card));
 }
+
+/** The piece and the colour of each kind of thing Today offers. */
+const TASK_LOOK = {
+  'Opening, step by step': ['♞', 0], Openings: ['♞', 4], Puzzles: ['♛', 2], 'Weak spots': ['♝', 2], Drills: ['♜', 3], Review: ['♚', 1], 'Nothing owed': ['♟', 1],
+};
 
 function renderToday() {
   // REREAD EVERY TIME, because a write can start failing long after the page
@@ -17345,11 +17554,13 @@ function renderToday() {
 
   for (const row of rows) {
     const card = el('button', 'task');
-    card.innerHTML = `<span class="task-kind">${row.kind}</span>
+    const [glyph, hue] = TASK_LOOK[row.kind] ?? ['♟', 0];
+    paintHue(card, row.hue ?? hue);
+    card.innerHTML = `<span class="sqr" aria-hidden="true">${glyph}\uFE0E</span><span class="task-words"><span class="task-kind">${row.kind}</span>
       <span class="task-title">${row.title}</span>
-      <span class="task-note">${row.note}</span>`;
+      <span class="task-note">${row.note}</span></span>`;
     const go = el('span', 'task-go', row.action + ' →');
-    card.appendChild(go);
+    card.lastElementChild.appendChild(go);
     card.addEventListener('click', row.go);
     box.appendChild(card);
   }
@@ -18022,21 +18233,26 @@ function renderOpenings() {
       const item = el('div', 'opening' + (due && card.seen > 0 ? ' due' : ''));
       const branches = opening.variations?.length ?? 0;
 
+      const { done: stepsDone, of: steps } = pathProgress(pathData(), opening);
+      paintHue(item, openingHue(opening));
       item.innerHTML = `
-        <div class="opening-head">
-          <span class="opening-name">${esc(opening.name)}</span>
-          <span class="opening-eco">${esc(opening.eco)}</span>
+        <div class="opening-top">
+          <div class="opening-words">
+            <span class="opening-name">${esc(opening.name)}</span>
+            <span class="opening-eco">${esc(opening.eco)} · ${stepsDone} of ${steps} lessons</span>
+            <div class="progress"><span style="width:${Math.round((stepsDone / steps) * 100)}%"></span></div>
+          </div>
         </div>
         <p class="opening-plan">${esc(opening.plan)}</p>
         <p class="opening-state">${esc(state)} · ${opening.line.length} moves${branches ? ` · ${branches} ${branches === 1 ? 'branch' : 'branches'}` : ''} · seen ${card.seen} ${card.seen === 1 ? 'time' : 'times'}</p>`;
 
+      item.querySelector('.opening-top').prepend(miniBoard(lineFen(opening), opening.side === 'white'));
       const row = el('div', 'row');
       const learn = el('button', 'btn', 'Learn it');
       learn.addEventListener('click', () => startOpening(opening, 'learn'));
       const drill = el('button', 'btn' + (due ? ' primary' : ''), 'Test me');
       drill.addEventListener('click', () => startOpening(opening, 'drill'));
-      const { done: stepsDone, of: steps } = pathProgress(pathData(), opening);
-      const step = el('button', 'btn', stepsDone ? `Step by step · ${stepsDone} of ${steps}` : 'Step by step');
+      const step = el('button', 'btn step-go', stepsDone === steps ? 'See the path' : stepsDone ? 'Continue' : 'Start learning');
       step.dataset.path = opening.id;
       step.addEventListener('click', () => openPath(opening));
       row.appendChild(step);
@@ -22655,8 +22871,13 @@ function renderEndgames() {
       head.appendChild(el('strong', null, item.name));
       head.appendChild(el('span', done?.passed ? 'tag good' : 'tag',
         done?.passed ? `done in ${done.moves}` : 'not yet'));
-      row.appendChild(head);
-      row.appendChild(el('p', 'note', item.idea));
+      const top = el('div', 'endgame-top');
+      const words = el('div');
+      words.appendChild(head);
+      words.appendChild(el('p', 'note', item.idea));
+      top.appendChild(miniBoard(item.fen));
+      top.appendChild(words);
+      row.appendChild(top);
       const start = el('button', 'btn', done?.passed ? 'Again' : 'Try it');
       start.type = 'button';
       start.addEventListener('click', () => startEndgame(item));
@@ -27041,8 +27262,15 @@ async function finishWelcome({ place }) {
 
 // ── the path ────────────────────────────────────────────────────────────────
 
+/** The piece on a lesson's step: the one it is about, or its stage's. */
+const COURSE_GLYPHS = {
+  rook: '♜', bishop: '♝', queen: '♛', knight: '♞', king: '♚', pawn: '♟', checkmate: '♚', stalemate: '♚', castling: '♜', promotion: '♛', enpassant: '♟',
+  notation: '♝', safety: '♜', mates: '♚', 'back-rank': '♜', 'basic-mates': '♛', tactics: '♞', pin: '♝', skewer: '♜', opening: '♟', endgames: '♚',
+};
+
 function renderCourse() {
   if (Course.mode) return;  // a lesson is on the board
+  syncLessonScreen();
   $('courseHome').hidden = false;
   $('courseLessonWrap').hidden = true;
   const data = App.course;
@@ -27050,12 +27278,13 @@ function renderCourse() {
 
   const card = $('courseNextCard');
   card.innerHTML = '';
+  paintHue(card, next ? stageHue(next.stage) : 0);
   if (next) {
     const stage = COURSE.find((s) => s.id === next.stage);
     card.appendChild(el('p', 'task-kind', `Next · ${stage.title}`));
     card.appendChild(el('h3', null, next.title));
     card.appendChild(el('p', 'note', next.idea));
-    const row = el('div', 'row');
+    const row = el('div', 'row chunky');
     const go = el('button', 'btn primary', 'Start');
     go.id = 'courseStart';
     go.type = 'button';
@@ -27082,31 +27311,29 @@ function renderCourse() {
   path.innerHTML = '';
   for (const stage of COURSE) {
     const { done, of } = courseStageProgress(data, stage);
-    const box = el('div', 'stage' + (next?.stage === stage.id ? ' current' : ''));
-    const head = el('div', 'stage-head');
+    const box = el('div', 'unit' + (next?.stage === stage.id ? ' current' : ''));
+    paintHue(box, stageHue(stage.id));
+    const head = el('div', 'banner');
+    head.appendChild(el('p', 'task-kind', `Stage ${COURSE.indexOf(stage) + 1} · ${done} of ${of}`));
     head.appendChild(el('h3', null, stage.title));
-    head.appendChild(el('span', 'stage-count', `${done} of ${of}`));
-    box.appendChild(head);
-    box.appendChild(el('p', 'stage-blurb', stage.blurb));
+    head.appendChild(el('p', 'note', stage.blurb));
     const bar = el('div', 'progress');
     const fill = el('span');
     fill.style.width = `${Math.round((done / of) * 100)}%`;
     bar.appendChild(fill);
-    box.appendChild(bar);
-    const list = el('div', 'lessons');
-    for (const lesson of stage.lessons) {
-      const isDone = Boolean(data.lessons[lesson.id]?.done);
-      const row = el('button', 'lesson-row' + (isDone ? ' done' : '') + (next?.id === lesson.id ? ' next' : ''));
-      row.type = 'button';
-      row.dataset.lesson = lesson.id;
-      row.appendChild(el('span', 'tick', isDone ? '✓' : ''));
-      row.appendChild(el('span', null, lesson.title));
+    head.appendChild(bar);
+    box.appendChild(head);
+    const list = el('ol');
+    renderTrail(list, stage.lessons.map((lesson) => {
       const n = (lesson.tasks?.length ?? 0) + (lesson.pack?.count ?? 0);
-      const kind = n ? `${n} ${n === 1 ? 'position' : 'positions'}` : 'another screen';
-      row.appendChild(el('span', 'kind', kind));
-      row.addEventListener('click', () => startLesson(lesson.id));
-      list.appendChild(row);
-    }
+      const isNext = next?.id === lesson.id;
+      return {
+        name: lesson.title, sub: n ? `${n} ${n === 1 ? 'position' : 'positions'}` : 'On another screen',
+        glyph: COURSE_GLYPHS[lesson.id] ?? COURSE_GLYPHS[stage.id] ?? '♟',
+        done: Boolean(data.lessons[lesson.id]?.done), next: isNext, flag: Object.keys(data.lessons).length ? 'Next' : 'Start here',
+        data: { lesson: lesson.id }, go: () => startLesson(lesson.id),
+      };
+    }));
     box.appendChild(list);
     path.appendChild(box);
   }
@@ -27167,6 +27394,13 @@ function showLessonFrame(lesson) {
   $('courseHome').hidden = true;
   $('courseLessonWrap').hidden = false;
   const stage = COURSE.find((s) => s.id === lesson.stage);
+  paintHue($('courseLessonWrap'), stage ? stageHue(stage.id) : 1);
+  $('courseLessonWrap').classList.remove('finished');
+  $('courseLessonWrap').classList.toggle('no-board', !lesson.tasks?.length && !lesson.pack && lesson.stage !== undefined);
+  $('courseDone').hidden = true;
+  $('courseFill').style.width = '0';
+  setDock('courseDock');
+  syncLessonScreen();
   $('courseStageName').textContent = stage ? stage.title : 'Placement';
   $('courseLessonTitle').textContent = lesson.title;
   $('courseIdea').textContent = lesson.idea;
@@ -27207,6 +27441,7 @@ function leaveLesson() {
   Course.cur = null;
   Course.turn++;
   Course.placement = null;
+  syncLessonScreen();
 }
 
 /** The side to move in a position, as a word. */
@@ -27222,7 +27457,9 @@ function nextCourseItem() {
   $('courseChoices').hidden = true;
   $('courseLegend').hidden = true;
   Course.view.marks = [];
+  setDock('courseDock');
   const total = Course.items.length;
+  $('courseFill').style.width = `${Math.round((Course.at / total) * 100)}%`;
   $('courseWhere').textContent = Course.mode === 'placement'
     ? `Puzzle ${Course.at + 1} of ${total}.`
     : `Position ${Course.at + 1} of ${total}${item.kind === 'pack' ? ' · from a real game' : ''}.`;
@@ -27282,6 +27519,7 @@ function renderCourseChoices(task) {
         b.disabled = true;
         $('courseAnswer').textContent = `Not ${option}. ${choiceWhy(option, answer)}`;
         if (typeof Sound !== 'undefined') Sound.bad();
+        setDock('courseDock', 'bad');
       }
     });
     box.appendChild(b);
@@ -27328,6 +27566,7 @@ function onCourseMove({ move, san, uci }) {
       const why = said.why || (task.goal.type === 'moves' ? '' : wrongMoveWords(task.fen, uci, san));
       $('courseAnswer').textContent = `Not ${san}.${why ? ` ${why}` : ''} Try again.`;
       if (typeof Sound !== 'undefined') Sound.bad();
+      setDock('courseDock', 'bad');
       return;
     }
     Course.view.marks = [];
@@ -27353,6 +27592,7 @@ function onCourseMove({ move, san, uci }) {
     const allowed = wrongMoveWords(step.fen, uci, san);
     $('courseAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look.`;
     if (typeof Sound !== 'undefined') Sound.bad();
+    setDock('courseDock', 'bad');
     return;
   }
   Course.view.marks = [];
@@ -27390,6 +27630,7 @@ function courseItemDone(firstTime, words) {
   $('courseNext').hidden = false;
   $('courseNext').textContent = Course.at >= Course.items.length - 1 ? 'Finish the lesson' : 'Next';
   if (typeof Sound !== 'undefined') { if (firstTime) Sound.good(); }
+  setDock('courseDock', firstTime ? 'good' : '');
 }
 
 function courseHint() {
@@ -27472,6 +27713,13 @@ async function finishLesson() {
     ? 'Worth doing again tomorrow — the positions that went wrong are the ones that teach most.'
     : (right === of ? 'Every one first time.' : 'Good. On to the next.');
   if (typeof Sound !== 'undefined' && right === of) Sound.good();
+  $('courseFill').style.width = '100%';
+  setDock('courseDock', 'good');
+  $('courseLessonWrap').classList.add('finished');
+  renderFinish($('courseDone'), {
+    title: 'Lesson complete', glyph: COURSE_GLYPHS[lesson.id] ?? COURSE_GLYPHS[lesson.stage] ?? '♟',
+    tiles: [[`${right}/${of}`, 'first time'], [Object.values(App.course.lessons).filter((l) => l.done).length, `of ${courseLessons().length} lessons`], daysTile()],
+  });
   const next = courseNext(App.course);
   if (lesson.link) {
     $('courseGo').hidden = false;
@@ -27539,6 +27787,7 @@ function placementAnswered(ok, words) {
   $('courseNext').hidden = false;
   $('courseNext').textContent = p.results.length >= PLACEMENT.count ? 'See where to start' : 'Next';
   if (typeof Sound !== 'undefined') { if (ok) Sound.good(); else Sound.bad(); }
+  setDock('courseDock', ok ? 'good' : 'bad');
 }
 
 async function finishPlacement() {
@@ -28098,6 +28347,7 @@ function renderPathHome() {
   const data = pathData();
   box.innerHTML = '';
   const opening = pathOpening(data.current);
+  paintHue(box, opening ? openingHue(opening) : 0);
   const due = pathDue(data, OPENINGS).length;
   const button = (text, go, primary = false, id = null) => {
     const b = el('button', 'btn' + (primary ? ' primary' : ''), text);
@@ -28110,12 +28360,16 @@ function renderPathHome() {
 
   if (!opening) {
     box.appendChild(el('h2', null, 'Learn an opening step by step'));
-    box.appendChild(el('p', 'note', 'Pick an opening and take it a few minutes at a time: three or four moves, why they are played, then from memory — and then what to do when your opponent plays something else. Press “Step by step” on any opening below.'));
+    box.appendChild(el('p', 'note', 'Pick an opening and take it a few minutes at a time: three or four moves, why they are played, then from memory.'));
     if ($('openingStarters').hidden) row.appendChild(button('Start with the Italian Game', () => openPath(pathOpening('italian-game')), true));
   } else {
     const { done, of, next } = pathProgress(data, opening);
     box.appendChild(el('p', 'task-kind', `You are learning · ${done} of ${of}`));
     box.appendChild(el('h2', null, opening.name));
+    const bar = el('div', 'progress'), fill = el('span');
+    fill.style.width = `${Math.round((done / of) * 100)}%`;
+    bar.appendChild(fill);
+    box.appendChild(bar);
     box.appendChild(el('p', 'note', next ? `Next: ${next.title}.` : 'Every lesson is done. Practice keeps it, and another opening is there when you want one.'));
     if (next) row.appendChild(button(done ? 'Continue' : 'Start', () => startPathLesson(opening, next), true, 'pathContinue'));
     row.appendChild(button('See the path', () => openPath(opening)));
@@ -28127,6 +28381,7 @@ function renderPathHome() {
   // Not before there is something to shuffle: five of the same few is a drill.
   if (Object.keys(data.moves).length >= 5) row.appendChild(button('Shuffle everything', startShuffle, false, 'pathShuffle'));
   box.appendChild(row);
+  row.classList.add('chunky');
   if (data.shuffle.asked) box.appendChild(el('p', 'note', `Shuffle: ${data.shuffle.right} of ${data.shuffle.asked} right so far, ${data.shuffle.best} in a row at best.`));
   if (data.xp) box.appendChild(pathDayLine());
 }
@@ -28179,6 +28434,7 @@ function pathTodayRow() {
   const practise = due && (!next || due >= 6);
   return {
     kind: 'Opening, step by step',
+    hue: openingHue(opening),
     title: practise ? `${due} opening ${due === 1 ? 'move' : 'moves'} to practise` : `${esc(opening.name)}: ${esc(next.title)}`,
     note: practise ? 'Moves you have learnt, asked again as they start to fade.' : `${done} of ${of} lessons done.`,
     action: practise ? 'Practise' : 'Continue',
@@ -28199,6 +28455,7 @@ function hidePath() {
   $('pathMap').hidden = true;
   $('trapList').hidden = true;
   $('pathLesson').hidden = true;
+  syncLessonScreen();
 }
 
 function showPathView(where) {
@@ -28208,6 +28465,9 @@ function showPathView(where) {
   $('openingBrowse').hidden = true;
   $('openingStudy').hidden = true;
   $({ map: 'pathMap', traps: 'trapList', lesson: 'pathLesson' }[where]).hidden = false;
+  $('pathLesson').classList.remove('finished', 'keep-board');
+  $('pathDone').hidden = true;
+  syncLessonScreen();
   window.scrollTo?.({ top: 0 });
 }
 
@@ -28241,31 +28501,26 @@ function openPath(opening) {
   }
   $('pathWalk').onclick = () => startOpening(opening, 'learn');
 
-  const list = $('pathSquares');
-  list.innerHTML = '';
-  for (const lesson of lessons) {
+  $('pathMapFill').style.width = `${Math.round((done / of) * 100)}%`;
+  $('pathMapCount').textContent = `${done} of ${of}`;
+  $('pathMini').replaceChildren(miniBoard(lineFen(opening), white));
+  paintHue($('pathMap'), openingHue(opening));
+  $('pathPlan').textContent = opening.plan;
+
+  // The pawn stands on the next step, and the queen waits at the end — and is
+  // what it has become when all is done.
+  renderTrail($('pathSquares'), lessons.map((lesson) => {
     const had = pathData().done[lesson.id];
     const isNext = next?.id === lesson.id;
-    const li = el('li', had ? 'done' : (isNext ? 'next' : ''));
-    const b = el('button');
-    b.type = 'button';
-    b.dataset.lesson = lesson.id;
-    // The pawn stands on the next square; what it has passed is ticked; the
-    // queen waits at the end — and is what it has become when all is done.
-    const mark = lesson.kind === 'mixed' ? (isNext ? '♟' : '♛') : (had ? '✓' : (isNext ? '♟' : ''));
-    const square = el('span', 'sqr', mark ? mark + '\uFE0E' : '');
-    square.setAttribute('aria-hidden', 'true');
-    b.appendChild(square);
-    const words = el('span');
-    words.appendChild(el('b', null, lesson.kind === 'branch' ? `If they play: ${lesson.title}` : lesson.title));
-    words.appendChild(el('small', null, had
-      ? (lesson.kind === 'mixed' ? 'Passed' : `Done · ${had.right} of ${had.of} first time`)
-      : (isNext ? 'Next' : { learn: 'New moves', line: 'A test', branch: 'New moves', mixed: 'A test, with three misses allowed' }[lesson.kind])));
-    b.appendChild(words);
-    b.addEventListener('click', () => startPathLesson(opening, lesson));
-    li.appendChild(b);
-    list.appendChild(li);
-  }
+    return {
+      name: lesson.kind === 'branch' ? `If they play: ${lesson.title}` : lesson.title,
+      sub: had ? (lesson.kind === 'mixed' ? 'Passed' : `${had.right} of ${had.of} first time`)
+        : { learn: 'New moves', line: 'A test', branch: 'New moves', mixed: 'A test, with three misses allowed' }[lesson.kind],
+      glyph: isNext ? '♟' : { learn: '♞', line: '♜', branch: '♝', mixed: '♛' }[lesson.kind],
+      done: Boolean(had), next: isNext, flag: done ? 'Next' : 'Start here',
+      data: { lesson: lesson.id }, go: () => startPathLesson(opening, lesson),
+    };
+  }));
   const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
   $('pathMapTraps').hidden = !traps.length;
   renderTrapRows($('pathMapTrapRows'), traps, 'map');
@@ -28275,23 +28530,14 @@ function openPath(opening) {
 // ── after the lessons: the plan, a game, and playing it ────────────────────
 
 function renderAfterRows(opening) {
-  const box = $('pathMapAfterRows');
-  box.innerHTML = '';
-  const add = (id, name, kind, done, go) => {
-    const b = el('button', 'lesson-row' + (done ? ' done' : ''));
-    b.type = 'button';
-    b.dataset.after = id;
-    b.appendChild(el('span', 'tick', done ? '✓' : ''));
-    b.appendChild(el('span', null, name));
-    b.appendChild(el('span', 'kind', kind));
-    b.addEventListener('click', go);
-    box.appendChild(b);
-  };
+  const steps = [];
+  const add = (id, name, sub, had, go, glyph) => steps.push({ name, sub, glyph, done: Boolean(had), data: { after: id }, go });
   const { done } = pathData();
-  if (OPENING_PLANS[opening.id]) add('plan', 'What now? The plan after the opening', 'lesson', done[`${opening.id}/plan`], () => startAfter(opening, { id: `${opening.id}/plan`, kind: 'plan', title: 'What now?' }, planItems(opening)));
+  if (OPENING_PLANS[opening.id]) add('plan', 'What now?', 'The plan once the opening is over', done[`${opening.id}/plan`], () => startAfter(opening, { id: `${opening.id}/plan`, kind: 'plan', title: 'What now?' }, planItems(opening)), '♚');
   const game = modelGame(opening);
-  if (game) add('game', `A game won with it: ${gameWords(game)}`, `${game.keys.length} moves to find`, done[`${opening.id}/game`], () => startAfter(opening, { id: `${opening.id}/game`, kind: 'game', game, title: 'A game' }, gameItems(game)));
-  add('play', 'Play it against the computer', 'game', false, () => playOpening(opening));
+  if (game) add('game', 'A game won with it', `${gameWords(game)} · ${game.keys.length} moves to find`, done[`${opening.id}/game`], () => startAfter(opening, { id: `${opening.id}/game`, kind: 'game', game, title: 'A game' }, gameItems(game)), '♛');
+  add('play', 'Play it against the computer', 'A real game that starts here', false, () => playOpening(opening), '♜');
+  renderTrail($('pathMapAfterRows'), steps);
 }
 
 /** "Psyk – Anand": surnames, as a game is spoken of. */
@@ -28372,6 +28618,7 @@ function openTraps() {
     const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
     if (!traps.length) continue;
     const panel = el('div', 'stage');
+    paintHue(panel, openingHue(opening));
     panel.appendChild(el('h3', null, opening.name));
     const rows = el('div', 'lessons');
     renderTrapRows(rows, traps, 'traps');
@@ -28381,18 +28628,10 @@ function openTraps() {
 }
 
 function renderTrapRows(box, traps, back) {
-  box.innerHTML = '';
-  for (const trap of traps) {
-    const met = Boolean(pathData().moves[trapKey(trap)]);
-    const b = el('button', 'lesson-row' + (met ? ' done' : ''));
-    b.type = 'button';
-    b.dataset.trap = trap.id;
-    b.appendChild(el('span', 'tick', met ? '✓' : ''));
-    b.appendChild(el('span', null, trap.name));
-    b.appendChild(el('span', 'kind', trap.kind === 'punish' ? 'punish it' : 'avoid it'));
-    b.addEventListener('click', () => startTrap(trap, back));
-    box.appendChild(b);
-  }
+  renderTrail(box, traps.map((trap) => ({
+    name: trap.name, sub: trap.kind === 'punish' ? 'Their mistake: punish it' : 'Your mistake: avoid it', glyph: trap.kind === 'punish' ? '♞' : '♟',
+    done: Boolean(pathData().moves[trapKey(trap)]), data: { trap: trap.id }, go: () => startTrap(trap, back),
+  })));
 }
 
 function startTrap(trap, back) {
@@ -28474,6 +28713,8 @@ function askPathItem() {
   const { node } = item;
   const opening = pathOpening(node.opening);
   const view = Path.view;
+  paintHue($('pathLesson'), openingHue(opening));
+  setDock('pathDock');
   Path.ready = false;
   Path.settled = false;
   Path.tries = 0;
@@ -28488,6 +28729,8 @@ function askPathItem() {
   const turned = view.orientation !== orientation;
   view.orientation = orientation;
   view.interactive = false;
+  // Reasons are long, so the board gives them room.
+  $('pathLesson').classList.toggle('asks', item.type === 'why');
 
   if (item.type === 'why') {
     // The move is played out on the board, from the position it belongs to.
@@ -28507,6 +28750,7 @@ function askPathItem() {
     view.arrows = item.type === 'show' ? arrowsFor(null, node.uci) : [];
     view.marks = [];
     view.refresh();
+    if (item.type === 'show') $('pathAnswer').textContent = 'Follow the arrow on the board.';
     if (item.type === 'play') { $('pathHint').hidden = false; $('pathShow').hidden = false; }
   };
   const reply = () => {
@@ -28577,9 +28821,11 @@ function renderPathOptions(item) {
         b.disabled = true;
         $('pathAnswer').textContent = item.type === 'spot' ? `No, ${option} is a good move here.` : 'No, that is a different move. Look at what this one touches.';
         Sound.bad();
+  setDock('pathDock', 'bad');
         return;
       }
       b.classList.add('right');
+      b.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       for (const other of box.children) other.disabled = true;
       // The rest of the reason, where the option was only the start of it.
       if (item.type === 'spot') { settlePathItem(`Yes, ${option} loses. See how.`); return; }
@@ -28627,6 +28873,7 @@ function onPathMove({ move, san, uci }) {
   missPathItem();
   renderPathTop();
   Sound.bad();
+  setDock('pathDock', 'bad');
   if (Path.tries >= 2) { showPathMove(); return; }
   if (node.tempt === san) {
     $('pathAnswer').textContent = `${san} is what you have been playing. One more try.`;
@@ -28678,7 +28925,8 @@ function showPathMove() {
 /** Answered: say so, and go on — by itself with `on`, or when Next is pressed. */
 function settlePathItem(words, { on = false } = {}) {
   Path.settled = true;
-  $('pathAnswer').textContent = words;
+  $('pathAnswer').textContent = words || 'Good.';
+  setDock('pathDock', Path.run.missed ? '' : 'good');
   $('pathHint').hidden = true;
   $('pathShow').hidden = true;
   const turn = Path.turn;
@@ -28742,10 +28990,22 @@ async function finishPathRun() {
   if (lesson.trap) $('pathReasons').appendChild(el('p', 'idea', lesson.trap.why));
   $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
     ['learn', 'branch', 'plan'].includes(lesson.kind) ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
+  $('pathLesson').classList.add('finished');
+  // A trap ends on the position it is about, so that board stays.
+  $('pathLesson').classList.toggle('keep-board', lesson.kind === 'trap');
+  // The tiles already say how many were right: the bubble is for when there is more to say.
+  $('pathLesson').classList.toggle('says', run.out || queened || lesson.kind === 'trap');
+  renderFinish($('pathDone'), {
+    title: run.out ? 'Not this time' : (queened ? 'Your pawn has queened' : { practice: 'Practice done', trap: 'Trap learnt', game: 'Game won', fix: 'Put right' }[lesson.kind] ?? 'Lesson complete'),
+    glyph: run.out ? '♟' : (queened ? '♛' : '♞'), sad: run.out, plain: lesson.kind === 'trap',
+    tiles: [[run.out ? 0 : `+${xp}`, 'XP'], [`${run.right}/${run.of}`, 'first time'], daysTile()],
+  });
+  renderTopStats();
   $('pathNext').hidden = false;
   $('pathNext').textContent = ['practice', 'fix'].includes(lesson.kind) ? 'Done' : (lesson.kind === 'trap' && Path.back === 'traps' ? 'Back to the traps' : 'Back to the path');
   $('pathNext').focus({ preventScroll: true });
   if (run.out) Sound.bad(); else Sound.good();
+  setDock('pathDock', run.out ? '' : 'good');
   await Store.set('openings', App.openings);
 }
 
@@ -28777,6 +29037,182 @@ function setupPath() {
   $('pathNext').addEventListener('click', nextPathItem);
   $('pathHint').addEventListener('click', pathHint);
   $('pathShow').addEventListener('click', showPathMove);
+}
+
+
+// ── the look of learning ───────────────────────────────────────────────────
+//
+// What the course and the openings share on the screen, so that a lesson is a
+// lesson wherever it is from:
+//
+//   a colour    — each opening and each stage of the course has its own
+//   a trail     — its lessons as steps on a winding path, a piece on each
+//   the screen  — a lesson takes all of it: the menus go until it is over
+//   the dock    — the bar along the bottom that says right or wrong
+//   the finish  — what it came to, and something to be pleased about
+//
+// Nothing here decides what is asked or what counts as right.
+
+/** White is read on every one of these, at the size of the smallest text put on it. */
+const HUES = [
+  ['#1f6f5c', '#154d40'], ['#2b62b8', '#1d4584'], ['#8a3d9c', '#622a70'], ['#b0482a', '#7e321c'],
+  ['#8a5a00', '#614000'], ['#a8325e', '#782242'], ['#3f6b21', '#2b4b16'], ['#4a4fb5', '#343884'],
+];
+
+function paintHue(box, n) {
+  const [hue, deep] = HUES[((n % HUES.length) + HUES.length) % HUES.length];
+  box.style.setProperty('--hue', hue);
+  box.style.setProperty('--hue-deep', deep);
+}
+const openingHue = (opening) => OPENINGS.indexOf(opening);
+const stageHue = (id) => COURSE.findIndex((s) => s.id === id);
+
+// ── a small board to look at ───────────────────────────────────────────────
+
+const lineFens = new Map();
+/** Where an opening's main line arrives. */
+function lineFen(opening) {
+  if (!lineFens.has(opening.id)) {
+    const board = new Board();
+    for (const san of opening.line) board.make(sanToMove(board, san));
+    lineFens.set(opening.id, board.fen());
+  }
+  return lineFens.get(opening.id);
+}
+
+/** A position as a picture: nothing on it can be pressed, and it is not read out. */
+function miniBoard(fen, white = true) {
+  const box = el('div', 'mini');
+  box.setAttribute('aria-hidden', 'true');
+  const board = new Board(fen);
+  for (let i = 0; i < 64; i++) {
+    const file = white ? i % 8 : 7 - (i % 8), rank = white ? 7 - (i >> 3) : i >> 3;
+    const cell = el('i', (file + rank) % 2 ? 'l' : 'd');
+    const piece = board.squares[nameToSquare('abcdefgh'[file] + (rank + 1))];
+    if (piece) cell.appendChild(el('span', `piece ${colourOf(piece) === WHITE ? 'w' : 'b'}`, pieceText(piece)));
+    box.appendChild(cell);
+  }
+  return box;
+}
+
+// ── the trail ──────────────────────────────────────────────────────────────
+
+const TRAIL = { row: 104, tile: 72, bends: [0, 1, 2, 1], bend: 38 };
+
+/**
+ * Steps on a winding path. Each is { name, sub, glyph, done, next, data, go }.
+ * NOTHING IS LOCKED: the next one stands out, and any can be pressed.
+ */
+function renderTrail(box, steps) {
+  box.innerHTML = '';
+  box.classList.add('trail');
+  const x = (i) => TRAIL.bends[i % 4] * TRAIL.bend + TRAIL.tile / 2;
+  const y = (i) => i * TRAIL.row + TRAIL.tile / 2 + 8;
+  const way = (upTo) => {
+    let d = `M${x(0)} ${y(0)}`;
+    for (let i = 1; i <= upTo; i++) d += ` C${x(i - 1)} ${y(i) - 40} ${x(i)} ${y(i - 1) + 40} ${x(i)} ${y(i)}`;
+    return d;
+  };
+  let walked = 0;
+  while (walked < steps.length && steps[walked].done) walked++;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'trail-way');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('width', TRAIL.bend * 2 + TRAIL.tile);
+  svg.setAttribute('height', steps.length * TRAIL.row);
+  svg.innerHTML = `<path d="${way(steps.length - 1)}"/><path class="walked" d="${way(Math.min(walked, steps.length - 1))}"/>`;
+  const items = el(box.tagName === 'OL' ? 'li' : 'div', 'trail-svg');
+  items.setAttribute('aria-hidden', 'true');
+  items.appendChild(svg);
+  box.appendChild(items);
+  steps.forEach((step, i) => {
+    const state = `${step.done ? ' done' : ''}${step.next ? ' next' : ''}`;
+    const li = el(box.tagName === 'OL' ? 'li' : 'div', `trail-step${state}`);
+    const b = el('button', `step${state}`);
+    b.type = 'button';
+    for (const [k, v] of Object.entries(step.data ?? {})) b.dataset[k] = v;
+    b.style.paddingLeft = `${TRAIL.bends[i % 4] * TRAIL.bend}px`;
+    const tile = el('span', 'sqr', step.glyph + '\uFE0E');
+    tile.setAttribute('aria-hidden', 'true');
+    b.appendChild(tile);
+    const words = el('span', 'step-words');
+    if (step.next) words.appendChild(el('span', 'step-flag', step.flag ?? 'Start here'));
+    words.appendChild(el('b', null, step.name));
+    words.appendChild(el('small', null, step.sub));
+    b.appendChild(words);
+    b.addEventListener('click', step.go);
+    li.appendChild(b);
+    box.appendChild(li);
+  });
+}
+
+// ── a lesson has the whole screen ──────────────────────────────────────────
+
+/** Called whenever a lesson opens or closes, and whenever the section changes. */
+function syncLessonScreen() {
+  const on = (App.section === 'openings' && Path.where === 'lesson') || (App.section === 'course' && Boolean(Course.mode));
+  document.body.classList.toggle('lesson-on', on);
+}
+
+/** The bar along the bottom: 'good', 'bad' or nothing yet. */
+function setDock(id, tone = '') {
+  const dock = $(id);
+  dock.classList.toggle('good', tone === 'good');
+  dock.classList.toggle('bad', tone === 'bad');
+}
+
+// ── the finish ─────────────────────────────────────────────────────────────
+
+/** @param tiles [[number, words], …] — `plain` leaves the piece and the paper out. */
+function renderFinish(box, { title, glyph = '♛', tiles, sad = false, plain = false }) {
+  box.innerHTML = '';
+  box.hidden = false;
+  if (!plain) {
+    const piece = el('div', 'finish-piece' + (sad ? ' sad' : ''), glyph + '\uFE0E');
+    piece.setAttribute('aria-hidden', 'true');
+    box.appendChild(piece);
+  }
+  box.appendChild(el('h2', null, title));
+  const grid = el('div', 'finish-tiles');
+  for (const [n, words] of tiles) {
+    const t = el('div');
+    t.appendChild(el('b', null, String(n)));
+    t.appendChild(el('span', null, words));
+    grid.appendChild(t);
+  }
+  box.appendChild(grid);
+  if (!sad && !plain) throwPaper(box);
+}
+
+function throwPaper(box) {
+  if (document.documentElement.dataset.animate === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const paper = el('div', 'paper');
+  paper.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 28; i++) {
+    const bit = el('i');
+    bit.style.cssText = `left:${Math.random() * 100}%;background:${HUES[i % HUES.length][0]};animation-delay:${Math.random() * .35}s;--sway:${Math.random() * 120 - 60}px;--turn:${Math.random() * 900 - 450}deg`;
+    paper.appendChild(bit);
+  }
+  box.appendChild(paper);
+  setTimeout(() => paper.remove(), 2600);
+}
+
+/** Days in a row, as a tile — or, with none yet, how far today has got. */
+function daysTile() {
+  const { run } = dailyRun(App.daily.days);
+  const data = pathData();
+  return run ? [run, run === 1 ? 'day' : 'days in a row'] : [`${data.days[dayKey()]?.xp ?? 0}/${data.goal}`, 'today’s goal'];
+}
+
+const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 2-2 2-5 1-9z"/></svg>';
+/** At the top of every screen: the days in a row, and today's XP once there is any. */
+function renderTopStats() {
+  const box = $('topStats');
+  if (!App.ready) return;
+  const { run, today } = dailyRun(App.daily.days);
+  const xp = pathData().days[dayKey()]?.xp ?? 0;
+  box.innerHTML = !run ? '' : `<span class="run${today === 'done' ? ' lit' : ''}">${FLAME}<b>${run}</b><span class="sr"> ${run === 1 ? 'day' : 'days'} in a row</span></span>`;
+  box.innerHTML += `${xp ? `<span class="xp"><b>${xp}</b> XP</span>` : ''}`;
 }
 
 

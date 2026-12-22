@@ -149,6 +149,16 @@ lesson of the course done on the board each make the day (`practisedToday` in
 `src/daily.js`). `tests/opening-more.test.mjs` and `tests/opening-more-drive.cjs`
 hold all of this.
 
+### The look
+
+`src/app-x.js` has what the course and the openings share: the colours
+(`paintHue`), the trail of steps, the small boards, the bar that says right or
+wrong, and the finish. The styles are in `src/head.html`. Each part of the app
+sets `--hue` on the body by `data-group`, and an opening or a stage of the course
+sets its own over it. White is read on every hue in both themes, so a new one has
+to be dark enough: `tests/look-drive.cjs` measures the contrast on every screen,
+and that nothing runs off the side of a phone 360 wide.
+
 ## Two rules
 
 **The engine is the source of truth. The model is the narrator.**
@@ -911,7 +921,7 @@ npm test               # 33 node suites: perft, motifs, the move explainer, Reck
                        # the Android app's file handling (needs a Java compiler),
                        # evaluation symmetry, the fast paths against the long
                        # way round, repeatability, interface vocabulary
-npm run test:browser   # 64 Playwright drivers against dist/
+npm run test:browser   # 65 Playwright drivers against dist/
 npm run verify:openings
 ```
 

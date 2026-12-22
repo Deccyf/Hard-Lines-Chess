@@ -68,8 +68,13 @@ function renderEndgames() {
       head.appendChild(el('strong', null, item.name));
       head.appendChild(el('span', done?.passed ? 'tag good' : 'tag',
         done?.passed ? `done in ${done.moves}` : 'not yet'));
-      row.appendChild(head);
-      row.appendChild(el('p', 'note', item.idea));
+      const top = el('div', 'endgame-top');
+      const words = el('div');
+      words.appendChild(head);
+      words.appendChild(el('p', 'note', item.idea));
+      top.appendChild(miniBoard(item.fen));
+      top.appendChild(words);
+      row.appendChild(top);
       const start = el('button', 'btn', done?.passed ? 'Again' : 'Try it');
       start.type = 'button';
       start.addEventListener('click', () => startEndgame(item));
