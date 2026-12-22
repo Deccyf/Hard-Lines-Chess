@@ -28,7 +28,7 @@
 //   - inside the Android app there is a reminder switch, which tells the app
 //     the time and hears back; the app is told when a session is finished;
 //     and in a browser there is no switch.
-const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 const path = require('path');
 
 const PORT = 8337;
@@ -104,7 +104,7 @@ const PRETEND_APP = () => {
   const drive = (p) => ({
     flag: (name, value) => p.evaluate(([n, v]) => { if (v === null) localStorage.removeItem(`test:${n}`); else localStorage.setItem(`test:${n}`, v); }, [name, value]),
     up: async () => {
-      await p.waitForSelector('#tab-today', { timeout: 20000 });
+      await pastWelcome(p);
       await p.waitForFunction(() => typeof Weak !== 'undefined' && Weak.about !== undefined, null, { timeout: 20000 });
       await p.evaluate(() => { let seed = 5; Weak.rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; });
     },

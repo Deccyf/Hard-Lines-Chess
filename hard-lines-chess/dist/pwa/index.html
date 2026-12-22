@@ -818,16 +818,16 @@
   .trail-svg { position: absolute; left: 0; top: 0; pointer-events: none; }
   .trail-way path { fill: none; stroke: var(--line-strong); stroke-width: 10; stroke-linecap: round; }
   .trail-way .walked { stroke: var(--hue); }
-  .step { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; height: 104px; padding: 0 4px 16px 0; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+  button.step { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; height: 104px; padding: 0 4px 16px 0; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
   .sqr {
     position: relative; flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 22px; font-size: 40px; line-height: 1;
     background: var(--panel); color: var(--ink-faint); border: 3px solid var(--line-strong); box-shadow: 0 6px 0 var(--line-strong); transition: transform .08s, box-shadow .08s;
   }
-  .step:active .sqr { transform: translateY(5px); box-shadow: 0 1px 0 var(--line-strong); }
-  .step.done .sqr, .step.next .sqr { background: var(--hue); border-color: var(--hue); color: #fff; box-shadow: 0 6px 0 var(--hue-deep); }
-  .step.done .sqr::after { content: "✓"; position: absolute; right: -9px; top: -9px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: var(--good); color: #fff; font-size: 15px; font-weight: 700; border: 3px solid var(--page); }
-  :root[data-theme="dark"] .step.done .sqr::after { color: #0e1116; }
-  .step.next .sqr { outline: 5px solid color-mix(in srgb, var(--hue) 28%, transparent); outline-offset: 3px; animation: step-lift 1.6s ease-in-out infinite; }
+  button.step:active .sqr { transform: translateY(5px); box-shadow: 0 1px 0 var(--line-strong); }
+  button.step.done .sqr, button.step.next .sqr { background: var(--hue); border-color: var(--hue); color: #fff; box-shadow: 0 6px 0 var(--hue-deep); }
+  button.step.done .sqr::after { content: "✓"; position: absolute; right: -9px; top: -9px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: var(--good); color: #fff; font-size: 15px; font-weight: 700; border: 3px solid var(--page); }
+  :root[data-theme="dark"] button.step.done .sqr::after { color: #0e1116; }
+  button.step.next .sqr { outline: 5px solid color-mix(in srgb, var(--hue) 28%, transparent); outline-offset: 3px; animation: step-lift 1.6s ease-in-out infinite; }
   @keyframes step-lift { 50% { transform: translateY(-4px); } }
   .step-words { min-width: 0; }
   .step-words b { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.25; }
@@ -893,8 +893,8 @@
   .paper { position: absolute; inset: -40px 0 auto; height: 0; pointer-events: none; }
   .paper i { position: absolute; top: 0; width: 9px; height: 14px; border-radius: 2px; animation: paper-fall 2.1s cubic-bezier(.2, .5, .6, 1) both; }
   @keyframes paper-fall { from { opacity: 1; } 75% { opacity: 1; } to { transform: translate(var(--sway), 74vh) rotate(var(--turn)); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .step.next .sqr, .finish-piece { animation: none; } }
-  :root[data-animate="off"] .step.next .sqr, :root[data-animate="off"] .finish-piece { animation: none; }
+  @media (prefers-reduced-motion: reduce) { button.step.next .sqr, .finish-piece { animation: none; } }
+  :root[data-animate="off"] button.step.next .sqr, :root[data-animate="off"] .finish-piece { animation: none; }
 
   .path-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
   .path-top .progress { flex: 1; margin: 0; height: 16px; border-radius: 8px; background: var(--line); }
@@ -1011,6 +1011,79 @@
   .dock.good .btn.primary { background: #167542; border-color: #167542; box-shadow: 0 4px 0 #0e4f2c; }
   .path-options .btn { font-weight: 500; font-size: 15px; padding: 13px 14px; border-radius: 14px; }
   .session-bar .btn { padding: 6px 10px; font-size: 13px; }
+
+  /* ── what you are in the middle of ─────────────────────────────────── */
+  .phone-only, .focus-top { display: none; }
+  .practice.lesson:not([hidden]) { min-height: 0; max-width: 600px; margin: 0 auto; }
+  .practice .dock { border: 2px solid var(--line); border-radius: 18px; margin: 16px 0 0; bottom: 8px; }
+  .practice .dock.good { border-color: var(--good); }
+  .practice .dock.bad { border-color: var(--danger); }
+  .practice .dock .idea { margin: 0; font-size: 15px; font-weight: 600; }
+  .practice .dock .idea:empty { display: none; }
+  .practice .dock .idea:not(:empty) + .row { margin-top: 12px; }
+  .practice .dock .idea.good-note, .practice .dock .idea.bad-note { color: var(--ink); }
+  .dock-words { max-height: 34vh; overflow-y: auto; }
+  .dock .btn.primary { order: 9; }
+  .dock .btn.quiet { min-height: 40px; padding: 6px 10px; font-size: 13.5px; font-weight: 600; background: none; border-color: transparent; box-shadow: none; text-decoration: underline; }
+  .dock:has(.btn.quiet:not([hidden])) .btn.primary { flex: 1 1 100%; }
+  .panel.good { background: var(--good-tint); border-color: var(--good); }
+  .panel.bad { background: var(--danger-tint); border-color: var(--danger); }
+  .finish:not([hidden]) ~ .hero { display: none; }
+  .finish-tiles .long { font-size: 17px; line-height: 29px; white-space: nowrap; }
+  #bandNote::first-letter { text-transform: uppercase; }
+  .lesson-reasons h3 { margin: 18px 0 6px; }
+  .practice .dock:not(:has(.btn:not([hidden]))):has(> p:empty) { display: none; }
+  .finish-sub { margin: -10px 0 16px; color: var(--ink-soft); font-size: 15px; }
+  .back-link { background: none; border: 0; padding: 4px 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .back-link + .hero, .back-link + .finish + .hero { margin-top: 8px; }
+  .to-come { display: grid; gap: 14px; margin: 14px 0 18px; }
+  .to-come-row { display: flex; gap: 14px; align-items: center; }
+  .to-come-row .sqr { width: 48px; height: 48px; border-radius: 14px; font-size: 28px; }
+
+  /* the end of a game */
+  [data-stage="over"] #playStatus, [data-stage="over"] #playTakeback, [data-stage="over"] #playResign { display: none; }
+  .play-panel .finish { padding: 6px 0 18px; }
+  .play-panel .finish-piece { width: 92px; height: 92px; border-radius: 28px; font-size: 60px; }
+
+  /* the welcome: one question, and nothing beside it */
+  .welcome .path-top { margin-bottom: 14px; }
+  .welcome .path-options { margin-top: 4px; }
+  .welcome .path-options .btn { font-weight: 700; font-size: 16px; justify-content: flex-start; }
+  .welcome .path-options .btn.primary { justify-content: center; }
+  .welcome-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
+  .welcome-on #newCopy, .welcome-on #sessionCard { display: none; }
+
+  @media (max-width: 859px) {
+    .btn.phone-only { display: inline-flex; }
+    .hero.phone-only, .row.phone-only { display: flex; }
+    .desk-only { display: none; }
+    .focus-on header, .welcome-on header, .focus-on footer, .welcome-on footer { display: none; }
+    .focus-on .wrap { padding: 10px 16px 0; }
+    .focus-on:not(.in-session) .focus-top { display: flex; margin-bottom: 8px; }
+    .focus-top .progress[hidden] { display: none; }
+    .focus-top b { font-size: 15px; }
+    .focus-on section:has(> .focus-part) > :not(.focus-part) { display: none; }
+    .focus-on #visionBoardWrap > .panel, .focus-on #weakStop, [data-stage="over"] #playFlip { display: none; }
+    .focus-on .focus-part { margin-top: 0; }
+    .focus-on .practice.lesson:not([hidden]) { min-height: calc(100vh - 62px); min-height: calc(100dvh - 62px); }
+    .focus-on .practice .dock { border-width: 2px 0 0; border-radius: 0; margin: auto -16px 0; bottom: 0; }
+    .focus-on #watchStage, .focus-on #section-play { padding-bottom: 24px; }
+
+    [data-stage="setup"] .play-game, [data-stage="setup"] .play-log { display: none; }
+    [data-stage="game"] .play-setup, [data-stage="over"] .play-setup { display: none; }
+    [data-stage="game"] #playNew, [data-stage="game"] #playChange { display: none; }
+    [data-stage="game"] > .hero, [data-stage="over"] > .hero { display: none; }
+    .play-start { margin: 18px 0 4px; }
+    .play-start .btn { flex: 1; }
+    .play-game { display: flex; flex-direction: column; }
+    [data-stage="over"] .play-panel { order: -1; margin: 0 0 16px; }
+
+    .welcome-on #section-today > :not(#welcome) { display: none; }
+    .welcome-on .wrap { padding-top: 14px; }
+    .welcome-on .welcome { border: 0; background: none; padding: 0; min-height: calc(100dvh - 40px); display: flex; flex-direction: column; }
+    .welcome-on .welcome .path-options .btn { min-height: 58px; }
+    .welcome-on .welcome-links { margin-top: auto; padding-bottom: 20px; justify-content: center; }
+  }
 </style>
 
 </head>
@@ -1044,6 +1117,13 @@
       <button class="btn" id="sessionSkip" type="button" aria-label="Skip this part of the session">Skip</button>
       <button class="btn" id="sessionStop" type="button" aria-label="Stop the session">Stop</button>
     </div>
+  </div>
+
+  <!-- WHAT YOU ARE IN THE MIDDLE OF HAS THE WHOLE PHONE: this is its way out. -->
+  <div class="path-top focus-top" id="focusTop">
+    <button class="lesson-x" id="focusLeave" type="button" aria-label="Leave">✕</button>
+    <div class="progress" id="focusBar"><span id="focusFill"></span></div>
+    <b id="focusName"></b>
   </div>
 
   <!-- TODAY -->
@@ -1110,6 +1190,11 @@
     <div id="courseHome">
       <div class="banner big" id="courseNextCard"></div>
       <div id="coursePath" class="path"></div>
+      <h3 class="trail-head">Practise any time</h3>
+      <div class="tasks">
+        <button class="task" type="button" data-show="notation"><span class="sqr" aria-hidden="true">♞&#xFE0E;</span><span class="task-words"><span class="task-title">Notation board</span><span class="task-note">Make any move and see how it is written.</span></span></button>
+        <button class="task" type="button" data-show="vision"><span class="sqr" aria-hidden="true">♝&#xFE0E;</span><span class="task-words"><span class="task-title">Board vision</span><span class="task-note">Thirty seconds to name as many squares as you can.</span></span></button>
+      </div>
     </div>
     <div class="lesson" id="courseLessonWrap" hidden>
       <div class="path-top">
@@ -1147,22 +1232,25 @@
   </section>
 
   <!-- PLAY -->
-  <section id="section-play" hidden>
+  <section id="section-play" data-stage="setup" hidden>
+    <div class="banner hero phone-only"><span class="hero-piece" aria-hidden="true">♚&#xFE0E;</span><div><h2>Play a game</h2><p class="note">Pick who you play, and sit down.</p></div></div>
     <div class="layout">
-      <div>
+      <div class="play-game">
         <div class="clocks" id="playClocks" hidden>
           <div class="clock" id="clockTheirsBox"><span class="k">Opponent</span><b id="clockTheirs">—</b></div>
           <div class="clock" id="clockMineBox"><span class="k">You</span><b id="clockMine">—</b></div>
         </div>
         <div id="playBoard"></div>
 
-        <div class="panel">
+        <div class="panel play-panel">
+          <div class="finish" id="playDone" hidden></div>
           <div class="status" id="playStatus"><b id="playHead">Your move</b><span id="playBody"></span></div>
           <div class="row" style="margin-top:12px">
             <button class="btn" id="playTakeback">Take back</button>
             <button class="btn" id="playFlip">Flip</button>
             <button class="btn" id="playResign">Resign</button>
             <button class="btn primary" id="playNew">New game</button>
+            <button class="btn phone-only" id="playChange" type="button">Change opponent</button>
             <!-- Into the coach from the game: it reads the analysis board, so the
                  position in front of you is carried across. -->
             <button class="btn" id="playCoach" type="button">Coach</button>
@@ -1187,13 +1275,14 @@
           <div id="playAfter" hidden class="after">
             <p class="note" id="playAfterText">Saved. The moves are on your Today page.</p>
             <div class="row" style="margin-top:8px"><button class="btn" id="playAnalyse" type="button">Open the final position</button></div>
+            <div class="row" style="margin-top:8px"><button class="btn" id="playReview" type="button" hidden>Review this game</button></div>
             <div id="playSummary" class="summary" hidden></div>
           </div>
         </div>
       </div>
 
-      <div>
-        <div class="panel">
+      <div class="play-side">
+        <div class="panel play-setup">
           <h2>Opponent</h2>
           <div class="level-steps">
             <button class="btn" id="levelEasier" type="button">Easier</button>
@@ -1208,11 +1297,24 @@
           <label class="field" style="margin-top:10px"><span>Time control</span>
             <select id="timeControl"></select>
           </label>
+          <h2 style="margin-top:14px">Play as</h2>
+          <div class="row">
+            <button class="btn primary" id="asWhite">White</button>
+            <button class="btn" id="asBlack">Black</button>
+          </div>
+          <p class="note desk-only">Changing side starts a new game.</p>
+          <div class="row chunky phone-only play-start">
+            <button class="btn primary" id="playStart" type="button">Play</button>
+            <button class="btn" id="playResume" type="button" hidden>Back to your game</button>
+          </div>
+          <details class="more" id="playMore">
+          <summary>More options</summary>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="bookToggle" checked><span>Open with moves from your own games<small id="bookNote"></small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="adaptToggle"><span>Adjust the level after every game<small>A win moves you one level up, a loss one level down, so games stay close. Against the ladder only.</small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="warnToggle"><span>Warn me before I give a piece away<small>Before a move that lets your opponent take something for free, or give mate, you are asked whether you meant it. It counts captures on the board; it does not see forks or pins.</small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="autoReviewToggle"><span>Review each game when it ends<small>Your best moment, your biggest mistake and one thing to practise, worked out by this app's engine at Quick.</small></span></label>
           <label class="toggle" style="margin-top:6px"><input type="checkbox" id="teachToggle"><span>Coach mode<small>Before your move the coach checks for a trap and warns you, then reviews how you handled it. Two to four per game. Not counted in your record.</small></span></label>
+          </details>
           <details class="more">
             <summary>About the levels</summary>
             <p class="note caution"><strong>The numbers are targets, not ratings.</strong> No level has been played against rated
@@ -1234,16 +1336,7 @@
           </details>
         </div>
 
-        <div class="panel">
-          <h2>Play as</h2>
-          <div class="row">
-            <button class="btn primary" id="asWhite">White</button>
-            <button class="btn" id="asBlack">Black</button>
-          </div>
-          <p class="note">Changing side starts a new game.</p>
-        </div>
-
-        <div class="panel">
+        <div class="panel play-log">
           <h2 id="playEvalTitle">Evaluation</h2>
           <div class="readout">
             <div><span class="k" id="playEvalKey">From your side, in points</span><span class="v" id="playEval">—</span></div>
@@ -1252,7 +1345,7 @@
           <p class="note" id="playEvalPlain" hidden></p>
         </div>
 
-        <div class="panel">
+        <div class="panel play-log">
           <h2>Moves</h2>
           <div class="moves"><ol id="playMoves"></ol></div>
         </div>
@@ -1672,6 +1765,7 @@
       <p class="note" id="puzzleEmpty">
         No puzzles yet. Play a game, or import or paste one, and the engine will search it for tactics.
       </p>
+      <div class="row" id="puzzleEmptyRow" hidden><button class="btn primary" type="button" data-show="play">Play a game</button><button class="btn" type="button" data-show="weak">Puzzles from other games</button></div>
       <p class="note" id="puzzleOlder" hidden></p>
       <div class="row">
         <button class="btn primary" id="puzzleStart" type="button" hidden>Start</button>
@@ -1688,26 +1782,29 @@
       </details>
     </div>
 
-    <div id="puzzleBoardWrap" hidden>
-      <div class="layout">
-        <div>
+    <div id="puzzleBoardWrap" class="focus-part" hidden>
+      <div class="lesson practice">
+        <div class="say">
+          <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+          <div class="say-words">
+            <p class="task-kind">Find the move</p>
+            <p class="say-ask" id="puzzlePrompt"></p>
+          <p class="note" id="puzzleWhere"></p>
+          </div>
+        </div>
+        <div class="lesson-board">
           <div id="puzzleBoard"></div>
           <div class="legend" id="puzzleLegend" hidden>
             <span><i class="k-played"></i> your move</span>
             <span><i class="k-best"></i> the winning move</span>
           </div>
         </div>
-        <div>
-          <div class="panel">
-            <h3>Find the move</h3>
-            <p class="prompt" id="puzzlePrompt"></p>
-            <p class="note" id="puzzleWhere"></p>
-            <p class="idea" id="puzzleAnswer"></p>
-            <div class="row">
-              <button class="btn primary" id="puzzleNext" type="button" hidden>Next</button>
-              <button class="btn" id="puzzleExplore" type="button" hidden>Open on the analysis board</button>
-              <button class="btn" id="puzzleAskWhy" type="button" hidden>Ask the coach</button>
-            </div>
+        <div class="dock" id="puzzleDock">
+          <p class="dock-words" id="puzzleAnswer" aria-live="polite"></p>
+          <div class="row chunky">
+            <button class="btn quiet" id="puzzleExplore" type="button" hidden>Open on the analysis board</button>
+            <button class="btn quiet" id="puzzleAskWhy" type="button" hidden>Ask the coach</button>
+            <button class="btn primary" id="puzzleNext" type="button" hidden>Next</button>
           </div>
         </div>
       </div>
@@ -1718,6 +1815,7 @@
 
   <!-- WEAK SPOTS -->
   <section id="section-weak" hidden>
+    <div class="finish" id="weakDone" hidden></div>
     <div class="banner hero"><span class="hero-piece" aria-hidden="true">♞&#xFE0E;</span><div><h2>Weak spots</h2><p class="note">Lichess puzzles, ten at a time: mostly of the kinds your own games go wrong in, all at your level.</p></div></div>
     <div class="panel" id="weakSetup">
       <div id="weakHead" hidden></div>
@@ -1728,6 +1826,7 @@
       </div>
       <details class="more">
         <summary>How these are chosen</summary>
+        <p class="note" id="weakLevelNote"></p>
         <p class="note">Every mistake found in your games is replayed on the board and named where it can be: a fork you
           allowed, a piece you left loose. Those names are counted over your latest analysed games, and about seven of
           every ten puzzles are of the kinds that come up most. A puzzle you solve first time is not asked again. One you
@@ -1738,28 +1837,31 @@
       </details>
     </div>
 
-    <div id="weakBoardWrap" hidden>
-      <div class="layout">
-        <div>
+    <div id="weakBoardWrap" class="focus-part" hidden>
+      <div class="lesson practice">
+        <div class="say">
+          <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+          <div class="say-words">
+            <p class="task-kind">Find the move</p>
+            <p class="say-ask" id="weakPrompt"></p>
+          <p class="note" id="weakWhere"></p>
+          </div>
+        </div>
+        <div class="lesson-board">
           <div id="weakBoard"></div>
           <div class="legend" id="weakLegend" hidden>
             <span><i class="k-best"></i> the move</span>
           </div>
         </div>
-        <div>
-          <div class="panel">
-            <h3>Find the move</h3>
-            <p class="prompt" id="weakPrompt"></p>
-            <p class="note" id="weakWhere"></p>
-            <p class="idea" id="weakAnswer"></p>
-            <div class="row">
-              <button class="btn primary" id="weakNext" type="button" hidden>Next</button>
-              <button class="btn" id="weakHint" type="button" hidden>Hint</button>
-              <button class="btn" id="weakShow" type="button" hidden>Show the answer</button>
-              <button class="btn" id="weakExplore" type="button" hidden>Open on the analysis board</button>
-              <button class="btn" id="weakAskWhy" type="button" hidden>Ask the coach</button>
-            </div>
-            <div class="row" style="margin-top:14px"><button class="btn" id="weakStop" type="button" hidden>Stop this ten</button></div>
+        <div class="dock" id="weakDock">
+          <p class="dock-words" id="weakAnswer" aria-live="polite"></p>
+          <div class="row chunky">
+            <button class="btn" id="weakHint" type="button" hidden>Hint</button>
+            <button class="btn" id="weakShow" type="button" hidden>Show the answer</button>
+            <button class="btn quiet" id="weakExplore" type="button" hidden>Open on the analysis board</button>
+            <button class="btn quiet" id="weakAskWhy" type="button" hidden>Ask the coach</button>
+            <button class="btn quiet" id="weakStop" type="button" hidden>Stop this ten</button>
+            <button class="btn primary" id="weakNext" type="button" hidden>Next</button>
           </div>
         </div>
       </div>
@@ -1768,27 +1870,31 @@
 
   <!-- TIMED PUZZLES -->
   <section id="section-storm" hidden>
+    <div class="finish" id="stormDone" hidden></div>
     <div class="banner hero" id="stormLede"><span class="hero-piece" aria-hidden="true">♜&#xFE0E;</span><div><h2>Against the clock</h2><p class="note">Three minutes. One position after another.</p></div></div>
 
     <div class="panel" id="stormSetup">
-      <p class="note" style="margin:0 0 10px">Everything else here is untimed, because a drill you rush is a drill you did not do.
-        Recognition is the exception: you know what a fork looks like; this trains finding it in four seconds. A wrong
-        move costs ten seconds rather than ending the run.</p>
+      <p class="note" style="margin:0 0 10px">Solve as many as you can. A wrong move costs ten seconds.</p>
       <p class="note" id="stormSource"></p>
       <div class="row">
         <button class="btn primary" id="stormStart" type="button">Start</button>
         <button class="btn danger" id="stormStop" type="button" hidden>Stop</button>
       </div>
       <p class="note" id="stormSummary"></p>
+      <details class="more">
+        <summary>Why this one is timed</summary>
+        <p class="note">Everything else here is untimed, because a drill you rush is a drill you did not do. Recognition is
+          the exception: you know what a fork looks like; this trains finding it in four seconds.</p>
+      </details>
     </div>
 
-    <div id="stormBoardWrap" hidden>
+    <div id="stormBoardWrap" class="focus-part" hidden>
       <div class="layout" id="stormLayout">
         <div>
           <div id="stormBoard"></div>
         </div>
         <div>
-          <div class="panel">
+          <div class="panel" id="stormPanel">
             <div class="readout">
               <div><span class="k">Solved</span><span class="v" id="stormScore">0</span></div>
               <div><span class="k">Time</span><span class="v" id="stormClock">3:00</span></div>
@@ -1812,29 +1918,31 @@
   <section id="section-endgames" hidden>
     <div class="banner hero"><span class="hero-piece" aria-hidden="true">♚&#xFE0E;</span><div><h2>Endgames</h2><p class="note">Essential techniques, against a defence that gives nothing away.</p></div></div>
 
-    <div id="endgameBoardWrap" hidden>
-      <div class="layout">
-        <div>
-          <p class="prompt" id="endgameGoal"></p>
-          <div id="endgameBoard"></div>
-          <!-- The verdict lives with the board: it is the point of this screen. -->
-          <p class="note" id="endgameCount"></p>
-          <p class="note" id="endgameVerdict"></p>
-          <p class="idea" id="endgameOutcome"></p>
-          <div class="row">
-            <button class="btn" id="endgameTakeBack" type="button" hidden>Take back</button>
-            <button class="btn primary" id="endgameNext" type="button" hidden>Back to the list</button>
+    <div id="endgameBoardWrap" class="focus-part" hidden>
+      <div class="lesson practice">
+        <div class="say">
+          <span class="say-piece" aria-hidden="true">♚&#xFE0E;</span>
+          <div class="say-words">
+            <p class="task-kind" id="endgameName"></p>
+            <p class="say-ask" id="endgameGoal"></p>
+            <p class="note" id="endgameCount"></p>
           </div>
         </div>
-        <div>
-          <div class="panel">
-            <h3 id="endgameName"></h3>
-            <p class="note" id="endgameIdea"></p>
-          </div>
-          <div class="panel">
-            <h3>The method</h3>
-            <ol class="method-steps" id="endgameMethod"></ol>
-            <p class="note" id="endgameReferee"></p>
+        <div class="lesson-board"><div id="endgameBoard"></div></div>
+        <!-- The verdict lives with the board: it is the point of this screen. -->
+        <p class="note" id="endgameVerdict"></p>
+        <div class="lesson-reasons">
+          <p class="note" id="endgameIdea"></p>
+          <h3>The method</h3>
+          <ol class="method-steps" id="endgameMethod"></ol>
+          <p class="note" id="endgameReferee"></p>
+        </div>
+        <div class="dock" id="endgameDock">
+          <p class="idea" id="endgameOutcome" aria-live="polite"></p>
+          <div class="row chunky">
+            <button class="btn" id="endgameTakeBack" type="button" hidden>Take back</button>
+            <button class="btn" id="endgameAgain" type="button" hidden>Try again</button>
+            <button class="btn primary" id="endgameNext" type="button" hidden>Back to the list</button>
           </div>
         </div>
       </div>
@@ -1859,9 +1967,7 @@
 
     <div class="panel">
       <h3>Stockfish, explained</h3>
-      <p class="note">Stockfish, the strongest engine there is, against Reckless, one of this app's levels, or itself.
-        Every move is explained: what it does, what it threatens, the line the engine expects to follow, and why it was
-        chosen over the next best.</p>
+      <p class="note">The strongest engine there is, with every move explained.</p>
       <div class="fields">
         <label class="field"><span>Opponent</span>
           <select id="watchSfOpponent"></select>
@@ -1877,7 +1983,7 @@
       <p class="note" style="margin:10px 0 0" id="watchBlurb">Two opponents drawn at random, with an opening neither of them chose. Every game is different.</p>
     </div>
 
-    <div id="watchStage" hidden>
+    <div id="watchStage" class="focus-part" hidden>
       <div class="layout">
         <div>
           <div id="watchBoard"></div>
@@ -1926,6 +2032,8 @@
     <div class="panel">
       <details class="more" style="margin-top:0">
         <summary>About the commentary</summary>
+        <p class="note">Stockfish plays Reckless, one of this app's levels, or itself. Each move is explained: what it does,
+          what it threatens, the line the engine expects to follow, and why it was chosen over the next best.</p>
         <p class="note">With Stockfish playing, every move is explained from two things that were measured: Stockfish's
           own analysis either side of the move — its best move, the line it expects, and its next two choices — and the
           board itself: what the move takes, attacks and threatens, and any fork, pin or skewer that replaying the line
@@ -1949,6 +2057,7 @@
 
   <!-- NOTATION -->
   <section id="section-notation" hidden>
+    <button class="back-link" type="button" data-show="course">‹ Course</button>
     <div class="banner hero"><span class="hero-piece" aria-hidden="true">♞&#xFE0E;</span><div><h2>Notation</h2><p class="note">How moves are written, read from the board in front of you.</p></div></div>
 
     <div id="notationStage">
@@ -2019,11 +2128,12 @@
 
   <!-- BOARD VISION -->
   <section id="section-vision" hidden>
+    <button class="back-link" type="button" data-show="course">‹ Course</button>
+    <div class="finish" id="visionDone" hidden></div>
     <div class="banner hero" id="visionLede"><span class="hero-piece" aria-hidden="true">♝&#xFE0E;</span><div><h2>Board vision</h2><p class="note">Know every square without counting from a1.</p></div></div>
 
     <div class="panel" id="visionSetup">
-      <p class="note" style="margin:0 0 10px">The openings, the review and the coach all name squares. Thirty seconds a round, until the names
-        are automatic.</p>
+      <p class="note" style="margin:0 0 10px">Thirty seconds a round. Answer as many as you can.</p>
       <div class="fields">
         <label class="field"><span>Questions</span>
           <select id="visionMode">
@@ -2048,13 +2158,13 @@
       <p class="note" id="visionSummary"></p>
     </div>
 
-    <div id="visionBoardWrap">
+    <div id="visionBoardWrap" class="focus-part">
       <div class="layout" id="visionLayout">
         <div>
           <div id="visionBoard"></div>
         </div>
         <div>
-          <div class="panel">
+          <div class="panel" id="visionPanel">
             <div class="readout">
               <div><span class="k">Score</span><span class="v" id="visionScore">0</span></div>
               <div><span class="k">Time</span><span class="v" id="visionClock">30.0s</span></div>
@@ -2083,6 +2193,7 @@
         No drills yet. Review a game and its mistakes come back after a day, a week, then longer — for as long as you
         keep getting them right.
       </p>
+      <div class="row" id="drillEmptyRow"><button class="btn primary" type="button" data-show="play">Play a game</button><button class="btn" type="button" data-show="review">Bring in my games</button></div>
       <div class="row">
         <button class="btn primary" id="drillStart" hidden>Start</button>
         <!-- For games analysed before the bulk analysis created drills. -->
@@ -2091,25 +2202,28 @@
       <p class="note" id="drillCatchUpNote"></p>
     </div>
 
-    <div id="drillBoardWrap" hidden>
-      <div class="layout">
-        <div>
+    <div id="drillBoardWrap" class="focus-part" hidden>
+      <div class="lesson practice">
+        <div class="say">
+          <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+          <div class="say-words">
+            <p class="task-kind">Find the move</p>
+            <p class="say-ask" id="drillPrompt"></p>
+          </div>
+        </div>
+        <div class="lesson-board">
           <div id="drillBoard"></div>
           <div class="legend" id="drillLegend" hidden>
             <span><i class="k-played"></i> your move</span>
             <span><i class="k-best"></i> best move</span>
           </div>
         </div>
-        <div>
-          <div class="panel">
-            <h3>Find the move</h3>
-            <p class="prompt" id="drillPrompt"></p>
-            <p class="idea" id="drillAnswer"></p>
-            <div class="row">
-              <button class="btn primary" id="drillNext" hidden>Next</button>
-              <button class="btn" id="drillExplore" type="button" hidden>Open on the analysis board</button>
-              <button class="btn" id="drillAskWhy" type="button" hidden>Ask the coach</button>
-            </div>
+        <div class="dock" id="drillDock">
+          <p class="dock-words" id="drillAnswer" aria-live="polite"></p>
+          <div class="row chunky">
+            <button class="btn quiet" id="drillExplore" type="button" hidden>Open on the analysis board</button>
+            <button class="btn quiet" id="drillAskWhy" type="button" hidden>Ask the coach</button>
+            <button class="btn primary" id="drillNext" type="button" hidden>Next</button>
           </div>
         </div>
       </div>
@@ -2130,7 +2244,7 @@
         <div class="panel">
           <h2>Preview</h2>
           <div id="settingSample" style="max-width:360px"></div>
-          <p class="note" id="settingSampleNote"></p>
+          <details class="more"><summary>What the marks mean</summary><p class="note" id="settingSampleNote"></p></details>
         </div>
         <div class="panel">
           <h2>Board</h2>
@@ -17146,7 +17260,7 @@ function renderClocks() {
 /** The display ticks; only a completed move decides that time has run out. */
 function startClockTick() {
   stopClockTick();
-  if (!clockOn()) return;
+  if (!clockOn() || playWaiting()) return;
   Play.clock.startedAt = Date.now();
   Play.clock.ticker = setInterval(() => {
     if (Play.over) return;
@@ -17307,7 +17421,7 @@ const el = (tag, className, text) => {
 
 const SECTIONS = [
   ['today', 'Today'],
-  ['course', 'Start here'],
+  ['course', 'Course'],
   ['play', 'Play'],
   ['board', 'Analysis'],
   ['openings', 'Openings'],
@@ -17352,6 +17466,12 @@ const GROUPS = [
   { id: 'you', label: 'Profile', sections: ['progress', 'settings'] },
 ];
 
+/**
+ * Screens reached from another one rather than by a tab of their own: six tabs
+ * in a row were six things to choose between before anything had been learnt.
+ */
+const TUCKED = { notation: 'course', vision: 'course' };
+
 const sectionLabel = (id) => SECTIONS.find(([s]) => s === id)?.[1] ?? id;
 const groupOf = (section) => GROUPS.find((g) => g.sections.includes(section)) ?? GROUPS[0];
 /** Where you were last inside each group, so coming back does not reset you. */
@@ -17379,6 +17499,7 @@ function show(section) {
   }
   syncLessonScreen();
   renderTopStats();
+  for (const id of ['stormDone', 'visionDone', 'weakDone']) $(id).hidden = true;
   // TAPPED WHILE THE APP IS STILL STARTING: that is where it will open, and it
   // is drawn then, from what is stored rather than from nothing.
   if (!App.ready) return;
@@ -17604,6 +17725,7 @@ const Play = {
   // from these when it starts. Changing the band select mid-game used to
   // change the opponent mid-game and file the result under whichever band the
   // select showed at the end.
+  stage: 'setup',      // 'setup' | 'game' | 'over': what a phone shows of this screen
   opening: null,       // the id of an opening being practised against the computer
   band: BANDS[4],
   myColour: WHITE,
@@ -17723,6 +17845,10 @@ function newPlayGame(fen = null) {
   Play.moves = [];
   Play.over = null;
   Play.lastEval = null;
+  $('playDone').hidden = true;
+  $('playReview').hidden = true;
+  // A position brought here is there to be played; and after a game, so is the next.
+  if (fen || Play.stage === 'over') setPlayStage('game');
   App.engine.reset();
   $('playEval').textContent = '—';
   renderPlainEval(null);
@@ -17733,7 +17859,7 @@ function newPlayGame(fen = null) {
   renderClocks();
   startClockTick();
   if (Play.view.board.outcome()) { finishPlay(Play.view.board.outcome() === 'checkmate' ? (Play.view.board.turn === Play.myColour ? 'checkmate_loss' : 'checkmate_win') : Play.view.board.outcome()); return; }
-  if (Play.view.board.turn !== Play.myColour) engineMove();
+  if (Play.view.board.turn !== Play.myColour && !playWaiting()) engineMove();
 }
 
 function renderPlayStatus() {
@@ -17870,6 +17996,8 @@ async function finishPlay(key) {
   renderPlayStatus();
   renderClocks();
   $('playAfter').hidden = false;
+  setPlayStage('over');
+  renderPlayDone(result, head, body);
 
   // A TEACHING GAME IS NOT A GAME AGAINST THE BAND EITHER, and it goes in its
   // own list rather than the record — never into the games the puzzle scan
@@ -17920,7 +18048,10 @@ async function finishPlay(key) {
   if (generation !== Play.generation) return;
   refreshBook();
   // Reviewed when it ends, if that is switched on: three cards under the board.
-  if (App.prefs.autoReview && record.plies >= 4) await reviewFinishedGame(record);
+  if (record.plies < 4) return;
+  if (App.prefs.autoReview) { await reviewFinishedGame(record); return; }
+  $('playReview').hidden = false;
+  $('playReview').onclick = () => { $('playReview').hidden = true; reviewFinishedGame(record); };
 }
 
 function onPlayerMove({ move, san, warned = false }) {
@@ -19804,6 +19935,7 @@ function renderDrills() {
   if (Drill.current) return;
   const due = dueDrills();
   $('drillEmpty').hidden = App.drills.items.length > 0;
+  $('drillEmptyRow').hidden = App.drills.items.length > 0;
   // THE CATCH-UP BUTTON, only when there is something to catch up on.
   const owed = drillsOwed().length;
   $('drillCatchUp').hidden = owed === 0;
@@ -19844,6 +19976,7 @@ function startDrill() {
   $('drillLegend').hidden = true;
   $('drillPrompt').textContent = 'You played ' + Drill.current.played + ' here. Find something better.';
   $('drillAnswer').textContent = '';
+  setDock('drillDock');
   $('drillNext').hidden = true;
   $('drillExplore').hidden = true;
   $('drillAskWhy').hidden = true;
@@ -19869,6 +20002,8 @@ async function onDrillMove({ move, san }) {
   $('drillAnswer').textContent = correct
     ? `Yes — ${Drill.current.best.san} is what ${who} wanted.`
     : `Not quite. ${who.replace(/^./, (c) => c.toUpperCase())} wanted ${Drill.current.best.san}; you played ${san}.`;
+  setDock('drillDock', correct ? 'good' : 'bad');
+  if (correct) Sound.good(); else Sound.bad();
   $('drillNext').hidden = false;
   $('drillExplore').hidden = false;
   $('drillExplore').onclick = () => openPractice(Drill.current.fen, { arrows });
@@ -20444,6 +20579,38 @@ function renderProgressChart(games) {
   return panel;
 }
 
+/** What this screen will have on it, and the two ways to get there. */
+function progressToCome() {
+  const panel = el('div', 'panel');
+  panel.appendChild(el('h3', null, 'What will be here'));
+  const list = el('div', 'to-come');
+  for (const [glyph, name, note] of [
+    ['♜', 'Accuracy, game by game', 'And whether the line is going up.'],
+    ['♞', 'What goes wrong most', 'Loose pieces, forks, missed mates: counted.'],
+    ['♛', 'How much each mistake costs', 'And in which part of the game.'],
+  ]) {
+    const row = el('div', 'to-come-row');
+    const tile = el('span', 'sqr', glyph + '\uFE0E');
+    tile.setAttribute('aria-hidden', 'true');
+    row.appendChild(tile);
+    const words = el('span', 'task-words');
+    words.appendChild(el('span', 'task-title', name));
+    words.appendChild(el('span', 'task-note', note));
+    row.appendChild(words);
+    list.appendChild(row);
+  }
+  panel.appendChild(list);
+  const row = el('div', 'row');
+  for (const [text, to, primary] of [['Play a game', 'play', true], ['Bring in my games', 'review', false]]) {
+    const b = el('button', primary ? 'btn primary' : 'btn', text);
+    b.type = 'button';
+    b.dataset.show = to;
+    row.appendChild(b);
+  }
+  panel.appendChild(row);
+  return panel;
+}
+
 function renderProgress() {
   const box = $('progressOut');
   box.innerHTML = '';
@@ -20496,6 +20663,7 @@ function renderProgress() {
     box.appendChild(el('p', 'note', waiting
       ? `${waiting} imported ${waiting === 1 ? 'game is' : 'games are'} stored${where} and none of them has been reviewed yet. Review one and this fills in: how often each kind of mistake shows up, and whether it is getting rarer.`
       : `Review a game${where} and this fills in: how often each kind of mistake shows up, and whether it is getting rarer.`));
+    if (!where) box.appendChild(progressToCome());
     // AN EMPTY PAGE IN AN EMPTY COPY IS NOT A LOST HISTORY, and this is the
     // page somebody looks at to find out which. Today says how a history is
     // brought here from another copy; this says there is such a thing.
@@ -21588,6 +21756,7 @@ function renderPuzzles() {
   const older = unscannableReviews();
 
   $('puzzleBoardWrap').hidden = true;
+  $('puzzleEmptyRow').hidden = items.length > 0 || pending.length > 0;
   $('puzzleStart').hidden = due.length === 0;
   $('puzzleScan').hidden = pending.length === 0;
   $('puzzleScan').textContent = `Scan ${pending.length} ${pending.length === 1 ? 'game' : 'games'} for tactics`;
@@ -21718,6 +21887,7 @@ function startPuzzle(item = null, { scoring = true } = {}) {
   const Side = puzzle.side === 'white' ? 'White' : 'Black';
   $('puzzleWhere').textContent = `From your own game against ${puzzle.label} — move ${puzzle.moveNumber}, and you are ${Side}.`;
   $('puzzleAnswer').textContent = '';
+  setDock('puzzleDock');
   $('puzzleNext').hidden = true;
   $('puzzleExplore').hidden = true;
   $('puzzleAskWhy').hidden = true;
@@ -21757,6 +21927,8 @@ async function onPuzzleMove({ move, san }) {
     ? `Yes — ${p.best.san}, and ${leaves}.${followUp}${original}`
     : `Not this time. The move is ${p.best.san}, and ${leaves}; you played ${san}.${followUp}${original}`;
 
+  setDock('puzzleDock', correct ? 'good' : 'bad');
+  if (correct) Sound.good(); else Sound.bad();
   $('puzzleNext').hidden = false;
   $('puzzleExplore').hidden = false;
   $('puzzleExplore').onclick = () => openPractice(p.fen, { arrows });
@@ -22923,6 +23095,8 @@ function startEndgame(entry) {
   $('endgameGoal').textContent = goalSentence(entry);
   $('endgameVerdict').textContent = '';
   $('endgameOutcome').textContent = '';
+  setDock('endgameDock');
+  $('endgameAgain').hidden = true;
   $('endgameNext').hidden = true;
   $('endgameTakeBack').hidden = true;
   renderEndgameCount();
@@ -23010,6 +23184,7 @@ async function onEndgameMove({ move }) {
         ? 'That was the move the draw went. Take it back and try another — the position before it was still holding.'
         : 'That was the move the win went. Take it back and try another — the position before it was still winning.';
       $('endgameOutcome').className = 'idea bad-note';
+      setDock('endgameDock', 'bad');
     }
   }
   showEndgameVerdict();
@@ -23094,6 +23269,9 @@ async function endEndgame(passed, message) {
   Endgames.view.interactive = false;
   $('endgameOutcome').textContent = message;
   $('endgameOutcome').className = passed ? 'idea good-note' : 'idea bad-note';
+  setDock('endgameDock', passed ? 'good' : 'bad');
+  if (passed) Sound.good(); else Sound.bad();
+  $('endgameAgain').hidden = passed;
   $('endgameNext').hidden = false;
   $('endgameCount').textContent = '';
 
@@ -23174,6 +23352,8 @@ function takeBackEndgame() {
   Endgames.view.locked = false;
   Endgames.view.setFen(fen);
   $('endgameOutcome').textContent = '';
+  setDock('endgameDock');
+  $('endgameAgain').hidden = true;
   $('endgameNext').hidden = true;
   $('endgameTakeBack').hidden = Endgames.history.length === 0;
   renderEndgameCount();
@@ -23296,6 +23476,7 @@ function startVision() {
   // most of a phone screen, and with them there the clock, the score, the
   // question and the board were all below the fold — thirty seconds of a
   // thirty-second round spent scrolling.
+  $('visionDone').hidden = true;
   $('visionSetup').hidden = true;
   $('visionLede').hidden = true;
   $('visionLayout').classList.add('live');
@@ -23339,6 +23520,7 @@ function pickVisionSquare(avoid) {
 function nextVisionQuestion() {
   if (!Vision.running) return;
   clearVisionMarks();
+  setDock('visionPanel');
   $('visionFeedback').textContent = '';
 
   const white = Vision.orientation === 'white' ? true
@@ -23438,6 +23620,7 @@ function answerVision(given) {
     }
   }
   renderVisionScore();
+  setDock('visionPanel', right ? 'good' : 'bad');
   // A wrong answer is left on screen long enough to read; a right one is not,
   // because the reward for being right is another question.
   setTimeout(nextVisionQuestion, right ? 120 : 900);
@@ -23460,6 +23643,7 @@ async function finishVision() {
   $('visionOptions').innerHTML = '';
   $('visionFeedback').textContent = '';
   $('visionClock').textContent = '0.0s';
+  setDock('visionPanel');
 
   const key = `${Vision.mode}:${Vision.orientation}`;
   const previous = Vision.best[key] ?? 0;
@@ -23474,6 +23658,11 @@ async function finishVision() {
     : `${Vision.score} right out of ${Vision.asked} in ${Vision.seconds} seconds — ${rate}%.`
       + (beaten ? ` That is your best at this setting${previous ? `, past ${previous}` : ''}.` : ` Your best here is ${Vision.best[key] ?? 0}.`);
   renderVisionBest();
+  if (Vision.asked) {
+    renderFinish($('visionDone'), { title: beaten ? 'Your best yet' : 'Time', glyph: '♝', quiet: !Vision.score,
+      tiles: [[Vision.score, 'right'], [`${rate}%`, 'of those asked'], [Vision.best[key] ?? 0, 'your best']] });
+    window.scrollTo?.({ top: 0 });
+  }
 }
 
 function stopVision() {
@@ -23597,6 +23786,7 @@ function startStorm() {
   // The same reason as the vision round, and one more: the setup panel says
   // how many positions are queued, and it was still saying "there are none"
   // in the middle of a run because nothing had asked it to say otherwise.
+  $('stormDone').hidden = true;
   $('stormSetup').hidden = true;
   $('stormLede').hidden = true;
   $('stormLayout').classList.add('live');
@@ -23649,6 +23839,7 @@ function nextStormPuzzle() {
     ? `From your own game${puzzle.label ? ` against ${puzzle.label}` : ''}.`
     : 'From the starting bank — the app’s engine against itself.';
   $('stormFeedback').textContent = '';
+  setDock('stormPanel');
 }
 
 function onStormMove({ move }) {
@@ -23665,6 +23856,7 @@ function onStormMove({ move }) {
     $('stormFeedback').textContent = '';
     $('stormFeedback').className = 'note good-note';
     renderStormScore();
+    setDock('stormPanel', 'good');
     setTimeout(nextStormPuzzle, 180);
     return;
   }
@@ -23679,6 +23871,7 @@ function onStormMove({ move }) {
   $('stormFeedback').textContent = `${Storm.current.san} was the move. Ten seconds off.`;
   $('stormFeedback').className = 'note bad-note';
   renderStormScore();
+  setDock('stormPanel', 'bad');
   setTimeout(nextStormPuzzle, 1100);
 }
 
@@ -23700,6 +23893,7 @@ async function finishStorm(reason = 'time') {
   $('stormWhere').textContent = '';
   $('stormFeedback').textContent = '';
   $('stormClock').textContent = '0:00';
+  setDock('stormPanel');
 
   const beaten = !Storm.best || Storm.solved > Storm.best.score;
   if (beaten) {
@@ -23712,6 +23906,11 @@ async function finishStorm(reason = 'time') {
     : `${Storm.solved} solved, ${Storm.missed} missed, best run of ${Storm.bestStreak}. `
       + (beaten ? 'That is your best.' : `Your best is ${Storm.best.score}.`);
   renderStorm();
+  if (attempted) {
+    renderFinish($('stormDone'), { title: beaten && Storm.solved ? 'Your best yet' : 'Time', glyph: '♜', quiet: !Storm.solved,
+      tiles: [[Storm.solved, 'solved'], [Storm.missed, 'missed'], [Storm.bestStreak, 'in a row']] });
+    window.scrollTo?.({ top: 0 });
+  }
 }
 
 function stopStorm() {
@@ -23890,6 +24089,7 @@ function resetWatch(keepMoves = false) {
   // pairing is drawn pushed the game most of a screen down — read once, in the
   // way ever after. The button stays; the paragraph goes.
   $('watchBlurb').hidden = true;
+  if (onPhone()) window.scrollTo?.({ top: 0 });
   renderWatch();
   explainWatchPly(0);
 }
@@ -24005,6 +24205,14 @@ function stopWatch() {
   const play = $('watchPlay'), pause = $('watchPause');
   if (play) play.hidden = false;
   if (pause) pause.hidden = true;
+}
+
+/** Put the game away, and the choice of games back. */
+function closeWatch() {
+  Watch.generation++;
+  stopWatch();
+  $('watchStage').hidden = true;
+  $('watchBlurb').hidden = false;
 }
 
 // ── saying what happened ───────────────────────────────────────────────────
@@ -25972,10 +26180,11 @@ function renderWeakHead() {
       <div><span class="k">Your level on these</span><span class="v">${App.weak.level}</span></div>
       <div><span class="k">Solved first time</span><span class="v">${fresh.length ? `${solved}/${fresh.length}` : '—'}</span></div>
     </div>
-    <p class="note">${App.weak.counted
+`;
+  $('weakLevelNote').textContent = (App.weak.counted
     ? 'Every puzzle has a rating, from how thousands of people did on it. Your level is on the same scale: it goes up when you solve one and down when you miss, further when the result was a surprise.'
-    : 'Every puzzle has a rating, from how thousands of people did on it. Your level starts at 1000 and finds its place over the first ten or so.'}
-    It is a level on these puzzles, and says nothing about a rating anywhere else.</p>`;
+    : 'Every puzzle has a rating, from how thousands of people did on it. Your level starts at 1000 and finds its place over the first ten or so.')
+    + ' It is a level on these puzzles, and says nothing about a rating anywhere else.';
 }
 
 function renderWeakAims() {
@@ -25985,7 +26194,7 @@ function renderWeakAims() {
   box.appendChild(el('h3', null, 'What they are aimed at'));
 
   if (!found.games) {
-    box.appendChild(el('p', 'note', 'None of your games has been analysed yet, so these are a mix of everything. Analyse some, and most of each ten will be aimed at what goes wrong in them.'));
+    box.appendChild(el('p', 'note', 'A mix of everything, until some of your games have been analysed. Then most of each ten is aimed at what goes wrong in them.'));
     return;
   }
   const span = `your last ${found.games === 1 ? 'analysed game' : `${found.games} analysed games`}`;
@@ -26017,6 +26226,7 @@ function renderWeakAims() {
 // ── a set ──────────────────────────────────────────────────────────────────
 
 async function startWeakSet({ size = WEAK_SET_SIZE } = {}) {
+  $('weakDone').hidden = true;
   if (Weak.current) return;
   const note = $('weakNote');
   $('weakStart').hidden = true;
@@ -26105,6 +26315,7 @@ function nextWeakPuzzle() {
   $('weakExplore').hidden = true;
   $('weakAskWhy').hidden = true;
   $('weakAnswer').textContent = '';
+  setDock('weakDock');
 
   const Side = opened.side === 'white' ? 'White' : 'Black';
   const what = given.kind === 'again' ? 'one you missed before'
@@ -26156,6 +26367,7 @@ function onWeakMove({ move, san, uci }) {
     const allowed = wrongMoveWords(step.fen, uci, san);
     $('weakAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look, ask for a hint, or ask for the answer — this one counts as missed either way.`;
     if (typeof Sound !== 'undefined') Sound.bad();
+    setDock('weakDock', 'bad');
     return;
   }
 
@@ -26169,6 +26381,7 @@ function onWeakMove({ move, san, uci }) {
   cur.step += 2;
   Weak.view.interactive = false;
   $('weakAnswer').textContent = '';
+  setDock('weakDock');
   $('weakPrompt').textContent = `Yes, ${san}. They answer ${reply.san}. And now?`;
   const turn = Weak.turn;
   setTimeout(() => {
@@ -26250,6 +26463,7 @@ async function finishWeakPuzzle() {
   const why = (opened.themes ?? []).some((t) => t.startsWith('mateIn')) ? '' : puzzleWhy(opened);
   $('weakAnswer').textContent = `${head}${cur.shown ? line : ''}${was}${why ? ` ${why}` : ''}${level}${back}`;
   if (typeof Sound !== 'undefined') { if (solved) Sound.good(); else Sound.bad(); }
+  setDock('weakDock', solved ? 'good' : (cur.shown ? 'bad' : ''));
   $('weakPrompt').textContent = solved ? 'That is the one.' : (cur.shown ? 'Here is the answer.' : 'That is the one.');
 
   const lastOfSet = Weak.set.at >= Weak.set.slots.length - 1;
@@ -26315,6 +26529,12 @@ function endWeakSet({ ranOut = false, stopped = false } = {}) {
   // A set that was part of today's session hands on to the session's next part.
   if (!stopped && sessionPartOver('weak', 0)) return saved;
   renderWeak();
+  if (set?.results.length) {
+    const solved = set.results.filter((r) => r.ok).length;
+    renderFinish($('weakDone'), { title: stopped ? 'Stopped there' : 'Set done', glyph: '♞', plain: stopped,
+      tiles: [[`${solved}/${set.results.length}`, 'first time'], [App.weak.level, 'your level'], daysTile()] });
+    window.scrollTo?.({ top: 0 });
+  }
   return saved;
 }
 
@@ -27180,57 +27400,81 @@ function renderWelcome() {
   box.hidden = !welcomeDue();
   if (box.hidden) return;
   box.innerHTML = '';
-  box.appendChild(el('h3', null, 'Welcome. Where are you starting from?'));
-  box.appendChild(el('p', 'note', 'Two questions, so the app starts at the right place for you. Nothing leaves this device.'));
-
-  const ask = (label, options, key) => {
-    const step = el('div', 'step');
-    step.appendChild(el('p', 'step-label', label));
-    const row = el('div', 'row');
-    for (const [value, text] of options) {
-      const b = el('button', 'btn' + (Welcome[key] === value ? ' primary' : ''), text);
-      b.type = 'button';
-      b.dataset.answer = `${key}:${value}`;
-      b.addEventListener('click', () => { Welcome[key] = value; renderWelcome(); });
-      row.appendChild(b);
-    }
-    step.appendChild(row);
-    box.appendChild(step);
-  };
-  ask('Do you know how all the pieces move?', [['yes', 'Yes'], ['some', 'Some of them'], ['no', 'Not yet']], 'rules');
-  if (Welcome.rules) ask('Have you played games before — online or at a board?', [['yes', 'Yes'], ['no', 'Not really']], 'online');
-
-  if (Welcome.rules && Welcome.online) {
-    const step = el('div', 'step');
-    const row = el('div', 'row');
-    if (Welcome.rules === 'no') {
-      step.appendChild(el('p', 'note', 'Then the course starts with how the pieces move: one piece at a time, each with a couple of positions to try.'));
-      const go = el('button', 'btn primary', 'Start with the rules');
-      go.id = 'welcomeGo';
-      go.addEventListener('click', () => finishWelcome({ place: false }));
-      row.appendChild(go);
-    } else {
-      step.appendChild(el('p', 'note', 'Five puzzles to find your level — they get harder when you solve one and easier when you miss. The course, the puzzles and the opponent on Play then start from there.'));
-      const go = el('button', 'btn primary', 'Find my level');
-      go.id = 'welcomeGo';
-      go.addEventListener('click', () => finishWelcome({ place: true }));
-      const skip = el('button', 'btn', 'Skip, start the course');
-      skip.id = 'welcomeSkip';
-      skip.addEventListener('click', () => finishWelcome({ place: false }));
-      row.appendChild(go);
-      row.appendChild(skip);
-    }
-    step.appendChild(row);
-    box.appendChild(step);
+  // ONE QUESTION AT A TIME, and nothing else on a phone until they are answered.
+  const at = !Welcome.rules ? 0 : (!Welcome.online ? 1 : 2);
+  const top = el('div', 'path-top');
+  if (at) {
+    const back = el('button', 'lesson-x', '‹');
+    back.type = 'button';
+    back.setAttribute('aria-label', 'Back to the last question');
+    back.addEventListener('click', () => { if (Welcome.online) Welcome.online = null; else Welcome.rules = null; renderWelcome(); });
+    top.appendChild(back);
   }
+  const bar = el('div', 'progress'), fill = el('span');
+  fill.style.width = `${[8, 45, 82][at]}%`;
+  bar.appendChild(fill);
+  top.appendChild(bar);
+  box.appendChild(top);
 
-  const back = el('p', 'note');
-  back.innerHTML = 'Used this app before on another device? ';
-  const restore = el('button', 'linkish', 'Bring your history across with a backup file');
-  restore.type = 'button';
-  restore.addEventListener('click', () => $('backupOpen').click());
-  back.appendChild(restore);
-  box.appendChild(back);
+  const say = (kind, words, note) => {
+    const row = el('div', 'say');
+    const piece = el('span', 'say-piece', '♟\uFE0E');
+    piece.setAttribute('aria-hidden', 'true');
+    row.appendChild(piece);
+    const bubble = el('div', 'say-words');
+    bubble.appendChild(el('p', 'task-kind', kind));
+    bubble.appendChild(el('h3', 'say-ask', words));
+    if (note) bubble.appendChild(el('p', 'note', note));
+    row.appendChild(bubble);
+    box.appendChild(row);
+  };
+  const choices = el('div', 'path-options');
+  const choose = (text, go, { id = null, answer = null, primary = false } = {}) => {
+    const b = el('button', primary ? 'btn primary' : 'btn', text);
+    b.type = 'button';
+    if (id) b.id = id;
+    if (answer) b.dataset.answer = answer;
+    b.addEventListener('click', go);
+    choices.appendChild(b);
+  };
+  const ask = (key, options) => {
+    for (const [value, text] of options) choose(text, () => { Welcome[key] = value; renderWelcome(); }, { answer: `${key}:${value}` });
+  };
+  if (at === 0) {
+    say('Welcome', 'Do you know how all the pieces move?', 'Two questions, so the app starts at the right place for you. Nothing leaves this device.');
+    ask('rules', [['yes', 'Yes'], ['some', 'Some of them'], ['no', 'Not yet']]);
+  } else if (at === 1) {
+    say('One more', 'Have you played games before — online or at a board?');
+    ask('online', [['yes', 'Yes'], ['no', 'Not really']]);
+  } else if (Welcome.rules === 'no') {
+    say('Ready', 'Then we start with how the pieces move.', 'One piece at a time, each with a couple of positions to try.');
+    choose('Start with the rules', () => finishWelcome({ place: false }), { id: 'welcomeGo', primary: true });
+  } else {
+    say('Ready', 'Five puzzles to find your level.', 'They get harder when you solve one and easier when you miss. The course, the puzzles and your opponent then start from there.');
+    choose('Find my level', () => finishWelcome({ place: true }), { id: 'welcomeGo', primary: true });
+    choose('Skip, start the course', () => finishWelcome({ place: false }), { id: 'welcomeSkip' });
+  }
+  box.appendChild(choices);
+
+  const links = el('p', 'note welcome-links');
+  const link = (text, go, id) => {
+    const b = el('button', 'linkish', text);
+    b.type = 'button';
+    if (id) b.id = id;
+    b.addEventListener('click', go);
+    links.appendChild(b);
+  };
+  link('Used it before? Bring your history across', () => $('backupOpen').click());
+  link('Look around first', leaveWelcome, 'welcomeLater');
+  box.appendChild(links);
+}
+
+/** Not now: nothing is switched on or chosen for them, and it is not asked again. */
+async function leaveWelcome() {
+  App.course.profile = { skipped: true, at: Date.now() };
+  // Before the save, which may take a moment in which another tab is tapped.
+  show('today');
+  await Store.set('course', App.course);
 }
 
 /**
@@ -28569,6 +28813,7 @@ function playOpening(opening) {
   $('asWhite').classList.toggle('primary', Play.myColour === WHITE);
   $('asBlack').classList.toggle('primary', Play.myColour === BLACK);
   closePath();
+  setPlayStage('game');
   show('play');
   newPlayGame();
 }
@@ -29148,10 +29393,97 @@ function renderTrail(box, steps) {
 
 // ── a lesson has the whole screen ──────────────────────────────────────────
 
+const PHONE = window.matchMedia?.('(max-width: 859px)') ?? { matches: false };
+const onPhone = () => PHONE.matches;
+
+/**
+ * What else has the whole of a phone while it is going on: whether it is, how
+ * to leave it, and how far through it is or what to call it. A WIDE SCREEN
+ * KEEPS ITS MENUS, there being room for both.
+ */
+const FOCUS = {
+  play: { on: () => Play.stage !== 'setup', leave: () => setPlayStage('setup'), name: () => opponentName(Play.game.band) },
+  puzzles: { on: () => Boolean(Puzzles.current), leave: () => { Puzzles.current = null; renderPuzzles(); }, name: () => 'Puzzles' },
+  weak: { on: () => Boolean(Weak.current), leave: () => stopWeakSet(), share: () => Weak.set.at / Weak.set.slots.length },
+  drills: { on: () => Boolean(Drill.current), leave: () => { Drill.current = null; renderDrills(); }, name: () => 'Drills' },
+  endgames: { on: () => Boolean(Endgames.current), leave: () => closeEndgame(), name: () => 'Endgames' },
+  storm: { on: () => Storm.running, leave: () => stopStorm(), name: () => 'Against the clock' },
+  vision: { on: () => Vision.running, leave: () => stopVision(), name: () => 'Board vision' },
+  watch: { on: () => !$('watchStage').hidden, leave: () => closeWatch(), name: () => Watch.title ?? '' },
+};
+
 /** Called whenever a lesson opens or closes, and whenever the section changes. */
 function syncLessonScreen() {
-  const on = (App.section === 'openings' && Path.where === 'lesson') || (App.section === 'course' && Boolean(Course.mode));
-  document.body.classList.toggle('lesson-on', on);
+  const lesson = (App.section === 'openings' && Path.where === 'lesson') || (App.section === 'course' && Boolean(Course.mode));
+  const focus = App.ready && FOCUS[App.section]?.on() ? FOCUS[App.section] : null;
+  const body = document.body.classList;
+  body.toggle('lesson-on', lesson);
+  // It begins at its top, wherever the list it was picked from had got to.
+  if (focus && !body.contains('focus-on') && onPhone()) window.scrollTo?.({ top: 0 });
+  body.toggle('focus-on', Boolean(focus));
+  // Today's session has a bar of its own, with its own way out.
+  body.toggle('in-session', Session.running);
+  body.toggle('welcome-on', App.ready && App.section === 'today' && welcomeDue());
+  if (!focus) return;
+  const share = focus.share?.();
+  $('focusBar').hidden = share === undefined;
+  if (share !== undefined) $('focusFill').style.width = `${Math.round(share * 100)}%`;
+  $('focusName').textContent = focus.name?.() ?? '';
+}
+
+/**
+ * Practice starts and stops in a dozen places, and each of them already shows
+ * or hides its board. So that is what is watched, rather than a call to
+ * remember in every one.
+ */
+function setupFocus() {
+  const watch = new MutationObserver(syncLessonScreen);
+  for (const id of ['puzzleBoardWrap', 'weakBoardWrap', 'drillBoardWrap', 'endgameBoardWrap', 'stormSetup', 'visionSetup', 'watchStage', 'sessionBar']) {
+    watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  }
+  watch.observe($('weakWhere'), { childList: true });
+  $('focusLeave').addEventListener('click', () => { FOCUS[App.section]?.leave(); syncLessonScreen(); window.scrollTo?.({ top: 0 }); });
+  document.addEventListener('click', (e) => {
+    const to = e.target.closest?.('[data-show]')?.dataset.show;
+    if (to) show(to);
+  });
+  $('playMore').open = !onPhone();
+  $('playStart').addEventListener('click', () => {
+    if (playUnderWay() && !confirmAbandon('Play')) return;
+    setPlayStage('game');
+    newPlayGame();
+    window.scrollTo?.({ top: 0 });
+  });
+  $('playResume').addEventListener('click', () => { setPlayStage(Play.over ? 'over' : 'game'); window.scrollTo?.({ top: 0 }); });
+  $('playChange').addEventListener('click', () => { setPlayStage('setup'); window.scrollTo?.({ top: 0 }); });
+}
+
+// ── Play: choosing, playing, and what it came to ───────────────────────────
+
+/** Whether you have made a move in a game that is not over. */
+const playUnderWay = () => !Play.over && Play.moves.length > (Play.myColour === WHITE ? 0 : 1);
+
+/**
+ * On a phone a game is chosen first and then begun. Until it is, nothing is
+ * running: no clock, and no opponent moving on a board nobody can see.
+ */
+const playWaiting = () => onPhone() && Play.stage === 'setup';
+
+function setPlayStage(stage) {
+  Play.stage = stage;
+  $('section-play').dataset.stage = stage;
+  $('playResume').hidden = !playUnderWay();
+  syncLessonScreen();
+}
+
+function renderPlayDone(result, head, body) {
+  renderFinish($('playDone'), {
+    title: { w: 'You won', l: 'You lost', d: 'A draw' }[result], sub: head === 'You lost' || head === 'You won' ? body : `${head}. ${body}`,
+    glyph: { w: '♛', l: '♟', d: '♚' }[result], quiet: result !== 'w',
+    tiles: [[Math.ceil(Play.moves.length / 2), Play.moves.length > 2 ? 'moves' : 'move'], [Play.game.band.maia ?? bandLabelFor(Play.game.band.elo), 'opponent'], daysTile()],
+  });
+  if (result === 'w') Sound.good();
+  if (onPhone() && App.section === 'play') window.scrollTo?.({ top: 0 });
 }
 
 /** The bar along the bottom: 'good', 'bad' or nothing yet. */
@@ -29164,7 +29496,7 @@ function setDock(id, tone = '') {
 // ── the finish ─────────────────────────────────────────────────────────────
 
 /** @param tiles [[number, words], …] — `plain` leaves the piece and the paper out. */
-function renderFinish(box, { title, glyph = '♛', tiles, sad = false, plain = false }) {
+function renderFinish(box, { title, sub = '', glyph = '♛', tiles, sad = false, plain = false, quiet = false }) {
   box.innerHTML = '';
   box.hidden = false;
   if (!plain) {
@@ -29173,15 +29505,16 @@ function renderFinish(box, { title, glyph = '♛', tiles, sad = false, plain = f
     box.appendChild(piece);
   }
   box.appendChild(el('h2', null, title));
+  if (sub) box.appendChild(el('p', 'finish-sub', sub));
   const grid = el('div', 'finish-tiles');
   for (const [n, words] of tiles) {
     const t = el('div');
-    t.appendChild(el('b', null, String(n)));
+    t.appendChild(el('b', String(n).length > 5 ? 'long' : null, String(n)));
     t.appendChild(el('span', null, words));
     grid.appendChild(t);
   }
   box.appendChild(grid);
-  if (!sad && !plain) throwPaper(box);
+  if (!sad && !plain && !quiet) throwPaper(box);
 }
 
 function throwPaper(box) {
@@ -30094,12 +30427,14 @@ function buildSubTabs(group, section) {
   wrap.hidden = group.sections.length < 2;
   nav.innerHTML = '';
   if (wrap.hidden) return;
+  const at = TUCKED[section] ?? section;
   for (const id of group.sections) {
+    if (TUCKED[id]) continue;
     const btn = el('button', 'tab subtab', sectionLabel(id));
     btn.id = 'tab-' + id;
     btn.type = 'button';
-    btn.classList.toggle('on', id === section);
-    btn.setAttribute('aria-current', id === section ? 'page' : 'false');
+    btn.classList.toggle('on', id === at);
+    btn.setAttribute('aria-current', id === at ? 'page' : 'false');
     btn.addEventListener('click', () => show(id));
     nav.appendChild(btn);
   }
@@ -30334,6 +30669,7 @@ async function boot() {
 
   // Endgames
   $('endgameNext').addEventListener('click', closeEndgame);
+  $('endgameAgain').addEventListener('click', () => startEndgame(Endgames.current));
   $('endgameTakeBack').addEventListener('click', takeBackEndgame);
   renderEndgames();
 
@@ -30475,6 +30811,7 @@ async function boot() {
   setupLearning();
   setupCourse();
   setupPath();
+  setupFocus();
   newPlayGame();
   // Today, unless a tab was tapped while all this was going on.
   App.ready = true;

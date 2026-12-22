@@ -55,57 +55,81 @@ function renderWelcome() {
   box.hidden = !welcomeDue();
   if (box.hidden) return;
   box.innerHTML = '';
-  box.appendChild(el('h3', null, 'Welcome. Where are you starting from?'));
-  box.appendChild(el('p', 'note', 'Two questions, so the app starts at the right place for you. Nothing leaves this device.'));
-
-  const ask = (label, options, key) => {
-    const step = el('div', 'step');
-    step.appendChild(el('p', 'step-label', label));
-    const row = el('div', 'row');
-    for (const [value, text] of options) {
-      const b = el('button', 'btn' + (Welcome[key] === value ? ' primary' : ''), text);
-      b.type = 'button';
-      b.dataset.answer = `${key}:${value}`;
-      b.addEventListener('click', () => { Welcome[key] = value; renderWelcome(); });
-      row.appendChild(b);
-    }
-    step.appendChild(row);
-    box.appendChild(step);
-  };
-  ask('Do you know how all the pieces move?', [['yes', 'Yes'], ['some', 'Some of them'], ['no', 'Not yet']], 'rules');
-  if (Welcome.rules) ask('Have you played games before — online or at a board?', [['yes', 'Yes'], ['no', 'Not really']], 'online');
-
-  if (Welcome.rules && Welcome.online) {
-    const step = el('div', 'step');
-    const row = el('div', 'row');
-    if (Welcome.rules === 'no') {
-      step.appendChild(el('p', 'note', 'Then the course starts with how the pieces move: one piece at a time, each with a couple of positions to try.'));
-      const go = el('button', 'btn primary', 'Start with the rules');
-      go.id = 'welcomeGo';
-      go.addEventListener('click', () => finishWelcome({ place: false }));
-      row.appendChild(go);
-    } else {
-      step.appendChild(el('p', 'note', 'Five puzzles to find your level — they get harder when you solve one and easier when you miss. The course, the puzzles and the opponent on Play then start from there.'));
-      const go = el('button', 'btn primary', 'Find my level');
-      go.id = 'welcomeGo';
-      go.addEventListener('click', () => finishWelcome({ place: true }));
-      const skip = el('button', 'btn', 'Skip, start the course');
-      skip.id = 'welcomeSkip';
-      skip.addEventListener('click', () => finishWelcome({ place: false }));
-      row.appendChild(go);
-      row.appendChild(skip);
-    }
-    step.appendChild(row);
-    box.appendChild(step);
+  // ONE QUESTION AT A TIME, and nothing else on a phone until they are answered.
+  const at = !Welcome.rules ? 0 : (!Welcome.online ? 1 : 2);
+  const top = el('div', 'path-top');
+  if (at) {
+    const back = el('button', 'lesson-x', '‹');
+    back.type = 'button';
+    back.setAttribute('aria-label', 'Back to the last question');
+    back.addEventListener('click', () => { if (Welcome.online) Welcome.online = null; else Welcome.rules = null; renderWelcome(); });
+    top.appendChild(back);
   }
+  const bar = el('div', 'progress'), fill = el('span');
+  fill.style.width = `${[8, 45, 82][at]}%`;
+  bar.appendChild(fill);
+  top.appendChild(bar);
+  box.appendChild(top);
 
-  const back = el('p', 'note');
-  back.innerHTML = 'Used this app before on another device? ';
-  const restore = el('button', 'linkish', 'Bring your history across with a backup file');
-  restore.type = 'button';
-  restore.addEventListener('click', () => $('backupOpen').click());
-  back.appendChild(restore);
-  box.appendChild(back);
+  const say = (kind, words, note) => {
+    const row = el('div', 'say');
+    const piece = el('span', 'say-piece', '♟\uFE0E');
+    piece.setAttribute('aria-hidden', 'true');
+    row.appendChild(piece);
+    const bubble = el('div', 'say-words');
+    bubble.appendChild(el('p', 'task-kind', kind));
+    bubble.appendChild(el('h3', 'say-ask', words));
+    if (note) bubble.appendChild(el('p', 'note', note));
+    row.appendChild(bubble);
+    box.appendChild(row);
+  };
+  const choices = el('div', 'path-options');
+  const choose = (text, go, { id = null, answer = null, primary = false } = {}) => {
+    const b = el('button', primary ? 'btn primary' : 'btn', text);
+    b.type = 'button';
+    if (id) b.id = id;
+    if (answer) b.dataset.answer = answer;
+    b.addEventListener('click', go);
+    choices.appendChild(b);
+  };
+  const ask = (key, options) => {
+    for (const [value, text] of options) choose(text, () => { Welcome[key] = value; renderWelcome(); }, { answer: `${key}:${value}` });
+  };
+  if (at === 0) {
+    say('Welcome', 'Do you know how all the pieces move?', 'Two questions, so the app starts at the right place for you. Nothing leaves this device.');
+    ask('rules', [['yes', 'Yes'], ['some', 'Some of them'], ['no', 'Not yet']]);
+  } else if (at === 1) {
+    say('One more', 'Have you played games before — online or at a board?');
+    ask('online', [['yes', 'Yes'], ['no', 'Not really']]);
+  } else if (Welcome.rules === 'no') {
+    say('Ready', 'Then we start with how the pieces move.', 'One piece at a time, each with a couple of positions to try.');
+    choose('Start with the rules', () => finishWelcome({ place: false }), { id: 'welcomeGo', primary: true });
+  } else {
+    say('Ready', 'Five puzzles to find your level.', 'They get harder when you solve one and easier when you miss. The course, the puzzles and your opponent then start from there.');
+    choose('Find my level', () => finishWelcome({ place: true }), { id: 'welcomeGo', primary: true });
+    choose('Skip, start the course', () => finishWelcome({ place: false }), { id: 'welcomeSkip' });
+  }
+  box.appendChild(choices);
+
+  const links = el('p', 'note welcome-links');
+  const link = (text, go, id) => {
+    const b = el('button', 'linkish', text);
+    b.type = 'button';
+    if (id) b.id = id;
+    b.addEventListener('click', go);
+    links.appendChild(b);
+  };
+  link('Used it before? Bring your history across', () => $('backupOpen').click());
+  link('Look around first', leaveWelcome, 'welcomeLater');
+  box.appendChild(links);
+}
+
+/** Not now: nothing is switched on or chosen for them, and it is not asked again. */
+async function leaveWelcome() {
+  App.course.profile = { skipped: true, at: Date.now() };
+  // Before the save, which may take a moment in which another tab is tapped.
+  show('today');
+  await Store.set('course', App.course);
 }
 
 /**

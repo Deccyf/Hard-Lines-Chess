@@ -120,6 +120,8 @@ function startEndgame(entry) {
   $('endgameGoal').textContent = goalSentence(entry);
   $('endgameVerdict').textContent = '';
   $('endgameOutcome').textContent = '';
+  setDock('endgameDock');
+  $('endgameAgain').hidden = true;
   $('endgameNext').hidden = true;
   $('endgameTakeBack').hidden = true;
   renderEndgameCount();
@@ -207,6 +209,7 @@ async function onEndgameMove({ move }) {
         ? 'That was the move the draw went. Take it back and try another — the position before it was still holding.'
         : 'That was the move the win went. Take it back and try another — the position before it was still winning.';
       $('endgameOutcome').className = 'idea bad-note';
+      setDock('endgameDock', 'bad');
     }
   }
   showEndgameVerdict();
@@ -291,6 +294,9 @@ async function endEndgame(passed, message) {
   Endgames.view.interactive = false;
   $('endgameOutcome').textContent = message;
   $('endgameOutcome').className = passed ? 'idea good-note' : 'idea bad-note';
+  setDock('endgameDock', passed ? 'good' : 'bad');
+  if (passed) Sound.good(); else Sound.bad();
+  $('endgameAgain').hidden = passed;
   $('endgameNext').hidden = false;
   $('endgameCount').textContent = '';
 
@@ -371,6 +377,8 @@ function takeBackEndgame() {
   Endgames.view.locked = false;
   Endgames.view.setFen(fen);
   $('endgameOutcome').textContent = '';
+  setDock('endgameDock');
+  $('endgameAgain').hidden = true;
   $('endgameNext').hidden = true;
   $('endgameTakeBack').hidden = Endgames.history.length === 0;
   renderEndgameCount();

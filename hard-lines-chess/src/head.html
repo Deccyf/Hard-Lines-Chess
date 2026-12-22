@@ -1005,4 +1005,77 @@
   .dock.good .btn.primary { background: #167542; border-color: #167542; box-shadow: 0 4px 0 #0e4f2c; }
   .path-options .btn { font-weight: 500; font-size: 15px; padding: 13px 14px; border-radius: 14px; }
   .session-bar .btn { padding: 6px 10px; font-size: 13px; }
+
+  /* ── what you are in the middle of ─────────────────────────────────── */
+  .phone-only, .focus-top { display: none; }
+  .practice.lesson:not([hidden]) { min-height: 0; max-width: 600px; margin: 0 auto; }
+  .practice .dock { border: 2px solid var(--line); border-radius: 18px; margin: 16px 0 0; bottom: 8px; }
+  .practice .dock.good { border-color: var(--good); }
+  .practice .dock.bad { border-color: var(--danger); }
+  .practice .dock .idea { margin: 0; font-size: 15px; font-weight: 600; }
+  .practice .dock .idea:empty { display: none; }
+  .practice .dock .idea:not(:empty) + .row { margin-top: 12px; }
+  .practice .dock .idea.good-note, .practice .dock .idea.bad-note { color: var(--ink); }
+  .dock-words { max-height: 34vh; overflow-y: auto; }
+  .dock .btn.primary { order: 9; }
+  .dock .btn.quiet { min-height: 40px; padding: 6px 10px; font-size: 13.5px; font-weight: 600; background: none; border-color: transparent; box-shadow: none; text-decoration: underline; }
+  .dock:has(.btn.quiet:not([hidden])) .btn.primary { flex: 1 1 100%; }
+  .panel.good { background: var(--good-tint); border-color: var(--good); }
+  .panel.bad { background: var(--danger-tint); border-color: var(--danger); }
+  .finish:not([hidden]) ~ .hero { display: none; }
+  .finish-tiles .long { font-size: 17px; line-height: 29px; white-space: nowrap; }
+  #bandNote::first-letter { text-transform: uppercase; }
+  .lesson-reasons h3 { margin: 18px 0 6px; }
+  .practice .dock:not(:has(.btn:not([hidden]))):has(> p:empty) { display: none; }
+  .finish-sub { margin: -10px 0 16px; color: var(--ink-soft); font-size: 15px; }
+  .back-link { background: none; border: 0; padding: 4px 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .back-link + .hero, .back-link + .finish + .hero { margin-top: 8px; }
+  .to-come { display: grid; gap: 14px; margin: 14px 0 18px; }
+  .to-come-row { display: flex; gap: 14px; align-items: center; }
+  .to-come-row .sqr { width: 48px; height: 48px; border-radius: 14px; font-size: 28px; }
+
+  /* the end of a game */
+  [data-stage="over"] #playStatus, [data-stage="over"] #playTakeback, [data-stage="over"] #playResign { display: none; }
+  .play-panel .finish { padding: 6px 0 18px; }
+  .play-panel .finish-piece { width: 92px; height: 92px; border-radius: 28px; font-size: 60px; }
+
+  /* the welcome: one question, and nothing beside it */
+  .welcome .path-top { margin-bottom: 14px; }
+  .welcome .path-options { margin-top: 4px; }
+  .welcome .path-options .btn { font-weight: 700; font-size: 16px; justify-content: flex-start; }
+  .welcome .path-options .btn.primary { justify-content: center; }
+  .welcome-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
+  .welcome-on #newCopy, .welcome-on #sessionCard { display: none; }
+
+  @media (max-width: 859px) {
+    .btn.phone-only { display: inline-flex; }
+    .hero.phone-only, .row.phone-only { display: flex; }
+    .desk-only { display: none; }
+    .focus-on header, .welcome-on header, .focus-on footer, .welcome-on footer { display: none; }
+    .focus-on .wrap { padding: 10px 16px 0; }
+    .focus-on:not(.in-session) .focus-top { display: flex; margin-bottom: 8px; }
+    .focus-top .progress[hidden] { display: none; }
+    .focus-top b { font-size: 15px; }
+    .focus-on section:has(> .focus-part) > :not(.focus-part) { display: none; }
+    .focus-on #visionBoardWrap > .panel, .focus-on #weakStop, [data-stage="over"] #playFlip { display: none; }
+    .focus-on .focus-part { margin-top: 0; }
+    .focus-on .practice.lesson:not([hidden]) { min-height: calc(100vh - 62px); min-height: calc(100dvh - 62px); }
+    .focus-on .practice .dock { border-width: 2px 0 0; border-radius: 0; margin: auto -16px 0; bottom: 0; }
+    .focus-on #watchStage, .focus-on #section-play { padding-bottom: 24px; }
+
+    [data-stage="setup"] .play-game, [data-stage="setup"] .play-log { display: none; }
+    [data-stage="game"] .play-setup, [data-stage="over"] .play-setup { display: none; }
+    [data-stage="game"] #playNew, [data-stage="game"] #playChange { display: none; }
+    [data-stage="game"] > .hero, [data-stage="over"] > .hero { display: none; }
+    .play-start { margin: 18px 0 4px; }
+    .play-start .btn { flex: 1; }
+    .play-game { display: flex; flex-direction: column; }
+    [data-stage="over"] .play-panel { order: -1; margin: 0 0 16px; }
+
+    .welcome-on #section-today > :not(#welcome) { display: none; }
+    .welcome-on .wrap { padding-top: 14px; }
+    .welcome-on .welcome { border: 0; background: none; padding: 0; min-height: calc(100dvh - 40px); display: flex; flex-direction: column; }
+    .welcome-on .welcome .path-options .btn { min-height: 58px; }
+    .welcome-on .welcome-links { margin-top: auto; padding-bottom: 20px; justify-content: center; }
+  }
 </style>

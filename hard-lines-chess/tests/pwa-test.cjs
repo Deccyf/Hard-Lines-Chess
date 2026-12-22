@@ -1,4 +1,4 @@
-const { launch, app, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, app, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 (async () => {
   const srv8210 = serve(require('path').join(DIST, 'pwa'), 8210); await srv8210.ready;
   const srv8211 = serve(DIST, 8211); await srv8211.ready;
@@ -10,7 +10,7 @@ const { launch, app, serve, DIST, gotoSection } = require('./browser.cjs');
 
   // localhost IS a secure context, so this is the real PWA path.
   await page.goto('http://127.0.0.1:8210/index.html');
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   say('secure context', await page.evaluate(() => window.isSecureContext));
 
   const cdp = await ctx.newCDPSession(page);

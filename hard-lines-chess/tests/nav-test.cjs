@@ -6,7 +6,7 @@
 // notice, because every other test knows the name of the screen it wants. So
 // this one walks the nav the way a person does: it clicks every button there
 // is, and then checks that the set of screens it arrived at is ALL of them.
-const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 
 (async () => {
   const srv = serve(DIST, 8276);
@@ -27,7 +27,7 @@ const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
   };
 
   await page.goto('http://127.0.0.1:8276/hard-lines-chess-app.html');
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
 
   const top = await page.$$eval('#tabs .tab', (e) => e.map((x) => x.textContent));
   say('the top row', top.join(' · '));

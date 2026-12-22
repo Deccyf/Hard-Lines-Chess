@@ -142,6 +142,7 @@ function renderPuzzles() {
   const older = unscannableReviews();
 
   $('puzzleBoardWrap').hidden = true;
+  $('puzzleEmptyRow').hidden = items.length > 0 || pending.length > 0;
   $('puzzleStart').hidden = due.length === 0;
   $('puzzleScan').hidden = pending.length === 0;
   $('puzzleScan').textContent = `Scan ${pending.length} ${pending.length === 1 ? 'game' : 'games'} for tactics`;
@@ -272,6 +273,7 @@ function startPuzzle(item = null, { scoring = true } = {}) {
   const Side = puzzle.side === 'white' ? 'White' : 'Black';
   $('puzzleWhere').textContent = `From your own game against ${puzzle.label} — move ${puzzle.moveNumber}, and you are ${Side}.`;
   $('puzzleAnswer').textContent = '';
+  setDock('puzzleDock');
   $('puzzleNext').hidden = true;
   $('puzzleExplore').hidden = true;
   $('puzzleAskWhy').hidden = true;
@@ -311,6 +313,8 @@ async function onPuzzleMove({ move, san }) {
     ? `Yes — ${p.best.san}, and ${leaves}.${followUp}${original}`
     : `Not this time. The move is ${p.best.san}, and ${leaves}; you played ${san}.${followUp}${original}`;
 
+  setDock('puzzleDock', correct ? 'good' : 'bad');
+  if (correct) Sound.good(); else Sound.bad();
   $('puzzleNext').hidden = false;
   $('puzzleExplore').hidden = false;
   $('puzzleExplore').onclick = () => openPractice(p.fen, { arrows });

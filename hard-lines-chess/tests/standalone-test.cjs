@@ -1,4 +1,4 @@
-const { launch, app, serve, DIST, tapSection } = require('./browser.cjs');
+const { launch, app, serve, DIST, tapSection, pastWelcome } = require('./browser.cjs');
 (async () => {
   const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -8,7 +8,7 @@ const { launch, app, serve, DIST, tapSection } = require('./browser.cjs');
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('ERR_')) errors.push('console: ' + m.text()); });
 
   await page.goto(app());
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   const say = (k, v) => console.log(String(k).padEnd(28), v);
 
   say('charset / mode', await page.evaluate(() => document.characterSet + ' / ' + document.compatMode));
@@ -30,6 +30,7 @@ const { launch, app, serve, DIST, tapSection } = require('./browser.cjs');
   say('all sections open by touch', broken === 0 ? `yes (${sections.length})` : `NO — ${broken} broken`);
 
   await tapSection(page, 'play'); await page.waitForTimeout(200);
+  await page.tap('#playStart');
   await page.tap('#playBoard .sq[aria-label="e2"]'); await page.tap('#playBoard .sq[aria-label="e4"]');
   await page.waitForTimeout(1800);
   say('a game plays', (await page.locator('#playMoves').innerText()).replace(/\s+/g, ' '));

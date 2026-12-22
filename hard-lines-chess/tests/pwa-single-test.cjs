@@ -1,4 +1,4 @@
-const { launch, app, serve, DIST } = require('./browser.cjs');
+const { launch, app, serve, DIST, pastWelcome } = require('./browser.cjs');
 (async () => {
   const srv8211 = serve(DIST, 8211); await srv8211.ready;
   const browser = await launch();
@@ -7,7 +7,7 @@ const { launch, app, serve, DIST } = require('./browser.cjs');
   const say = (k, v) => console.log(String(k).padEnd(28), v);
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('http://127.0.0.1:8211/hard-lines-chess-app.html');
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   await page.waitForTimeout(600);
   say('link injected', await page.evaluate(() => document.querySelector('link[rel=manifest]')?.href.slice(0, 12) ?? 'NONE'));
   const cdp = await ctx.newCDPSession(page);

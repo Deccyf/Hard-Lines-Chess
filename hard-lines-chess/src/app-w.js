@@ -268,6 +268,7 @@ function playOpening(opening) {
   $('asWhite').classList.toggle('primary', Play.myColour === WHITE);
   $('asBlack').classList.toggle('primary', Play.myColour === BLACK);
   closePath();
+  setPlayStage('game');
   show('play');
   newPlayGame();
 }

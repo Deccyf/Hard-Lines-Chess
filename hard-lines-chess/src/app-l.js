@@ -90,6 +90,7 @@ function startStorm() {
   // The same reason as the vision round, and one more: the setup panel says
   // how many positions are queued, and it was still saying "there are none"
   // in the middle of a run because nothing had asked it to say otherwise.
+  $('stormDone').hidden = true;
   $('stormSetup').hidden = true;
   $('stormLede').hidden = true;
   $('stormLayout').classList.add('live');
@@ -142,6 +143,7 @@ function nextStormPuzzle() {
     ? `From your own game${puzzle.label ? ` against ${puzzle.label}` : ''}.`
     : 'From the starting bank — the app’s engine against itself.';
   $('stormFeedback').textContent = '';
+  setDock('stormPanel');
 }
 
 function onStormMove({ move }) {
@@ -158,6 +160,7 @@ function onStormMove({ move }) {
     $('stormFeedback').textContent = '';
     $('stormFeedback').className = 'note good-note';
     renderStormScore();
+    setDock('stormPanel', 'good');
     setTimeout(nextStormPuzzle, 180);
     return;
   }
@@ -172,6 +175,7 @@ function onStormMove({ move }) {
   $('stormFeedback').textContent = `${Storm.current.san} was the move. Ten seconds off.`;
   $('stormFeedback').className = 'note bad-note';
   renderStormScore();
+  setDock('stormPanel', 'bad');
   setTimeout(nextStormPuzzle, 1100);
 }
 
@@ -193,6 +197,7 @@ async function finishStorm(reason = 'time') {
   $('stormWhere').textContent = '';
   $('stormFeedback').textContent = '';
   $('stormClock').textContent = '0:00';
+  setDock('stormPanel');
 
   const beaten = !Storm.best || Storm.solved > Storm.best.score;
   if (beaten) {
@@ -205,6 +210,11 @@ async function finishStorm(reason = 'time') {
     : `${Storm.solved} solved, ${Storm.missed} missed, best run of ${Storm.bestStreak}. `
       + (beaten ? 'That is your best.' : `Your best is ${Storm.best.score}.`);
   renderStorm();
+  if (attempted) {
+    renderFinish($('stormDone'), { title: beaten && Storm.solved ? 'Your best yet' : 'Time', glyph: '♜', quiet: !Storm.solved,
+      tiles: [[Storm.solved, 'solved'], [Storm.missed, 'missed'], [Storm.bestStreak, 'in a row']] });
+    window.scrollTo?.({ top: 0 });
+  }
 }
 
 function stopStorm() {

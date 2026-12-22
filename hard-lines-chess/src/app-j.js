@@ -107,6 +107,7 @@ function startVision() {
   // most of a phone screen, and with them there the clock, the score, the
   // question and the board were all below the fold — thirty seconds of a
   // thirty-second round spent scrolling.
+  $('visionDone').hidden = true;
   $('visionSetup').hidden = true;
   $('visionLede').hidden = true;
   $('visionLayout').classList.add('live');
@@ -150,6 +151,7 @@ function pickVisionSquare(avoid) {
 function nextVisionQuestion() {
   if (!Vision.running) return;
   clearVisionMarks();
+  setDock('visionPanel');
   $('visionFeedback').textContent = '';
 
   const white = Vision.orientation === 'white' ? true
@@ -249,6 +251,7 @@ function answerVision(given) {
     }
   }
   renderVisionScore();
+  setDock('visionPanel', right ? 'good' : 'bad');
   // A wrong answer is left on screen long enough to read; a right one is not,
   // because the reward for being right is another question.
   setTimeout(nextVisionQuestion, right ? 120 : 900);
@@ -271,6 +274,7 @@ async function finishVision() {
   $('visionOptions').innerHTML = '';
   $('visionFeedback').textContent = '';
   $('visionClock').textContent = '0.0s';
+  setDock('visionPanel');
 
   const key = `${Vision.mode}:${Vision.orientation}`;
   const previous = Vision.best[key] ?? 0;
@@ -285,6 +289,11 @@ async function finishVision() {
     : `${Vision.score} right out of ${Vision.asked} in ${Vision.seconds} seconds — ${rate}%.`
       + (beaten ? ` That is your best at this setting${previous ? `, past ${previous}` : ''}.` : ` Your best here is ${Vision.best[key] ?? 0}.`);
   renderVisionBest();
+  if (Vision.asked) {
+    renderFinish($('visionDone'), { title: beaten ? 'Your best yet' : 'Time', glyph: '♝', quiet: !Vision.score,
+      tiles: [[Vision.score, 'right'], [`${rate}%`, 'of those asked'], [Vision.best[key] ?? 0, 'your best']] });
+    window.scrollTo?.({ top: 0 });
+  }
 }
 
 function stopVision() {

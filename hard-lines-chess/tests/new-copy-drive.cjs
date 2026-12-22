@@ -32,7 +32,7 @@
 //   F. A DATABASE THE BROWSER HAS CLEARED IS SAID TO BE THAT, above every
 //      screen, and not passed off as a new copy until the person has said to
 //      carry on without it.
-const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -115,13 +115,13 @@ const PRETEND_APP = ({ file, arrived }) => {
       if (Array.isArray(script)) await page.addInitScript(script[0], script[1]); else await page.addInitScript(script);
     }
     await page.goto(base);
-    await page.waitForSelector('#tab-today', { timeout: 20000 });
+    await pastWelcome(page);
     await page.waitForFunction(() => typeof Backup !== 'undefined' && Backup.ready);
     return page;
   };
   const restarted = async (page, action) => {
     await Promise.all([page.waitForEvent('load'), action()]);
-    await page.waitForSelector('#tab-today', { timeout: 20000 });
+    await pastWelcome(page);
     await page.waitForFunction(() => typeof Backup !== 'undefined' && Backup.ready);
   };
   const reload = (page) => restarted(page, () => page.reload());

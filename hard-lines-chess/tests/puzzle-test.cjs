@@ -1,4 +1,4 @@
-const { launch, app, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, app, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 
 const GAME = '1. e4 e5 2. Qh5 Nc6 3. Qxe5+ Be7 4. Qxg7 Bf6 5. Qg3 d6 6. Nf3 Bg4 7. Be2 Qd7 8. O-O O-O-O 9. h3 Bxf3 10. Bxf3';
 
@@ -30,7 +30,7 @@ const GAME = '1. e4 e5 2. Qh5 Nc6 3. Qxe5+ Be7 4. Qxg7 Bf6 5. Qg3 d6 6. Nf3 Bg4 
   });
 
   await page.goto(app('hard-lines-chess.html'));
-  await page.waitForSelector('#tab-today');
+  await pastWelcome(page);
   await page.evaluate((pgn) => {
     localStorage.setItem('hardlines:history', JSON.stringify({
       bands: { 400: { w: 0, d: 0, l: 1 } },
@@ -38,7 +38,7 @@ const GAME = '1. e4 e5 2. Qh5 Nc6 3. Qxe5+ Be7 4. Qxg7 Bf6 5. Qg3 d6 6. Nf3 Bg4 
     }));
   }, GAME);
   await page.reload();
-  await page.waitForSelector('#tab-today');
+  await pastWelcome(page);
 
   const say = (k, v) => console.log(String(k).padEnd(30), v);
   await gotoSection(page, 'today');

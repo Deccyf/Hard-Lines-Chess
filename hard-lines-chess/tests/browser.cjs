@@ -41,12 +41,30 @@ module.exports.serve = serve;
  * honest about the nav actually working rather than reaching past it into
  * show().
  */
+async function pastWelcome(page) {
+  // The app is up, and a new copy's welcome — which has a phone to itself — is
+  // looked past. NOTHING IS STORED by it, so a copy with nothing in it still is one.
+  await page.waitForFunction(() => typeof App !== 'undefined' && App.ready, null, { timeout: 20000 });
+  await page.evaluate(() => { if (!welcomeDue()) return; App.course.profile = { skipped: true }; if (App.section === 'today') show('today'); });
+}
+module.exports.pastWelcome = pastWelcome;
+
 async function gotoSection(page, id) {
+  // A phone has no tabs up while something has the whole of it, and two screens
+  // have no tab at all: they are gone to as a button inside the app does it.
+  const shut = await page.evaluate((section) => typeof App !== 'undefined' && App.ready
+    && (!document.getElementById('tabs').getClientRects().length || Boolean(TUCKED[section])), id);
+  if (shut) { await page.evaluate((section) => show(section), id); return; }
   await page.evaluate((section) => {
     const group = GROUPS.find((g) => g.sections.includes(section));
     if (!group || group.sections.length === 1) return;
     document.getElementById('gtab-' + group.id).click();
   }, id);
+  // Its group may have opened on something under way, which has the screen.
+  if (await page.evaluate((section) => !document.getElementById('tab-' + section)?.getClientRects().length, id)) {
+    await page.evaluate((section) => show(section), id);
+    return;
+  }
   await page.click('#tab-' + id);
 }
 module.exports.gotoSection = gotoSection;
@@ -56,6 +74,7 @@ module.exports.gotoSection = gotoSection;
  * levels reached the way a thumb reaches them, not through a synthetic click.
  */
 async function tapSection(page, id) {
+  if (await page.evaluate((section) => App.ready && (!document.getElementById('tabs').getClientRects().length || Boolean(TUCKED[section])), id)) { await page.evaluate((section) => show(section), id); return; }
   const group = await page.evaluate((section) => {
     const g = GROUPS.find((x) => x.sections.includes(section));
     return g && g.sections.length > 1 ? 'gtab-' + g.id : null;

@@ -1,4 +1,4 @@
-const { launch, app, serve, DIST } = require('./browser.cjs');
+const { launch, app, serve, DIST, pastWelcome } = require('./browser.cjs');
 
 (async () => {
   const srv8201 = serve(DIST, 8201); await srv8201.ready;
@@ -9,7 +9,7 @@ const { launch, app, serve, DIST } = require('./browser.cjs');
   for (const [name, file] of [['fragment (old, published form)', 'hard-lines-chess.html'], ['standalone (what gets sent)', 'hard-lines-chess-app.html']]) {
     const page = await ctx.newPage();
     await page.goto(`http://127.0.0.1:8201/${file}`);
-    await page.waitForSelector('#tab-today', { timeout: 20000 });
+    await pastWelcome(page);
     const r = await page.evaluate(() => {
       const go = document.querySelector('.task-go');
       return {
@@ -28,7 +28,7 @@ const { launch, app, serve, DIST } = require('./browser.cjs');
   // The saved-copy protocols: the button must be absent, the sentence present.
   const page = await ctx.newPage();
   await page.goto('http://127.0.0.1:8201/hard-lines-chess-app.html');
-  await page.waitForSelector('#tab-today');
+  await pastWelcome(page);
   console.log('on http: button shown        ', await page.locator('#downloadRow').isVisible());
   const verdicts = await page.evaluate(() => ['file:', 'content:', 'blob:', 'android-app:', 'https:', 'http:']
     .map((p) => `${p}${['file:', 'content:', 'blob:', 'android-app:'].includes(p) ? 'saved' : 'offer'}`).join('  '));

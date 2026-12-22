@@ -11,7 +11,7 @@
 // download sits inside the worker's scope. So there are two rules now, and
 // this checks both — a non-HTML answer is never the shell, and a .apk is not
 // the worker's business at all.
-const { launch, serve, DIST } = require('./browser.cjs');
+const { launch, serve, DIST, pastWelcome } = require('./browser.cjs');
 const fs = require('fs');
 const path = require('path');
 
@@ -47,12 +47,12 @@ function check(what, got, want) {
   const base = 'http://127.0.0.1:8231/';
 
   await page.goto(base);
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   // The worker takes the shell on its first navigation through it, so reload
   // once it is controlling the page.
   await page.reload();
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   await page.waitForTimeout(400);
 
   // Read the cache from WHATEVER PAGE IS OPEN. Reading it after navigating
@@ -106,6 +106,7 @@ function check(what, got, want) {
   // back instead of the app. This is that, without the phone.
   await ctx.setOffline(true);
   await page.goto(base).catch(() => {});
+  await pastWelcome(page).catch(() => {});
   const offlineBody = await page.evaluate(() => document.body.innerText.slice(0, 200)).catch(() => '');
   const offline = await page.locator('#tab-today').isVisible().catch(() => false);
   check('app still loads offline', offline, true);

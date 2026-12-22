@@ -151,6 +151,7 @@ function resetWatch(keepMoves = false) {
   // pairing is drawn pushed the game most of a screen down — read once, in the
   // way ever after. The button stays; the paragraph goes.
   $('watchBlurb').hidden = true;
+  if (onPhone()) window.scrollTo?.({ top: 0 });
   renderWatch();
   explainWatchPly(0);
 }
@@ -266,6 +267,14 @@ function stopWatch() {
   const play = $('watchPlay'), pause = $('watchPause');
   if (play) play.hidden = false;
   if (pause) pause.hidden = true;
+}
+
+/** Put the game away, and the choice of games back. */
+function closeWatch() {
+  Watch.generation++;
+  stopWatch();
+  $('watchStage').hidden = true;
+  $('watchBlurb').hidden = false;
 }
 
 // ── saying what happened ───────────────────────────────────────────────────

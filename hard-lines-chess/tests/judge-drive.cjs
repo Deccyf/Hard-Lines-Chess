@@ -27,7 +27,7 @@
 //   7. RECKLESS JUDGES TOO, downloading itself first where it is not already
 //      here — and in the APK it says it cannot, and asks the network for none
 //      of it.
-const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 const path = require('path');
 
 const PORT = 8305;
@@ -62,7 +62,7 @@ const IMPORTED = [
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   await gotoSection(page, 'review');
 
   // ── 1. the choice ─────────────────────────────────────────────────────────
@@ -173,7 +173,7 @@ const IMPORTED = [
   // ── 1, again: the choice survives a reload ───────────────────────────────
   await page.selectOption('#reviewJudge', 'reckless');
   await page.reload();
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   await gotoSection(page, 'review');
   await page.waitForFunction(() => document.getElementById('reviewJudge').value === 'reckless', null, { timeout: 10000 }).catch(() => {});
   check('the choice survives a reload', await page.$eval('#reviewJudge', (s) => s.value), 'reckless');
@@ -195,7 +195,7 @@ const IMPORTED = [
   const apk = await apkCtx.newPage();
   apk.on('pageerror', (e) => errors.push(`apk: ${e.message}`));
   await apk.goto(base);
-  await apk.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(apk);
   await gotoSection(apk, 'review');
   await apk.selectOption('#reviewJudge', 'reckless');
   await apk.waitForFunction(() => /website/.test(document.getElementById('reviewJudgeNote').textContent), null, { timeout: 20000 });

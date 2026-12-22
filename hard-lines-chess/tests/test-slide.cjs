@@ -22,6 +22,7 @@ const { launch, app, serve, DIST, gotoSection } = require('./browser.cjs');
   });
 
   const t0 = Date.now();
+  await page.click('#playStart');
   await page.locator('#playBoard [data-sq="20"]').click();   // e2
   await page.locator('#playBoard [data-sq="52"]').click();   // e4
   // Catch the transform mid-flight.

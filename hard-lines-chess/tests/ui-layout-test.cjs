@@ -12,7 +12,7 @@
 //     times wider than it was tall.
 //   - The clock screen's setup panel said "there are no positions to run" in
 //     the middle of a run, because nothing asked it to say otherwise.
-const { launch, serve, DIST } = require('./browser.cjs');
+const { launch, serve, DIST, pastWelcome } = require('./browser.cjs');
 
 const PHONE = { width: 390, height: 844 };
 
@@ -33,7 +33,7 @@ const PHONE = { width: 390, height: 844 };
   };
 
   await page.goto('http://127.0.0.1:8291/hard-lines-chess-app.html');
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
 
   /** Is this element inside the first screenful, without scrolling? */
   const aboveTheFold = async (selector) => page.evaluate((sel) => {

@@ -1662,6 +1662,7 @@ function renderDrills() {
   if (Drill.current) return;
   const due = dueDrills();
   $('drillEmpty').hidden = App.drills.items.length > 0;
+  $('drillEmptyRow').hidden = App.drills.items.length > 0;
   // THE CATCH-UP BUTTON, only when there is something to catch up on.
   const owed = drillsOwed().length;
   $('drillCatchUp').hidden = owed === 0;
@@ -1702,6 +1703,7 @@ function startDrill() {
   $('drillLegend').hidden = true;
   $('drillPrompt').textContent = 'You played ' + Drill.current.played + ' here. Find something better.';
   $('drillAnswer').textContent = '';
+  setDock('drillDock');
   $('drillNext').hidden = true;
   $('drillExplore').hidden = true;
   $('drillAskWhy').hidden = true;
@@ -1727,6 +1729,8 @@ async function onDrillMove({ move, san }) {
   $('drillAnswer').textContent = correct
     ? `Yes — ${Drill.current.best.san} is what ${who} wanted.`
     : `Not quite. ${who.replace(/^./, (c) => c.toUpperCase())} wanted ${Drill.current.best.san}; you played ${san}.`;
+  setDock('drillDock', correct ? 'good' : 'bad');
+  if (correct) Sound.good(); else Sound.bad();
   $('drillNext').hidden = false;
   $('drillExplore').hidden = false;
   $('drillExplore').onclick = () => openPractice(Drill.current.fen, { arrows });
@@ -2302,6 +2306,38 @@ function renderProgressChart(games) {
   return panel;
 }
 
+/** What this screen will have on it, and the two ways to get there. */
+function progressToCome() {
+  const panel = el('div', 'panel');
+  panel.appendChild(el('h3', null, 'What will be here'));
+  const list = el('div', 'to-come');
+  for (const [glyph, name, note] of [
+    ['♜', 'Accuracy, game by game', 'And whether the line is going up.'],
+    ['♞', 'What goes wrong most', 'Loose pieces, forks, missed mates: counted.'],
+    ['♛', 'How much each mistake costs', 'And in which part of the game.'],
+  ]) {
+    const row = el('div', 'to-come-row');
+    const tile = el('span', 'sqr', glyph + '\uFE0E');
+    tile.setAttribute('aria-hidden', 'true');
+    row.appendChild(tile);
+    const words = el('span', 'task-words');
+    words.appendChild(el('span', 'task-title', name));
+    words.appendChild(el('span', 'task-note', note));
+    row.appendChild(words);
+    list.appendChild(row);
+  }
+  panel.appendChild(list);
+  const row = el('div', 'row');
+  for (const [text, to, primary] of [['Play a game', 'play', true], ['Bring in my games', 'review', false]]) {
+    const b = el('button', primary ? 'btn primary' : 'btn', text);
+    b.type = 'button';
+    b.dataset.show = to;
+    row.appendChild(b);
+  }
+  panel.appendChild(row);
+  return panel;
+}
+
 function renderProgress() {
   const box = $('progressOut');
   box.innerHTML = '';
@@ -2354,6 +2390,7 @@ function renderProgress() {
     box.appendChild(el('p', 'note', waiting
       ? `${waiting} imported ${waiting === 1 ? 'game is' : 'games are'} stored${where} and none of them has been reviewed yet. Review one and this fills in: how often each kind of mistake shows up, and whether it is getting rarer.`
       : `Review a game${where} and this fills in: how often each kind of mistake shows up, and whether it is getting rarer.`));
+    if (!where) box.appendChild(progressToCome());
     // AN EMPTY PAGE IN AN EMPTY COPY IS NOT A LOST HISTORY, and this is the
     // page somebody looks at to find out which. Today says how a history is
     // brought here from another copy; this says there is such a thing.

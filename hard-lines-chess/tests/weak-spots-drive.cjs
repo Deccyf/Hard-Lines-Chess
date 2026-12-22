@@ -33,7 +33,7 @@
 //   - all of it is still there after a reload, and is in a backup;
 //   - a pack that cannot be fetched, or is not the one its description is of,
 //     is said to be so, and asked for again next time.
-const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 const path = require('path');
 
 const PORT = 8331;
@@ -121,7 +121,7 @@ const STAND_IN = (packs) => {
     if (v === null) localStorage.removeItem(`test:${n}`); else localStorage.setItem(`test:${n}`, v);
   }, [name, value]);
   const up = async () => {
-    await page.waitForSelector('#tab-today', { timeout: 20000 });
+    await pastWelcome(page);
     await page.waitForFunction(() => typeof Weak !== 'undefined' && Weak.about !== undefined, null, { timeout: 20000 });
     // The same shuffle and the same picks every run.
     await page.evaluate(() => { let seed = 5; Weak.rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; });
@@ -204,7 +204,7 @@ const STAND_IN = (packs) => {
   await gotoSection(page, 'weak');
   await page.waitForFunction(() => Weak.pack, null, { timeout: 10000 });
   check('B: the screen says how many there are to choose from', await text('weakNote'), `${PACKS.usual.about.count} puzzles to choose from.`);
-  check('B: and that they are a mix, and why', (await text('weakAims')).includes('None of your games has been analysed yet, so these are a mix of everything.'), true);
+  check('B: and that they are a mix, and why', (await text('weakAims')).includes('A mix of everything, until some of your games have been analysed.'), true);
   check('B: the level starts at 1000', (await text('weakHead')).startsWith('Your level on these1000'), true);
 
   await start();
@@ -470,7 +470,7 @@ const STAND_IN = (packs) => {
   const file = await ctx.newPage();
   file.on('pageerror', (e) => errors.push(e.message));
   await file.goto(`file://${path.join(DIST, 'hard-lines-chess-app.html')}`);
-  await file.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(file);
   await file.waitForFunction(() => Weak.about !== undefined);
   check('I: a copy opened from a file does not ask for the pack at all', await file.evaluate(() => localStorage.getItem('test:asked')), null);
   await gotoSection(file, 'weak');

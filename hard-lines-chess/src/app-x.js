@@ -106,10 +106,97 @@ function renderTrail(box, steps) {
 
 // ── a lesson has the whole screen ──────────────────────────────────────────
 
+const PHONE = window.matchMedia?.('(max-width: 859px)') ?? { matches: false };
+const onPhone = () => PHONE.matches;
+
+/**
+ * What else has the whole of a phone while it is going on: whether it is, how
+ * to leave it, and how far through it is or what to call it. A WIDE SCREEN
+ * KEEPS ITS MENUS, there being room for both.
+ */
+const FOCUS = {
+  play: { on: () => Play.stage !== 'setup', leave: () => setPlayStage('setup'), name: () => opponentName(Play.game.band) },
+  puzzles: { on: () => Boolean(Puzzles.current), leave: () => { Puzzles.current = null; renderPuzzles(); }, name: () => 'Puzzles' },
+  weak: { on: () => Boolean(Weak.current), leave: () => stopWeakSet(), share: () => Weak.set.at / Weak.set.slots.length },
+  drills: { on: () => Boolean(Drill.current), leave: () => { Drill.current = null; renderDrills(); }, name: () => 'Drills' },
+  endgames: { on: () => Boolean(Endgames.current), leave: () => closeEndgame(), name: () => 'Endgames' },
+  storm: { on: () => Storm.running, leave: () => stopStorm(), name: () => 'Against the clock' },
+  vision: { on: () => Vision.running, leave: () => stopVision(), name: () => 'Board vision' },
+  watch: { on: () => !$('watchStage').hidden, leave: () => closeWatch(), name: () => Watch.title ?? '' },
+};
+
 /** Called whenever a lesson opens or closes, and whenever the section changes. */
 function syncLessonScreen() {
-  const on = (App.section === 'openings' && Path.where === 'lesson') || (App.section === 'course' && Boolean(Course.mode));
-  document.body.classList.toggle('lesson-on', on);
+  const lesson = (App.section === 'openings' && Path.where === 'lesson') || (App.section === 'course' && Boolean(Course.mode));
+  const focus = App.ready && FOCUS[App.section]?.on() ? FOCUS[App.section] : null;
+  const body = document.body.classList;
+  body.toggle('lesson-on', lesson);
+  // It begins at its top, wherever the list it was picked from had got to.
+  if (focus && !body.contains('focus-on') && onPhone()) window.scrollTo?.({ top: 0 });
+  body.toggle('focus-on', Boolean(focus));
+  // Today's session has a bar of its own, with its own way out.
+  body.toggle('in-session', Session.running);
+  body.toggle('welcome-on', App.ready && App.section === 'today' && welcomeDue());
+  if (!focus) return;
+  const share = focus.share?.();
+  $('focusBar').hidden = share === undefined;
+  if (share !== undefined) $('focusFill').style.width = `${Math.round(share * 100)}%`;
+  $('focusName').textContent = focus.name?.() ?? '';
+}
+
+/**
+ * Practice starts and stops in a dozen places, and each of them already shows
+ * or hides its board. So that is what is watched, rather than a call to
+ * remember in every one.
+ */
+function setupFocus() {
+  const watch = new MutationObserver(syncLessonScreen);
+  for (const id of ['puzzleBoardWrap', 'weakBoardWrap', 'drillBoardWrap', 'endgameBoardWrap', 'stormSetup', 'visionSetup', 'watchStage', 'sessionBar']) {
+    watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  }
+  watch.observe($('weakWhere'), { childList: true });
+  $('focusLeave').addEventListener('click', () => { FOCUS[App.section]?.leave(); syncLessonScreen(); window.scrollTo?.({ top: 0 }); });
+  document.addEventListener('click', (e) => {
+    const to = e.target.closest?.('[data-show]')?.dataset.show;
+    if (to) show(to);
+  });
+  $('playMore').open = !onPhone();
+  $('playStart').addEventListener('click', () => {
+    if (playUnderWay() && !confirmAbandon('Play')) return;
+    setPlayStage('game');
+    newPlayGame();
+    window.scrollTo?.({ top: 0 });
+  });
+  $('playResume').addEventListener('click', () => { setPlayStage(Play.over ? 'over' : 'game'); window.scrollTo?.({ top: 0 }); });
+  $('playChange').addEventListener('click', () => { setPlayStage('setup'); window.scrollTo?.({ top: 0 }); });
+}
+
+// ── Play: choosing, playing, and what it came to ───────────────────────────
+
+/** Whether you have made a move in a game that is not over. */
+const playUnderWay = () => !Play.over && Play.moves.length > (Play.myColour === WHITE ? 0 : 1);
+
+/**
+ * On a phone a game is chosen first and then begun. Until it is, nothing is
+ * running: no clock, and no opponent moving on a board nobody can see.
+ */
+const playWaiting = () => onPhone() && Play.stage === 'setup';
+
+function setPlayStage(stage) {
+  Play.stage = stage;
+  $('section-play').dataset.stage = stage;
+  $('playResume').hidden = !playUnderWay();
+  syncLessonScreen();
+}
+
+function renderPlayDone(result, head, body) {
+  renderFinish($('playDone'), {
+    title: { w: 'You won', l: 'You lost', d: 'A draw' }[result], sub: head === 'You lost' || head === 'You won' ? body : `${head}. ${body}`,
+    glyph: { w: '♛', l: '♟', d: '♚' }[result], quiet: result !== 'w',
+    tiles: [[Math.ceil(Play.moves.length / 2), Play.moves.length > 2 ? 'moves' : 'move'], [Play.game.band.maia ?? bandLabelFor(Play.game.band.elo), 'opponent'], daysTile()],
+  });
+  if (result === 'w') Sound.good();
+  if (onPhone() && App.section === 'play') window.scrollTo?.({ top: 0 });
 }
 
 /** The bar along the bottom: 'good', 'bad' or nothing yet. */
@@ -122,7 +209,7 @@ function setDock(id, tone = '') {
 // ── the finish ─────────────────────────────────────────────────────────────
 
 /** @param tiles [[number, words], …] — `plain` leaves the piece and the paper out. */
-function renderFinish(box, { title, glyph = '♛', tiles, sad = false, plain = false }) {
+function renderFinish(box, { title, sub = '', glyph = '♛', tiles, sad = false, plain = false, quiet = false }) {
   box.innerHTML = '';
   box.hidden = false;
   if (!plain) {
@@ -131,15 +218,16 @@ function renderFinish(box, { title, glyph = '♛', tiles, sad = false, plain = f
     box.appendChild(piece);
   }
   box.appendChild(el('h2', null, title));
+  if (sub) box.appendChild(el('p', 'finish-sub', sub));
   const grid = el('div', 'finish-tiles');
   for (const [n, words] of tiles) {
     const t = el('div');
-    t.appendChild(el('b', null, String(n)));
+    t.appendChild(el('b', String(n).length > 5 ? 'long' : null, String(n)));
     t.appendChild(el('span', null, words));
     grid.appendChild(t);
   }
   box.appendChild(grid);
-  if (!sad && !plain) throwPaper(box);
+  if (!sad && !plain && !quiet) throwPaper(box);
 }
 
 function throwPaper(box) {

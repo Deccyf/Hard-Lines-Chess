@@ -12,7 +12,7 @@
 //
 // The bar is zero. Any uncaught error, any failed console assertion, on any
 // screen, with or without data, fails this.
-const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 
 // A game the engine really played, so review has something legal to walk.
 const PGN = require('fs').readFileSync('selfplay.json', 'utf8');
@@ -44,7 +44,7 @@ const PGN = require('fs').readFileSync('selfplay.json', 'utf8');
   const failures = [];
 
   await page.goto('http://127.0.0.1:8279/hard-lines-chess-app.html');
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
 
   // ── round one: every screen, with nothing stored ─────────────────────────
   const sections = await page.evaluate(() => SECTIONS.map(([id]) => id));

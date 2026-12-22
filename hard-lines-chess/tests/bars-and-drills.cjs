@@ -15,7 +15,7 @@
 //    walking thirty-six games produced two hundred and thirty-one mistakes and
 //    not one drill. Nothing tested the path from a walked game to a drill,
 //    because every test that made a drill pressed the button.
-const { launch, serve, DIST, gotoSection } = require('./browser.cjs');
+const { launch, serve, DIST, gotoSection, pastWelcome } = require('./browser.cjs');
 const FULL = JSON.parse(require('fs').readFileSync('selfplay.json', 'utf8')).pgn;
 
 (async () => {
@@ -35,7 +35,7 @@ const FULL = JSON.parse(require('fs').readFileSync('selfplay.json', 'utf8')).pgn
   };
 
   await page.goto('http://127.0.0.1:8287/hard-lines-chess-app.html');
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
 
   // ── 1. every bar fill fits its track ─────────────────────────────────────
   await page.evaluate(() => {

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.12.0 — 2026-12-22
+
+### One thing at a time
+- **The welcome is one question at a time**, with a phone to itself, and leads
+  into the first lesson. It can be looked past, and is not asked again.
+- **On a phone a game is chosen and then begun.** Opponent, clock and colour
+  first; then the board, the moves and a few buttons. No clock runs and nothing
+  moves until then. A game can be left and gone back to.
+- **A game ends on a finish**: won or lost, then your best moment, your biggest
+  mistake to try again, and what to practise. With reviews switched off, it is a
+  button.
+- **Puzzles, drills, endgames, weak spots, timed rounds and games being watched**
+  have the whole phone while they last, with the question over the board and the
+  bar along the bottom that says right or wrong. Next is always on the screen.
+- **Timed rounds and sets of puzzles** say what they came to.
+- **Learn has four tabs, not six.** Notation and Board vision are in the course.
+- **Fewer words.** Weak spots, the timed rounds, Watch, Settings and Play say what
+  to do in a line, with the rest a tap away.
+- **Nothing yet is not a dead end.** Progress, Drills and Puzzles say what will be
+  there and how to start it.
+- A wide screen keeps its menus, and the board beside the choices.
+
 ## 1.11.0 — 2026-12-22
 
 ### A new look

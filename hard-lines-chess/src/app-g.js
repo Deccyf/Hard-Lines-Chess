@@ -228,7 +228,7 @@ function renderClocks() {
 /** The display ticks; only a completed move decides that time has run out. */
 function startClockTick() {
   stopClockTick();
-  if (!clockOn()) return;
+  if (!clockOn() || playWaiting()) return;
   Play.clock.startedAt = Date.now();
   Play.clock.ticker = setInterval(() => {
     if (Play.over) return;

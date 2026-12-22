@@ -60,12 +60,14 @@ function buildSubTabs(group, section) {
   wrap.hidden = group.sections.length < 2;
   nav.innerHTML = '';
   if (wrap.hidden) return;
+  const at = TUCKED[section] ?? section;
   for (const id of group.sections) {
+    if (TUCKED[id]) continue;
     const btn = el('button', 'tab subtab', sectionLabel(id));
     btn.id = 'tab-' + id;
     btn.type = 'button';
-    btn.classList.toggle('on', id === section);
-    btn.setAttribute('aria-current', id === section ? 'page' : 'false');
+    btn.classList.toggle('on', id === at);
+    btn.setAttribute('aria-current', id === at ? 'page' : 'false');
     btn.addEventListener('click', () => show(id));
     nav.appendChild(btn);
   }
@@ -300,6 +302,7 @@ async function boot() {
 
   // Endgames
   $('endgameNext').addEventListener('click', closeEndgame);
+  $('endgameAgain').addEventListener('click', () => startEndgame(Endgames.current));
   $('endgameTakeBack').addEventListener('click', takeBackEndgame);
   renderEndgames();
 
@@ -441,6 +444,7 @@ async function boot() {
   setupLearning();
   setupCourse();
   setupPath();
+  setupFocus();
   newPlayGame();
   // Today, unless a tab was tapped while all this was going on.
   App.ready = true;

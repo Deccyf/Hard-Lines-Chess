@@ -159,6 +159,18 @@ sets its own over it. White is read on every hue in both themes, so a new one ha
 to be dark enough: `tests/look-drive.cjs` measures the contrast on every screen,
 and that nothing runs off the side of a phone 360 wide.
 
+### What has the screen
+
+On a phone (under 860 wide) whatever is under way takes all of it. `FOCUS` in
+`src/app-x.js` lists what does — a game, each kind of practice, a game being
+watched — with whether it is on, how to leave it and what to call it, and
+`syncLessonScreen()` puts `focus-on` on the body. Practice shows and hides its
+own board, so that is what is watched for; a new kind needs an entry in the
+list, its id in `setupFocus()` and `class="focus-part"` on what stays up. The
+hiding is all in the styles, inside the media query, so a wide screen is as it
+was. `Play.stage` is `setup`, `game` or `over`. `tests/focus-drive.cjs` goes
+through every one of them.
+
 ## Two rules
 
 **The engine is the source of truth. The model is the narrator.**
@@ -921,7 +933,7 @@ npm test               # 33 node suites: perft, motifs, the move explainer, Reck
                        # the Android app's file handling (needs a Java compiler),
                        # evaluation symmetry, the fast paths against the long
                        # way round, repeatability, interface vocabulary
-npm run test:browser   # 65 Playwright drivers against dist/
+npm run test:browser   # 66 Playwright drivers against dist/
 npm run verify:openings
 ```
 

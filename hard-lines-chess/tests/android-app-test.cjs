@@ -9,7 +9,7 @@
 //
 // The marker is written in MainActivity.java and read by IN_ANDROID_APP in
 // src/app-a.js. If either moves, this fails.
-const { launch, serve, DIST } = require('./browser.cjs');
+const { launch, serve, DIST, pastWelcome } = require('./browser.cjs');
 
 const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 '
   + '(KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36 HardLinesAndroid/1.0.0';
@@ -29,7 +29,7 @@ async function read(browser, url, userAgent) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
-  await page.waitForSelector('#tab-today', { timeout: 20000 });
+  await pastWelcome(page);
   // setupInstall() runs during boot; the manifest link is injected there.
   await page.waitForTimeout(600);
   const state = {

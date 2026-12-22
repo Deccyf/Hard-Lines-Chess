@@ -123,7 +123,7 @@ const el = (tag, className, text) => {
 
 const SECTIONS = [
   ['today', 'Today'],
-  ['course', 'Start here'],
+  ['course', 'Course'],
   ['play', 'Play'],
   ['board', 'Analysis'],
   ['openings', 'Openings'],
@@ -168,6 +168,12 @@ const GROUPS = [
   { id: 'you', label: 'Profile', sections: ['progress', 'settings'] },
 ];
 
+/**
+ * Screens reached from another one rather than by a tab of their own: six tabs
+ * in a row were six things to choose between before anything had been learnt.
+ */
+const TUCKED = { notation: 'course', vision: 'course' };
+
 const sectionLabel = (id) => SECTIONS.find(([s]) => s === id)?.[1] ?? id;
 const groupOf = (section) => GROUPS.find((g) => g.sections.includes(section)) ?? GROUPS[0];
 /** Where you were last inside each group, so coming back does not reset you. */
@@ -195,6 +201,7 @@ function show(section) {
   }
   syncLessonScreen();
   renderTopStats();
+  for (const id of ['stormDone', 'visionDone', 'weakDone']) $(id).hidden = true;
   // TAPPED WHILE THE APP IS STILL STARTING: that is where it will open, and it
   // is drawn then, from what is stored rather than from nothing.
   if (!App.ready) return;
@@ -420,6 +427,7 @@ const Play = {
   // from these when it starts. Changing the band select mid-game used to
   // change the opponent mid-game and file the result under whichever band the
   // select showed at the end.
+  stage: 'setup',      // 'setup' | 'game' | 'over': what a phone shows of this screen
   opening: null,       // the id of an opening being practised against the computer
   band: BANDS[4],
   myColour: WHITE,
@@ -539,6 +547,10 @@ function newPlayGame(fen = null) {
   Play.moves = [];
   Play.over = null;
   Play.lastEval = null;
+  $('playDone').hidden = true;
+  $('playReview').hidden = true;
+  // A position brought here is there to be played; and after a game, so is the next.
+  if (fen || Play.stage === 'over') setPlayStage('game');
   App.engine.reset();
   $('playEval').textContent = '—';
   renderPlainEval(null);
@@ -549,7 +561,7 @@ function newPlayGame(fen = null) {
   renderClocks();
   startClockTick();
   if (Play.view.board.outcome()) { finishPlay(Play.view.board.outcome() === 'checkmate' ? (Play.view.board.turn === Play.myColour ? 'checkmate_loss' : 'checkmate_win') : Play.view.board.outcome()); return; }
-  if (Play.view.board.turn !== Play.myColour) engineMove();
+  if (Play.view.board.turn !== Play.myColour && !playWaiting()) engineMove();
 }
 
 function renderPlayStatus() {
@@ -686,6 +698,8 @@ async function finishPlay(key) {
   renderPlayStatus();
   renderClocks();
   $('playAfter').hidden = false;
+  setPlayStage('over');
+  renderPlayDone(result, head, body);
 
   // A TEACHING GAME IS NOT A GAME AGAINST THE BAND EITHER, and it goes in its
   // own list rather than the record — never into the games the puzzle scan
@@ -736,7 +750,10 @@ async function finishPlay(key) {
   if (generation !== Play.generation) return;
   refreshBook();
   // Reviewed when it ends, if that is switched on: three cards under the board.
-  if (App.prefs.autoReview && record.plies >= 4) await reviewFinishedGame(record);
+  if (record.plies < 4) return;
+  if (App.prefs.autoReview) { await reviewFinishedGame(record); return; }
+  $('playReview').hidden = false;
+  $('playReview').onclick = () => { $('playReview').hidden = true; reviewFinishedGame(record); };
 }
 
 function onPlayerMove({ move, san, warned = false }) {

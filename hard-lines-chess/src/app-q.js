@@ -210,10 +210,11 @@ function renderWeakHead() {
       <div><span class="k">Your level on these</span><span class="v">${App.weak.level}</span></div>
       <div><span class="k">Solved first time</span><span class="v">${fresh.length ? `${solved}/${fresh.length}` : '—'}</span></div>
     </div>
-    <p class="note">${App.weak.counted
+`;
+  $('weakLevelNote').textContent = (App.weak.counted
     ? 'Every puzzle has a rating, from how thousands of people did on it. Your level is on the same scale: it goes up when you solve one and down when you miss, further when the result was a surprise.'
-    : 'Every puzzle has a rating, from how thousands of people did on it. Your level starts at 1000 and finds its place over the first ten or so.'}
-    It is a level on these puzzles, and says nothing about a rating anywhere else.</p>`;
+    : 'Every puzzle has a rating, from how thousands of people did on it. Your level starts at 1000 and finds its place over the first ten or so.')
+    + ' It is a level on these puzzles, and says nothing about a rating anywhere else.';
 }
 
 function renderWeakAims() {
@@ -223,7 +224,7 @@ function renderWeakAims() {
   box.appendChild(el('h3', null, 'What they are aimed at'));
 
   if (!found.games) {
-    box.appendChild(el('p', 'note', 'None of your games has been analysed yet, so these are a mix of everything. Analyse some, and most of each ten will be aimed at what goes wrong in them.'));
+    box.appendChild(el('p', 'note', 'A mix of everything, until some of your games have been analysed. Then most of each ten is aimed at what goes wrong in them.'));
     return;
   }
   const span = `your last ${found.games === 1 ? 'analysed game' : `${found.games} analysed games`}`;
@@ -255,6 +256,7 @@ function renderWeakAims() {
 // ── a set ──────────────────────────────────────────────────────────────────
 
 async function startWeakSet({ size = WEAK_SET_SIZE } = {}) {
+  $('weakDone').hidden = true;
   if (Weak.current) return;
   const note = $('weakNote');
   $('weakStart').hidden = true;
@@ -343,6 +345,7 @@ function nextWeakPuzzle() {
   $('weakExplore').hidden = true;
   $('weakAskWhy').hidden = true;
   $('weakAnswer').textContent = '';
+  setDock('weakDock');
 
   const Side = opened.side === 'white' ? 'White' : 'Black';
   const what = given.kind === 'again' ? 'one you missed before'
@@ -394,6 +397,7 @@ function onWeakMove({ move, san, uci }) {
     const allowed = wrongMoveWords(step.fen, uci, san);
     $('weakAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look, ask for a hint, or ask for the answer — this one counts as missed either way.`;
     if (typeof Sound !== 'undefined') Sound.bad();
+    setDock('weakDock', 'bad');
     return;
   }
 
@@ -407,6 +411,7 @@ function onWeakMove({ move, san, uci }) {
   cur.step += 2;
   Weak.view.interactive = false;
   $('weakAnswer').textContent = '';
+  setDock('weakDock');
   $('weakPrompt').textContent = `Yes, ${san}. They answer ${reply.san}. And now?`;
   const turn = Weak.turn;
   setTimeout(() => {
@@ -488,6 +493,7 @@ async function finishWeakPuzzle() {
   const why = (opened.themes ?? []).some((t) => t.startsWith('mateIn')) ? '' : puzzleWhy(opened);
   $('weakAnswer').textContent = `${head}${cur.shown ? line : ''}${was}${why ? ` ${why}` : ''}${level}${back}`;
   if (typeof Sound !== 'undefined') { if (solved) Sound.good(); else Sound.bad(); }
+  setDock('weakDock', solved ? 'good' : (cur.shown ? 'bad' : ''));
   $('weakPrompt').textContent = solved ? 'That is the one.' : (cur.shown ? 'Here is the answer.' : 'That is the one.');
 
   const lastOfSet = Weak.set.at >= Weak.set.slots.length - 1;
@@ -553,6 +559,12 @@ function endWeakSet({ ranOut = false, stopped = false } = {}) {
   // A set that was part of today's session hands on to the session's next part.
   if (!stopped && sessionPartOver('weak', 0)) return saved;
   renderWeak();
+  if (set?.results.length) {
+    const solved = set.results.filter((r) => r.ok).length;
+    renderFinish($('weakDone'), { title: stopped ? 'Stopped there' : 'Set done', glyph: '♞', plain: stopped,
+      tiles: [[`${solved}/${set.results.length}`, 'first time'], [App.weak.level, 'your level'], daysTile()] });
+    window.scrollTo?.({ top: 0 });
+  }
   return saved;
 }
 
