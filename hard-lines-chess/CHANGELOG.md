@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.1 — 2026-12-22
+
+- A link to the website shows a picture, the name and what it is, where it is shared.
+
 ## 1.13.0 — 2026-12-22
 
 ### Lessons you can listen to

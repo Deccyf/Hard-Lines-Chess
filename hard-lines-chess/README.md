@@ -939,7 +939,7 @@ again by Puzzles.
 
 ```
 npm install            # playwright, for the browser drivers
-npm test               # 35 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
+npm test               # 36 node suites: perft, motifs, the move explainer, Reckless, the judges, traps,
                        # mate cap, multi-line search, the solved table, endgame
                        # and opening prose, notation, clocks, the stored areas,
                        # the weak-spot puzzles and the tool that makes their pack,

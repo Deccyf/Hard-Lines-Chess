@@ -140,7 +140,20 @@ print('built', standalone, '(standalone, for sending)')
 # manifest it can link, and a service worker, which cannot live inside a single
 # file because a worker has to be fetched from its own URL on the same origin.
 # Everything else is identical, and the app runs exactly the same without them.
-pwa_index = document('<link rel="manifest" href="manifest.webmanifest">\n')
+# WHAT A SHARED LINK SHOWS. WhatsApp and the rest read these from the page
+# without running it, and need the picture's whole address. Only the website
+# has them: nobody is sent a link to the inside of an app. The picture is drawn
+# by tools/make-card.cjs.
+SITE = 'https://deccyf.github.io/Hard-Lines-Chess/'
+_about = 'Learn openings, tactics and endgames, with practice from your own games. Free, no account, and it works offline.'
+CARD = ''.join(f'<meta {kind}="{name}" content="{value}">\n' for kind, name, value in [
+    ('name', 'description', _about),
+    ('property', 'og:type', 'website'), ('property', 'og:site_name', 'Hard Lines Chess'), ('property', 'og:title', 'Hard Lines Chess'),
+    ('property', 'og:description', _about), ('property', 'og:url', SITE), ('property', 'og:image', SITE + 'card.png'),
+    ('property', 'og:image:type', 'image/png'), ('property', 'og:image:width', '1200'), ('property', 'og:image:height', '630'),
+    ('property', 'og:image:alt', 'A chessboard with the bishop going to c4, beside the name Hard Lines Chess'),
+    ('name', 'twitter:card', 'summary_large_image')])
+pwa_index = document('<link rel="manifest" href="manifest.webmanifest">\n' + CARD)
 open('dist/pwa/index.html', 'w').write(pwa_index)
 
 # ── the lessons' voice, beside the page ────────────────────────────────────
