@@ -68,7 +68,8 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
   await page.waitForSelector('#playReview:not([hidden])');
   await page.click('#playReview');
   await page.waitForFunction(() => document.querySelector('#playSummary .summary-card, #playSummary .note:not(:empty)') && !/Reviewing/.test(document.getElementById('playSummary').textContent), null, { timeout: 60000 });
-  ok('and is reviewed when asked, for somebody who has that off', (await page.locator('#playSummary .summary-card').count()) >= 2, await text('#playSummary'));
+  // One card is always there. The others are not, in two moves against an opponent that plays as it likes.
+  ok('and is reviewed when asked, for somebody who has that off', /Your biggest mistake/.test(await text('#playSummary')), await text('#playSummary'));
   await page.click('#playNew');
   ok('another starts at once', await page.evaluate(() => Play.stage === 'game' && !Play.over && !Play.moves.length));
   await page.click('#focusLeave');
