@@ -1084,6 +1084,18 @@
     .welcome-on .welcome .path-options .btn { min-height: 58px; }
     .welcome-on .welcome-links { margin-top: auto; padding-bottom: 20px; justify-content: center; }
   }
+
+  /* ── read aloud ────────────────────────────────────────────────────── */
+  .voice { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px 0 8px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  .voice[hidden] { display: none; }
+  .voice svg { width: 22px; height: 22px; fill: currentColor; }
+  .voice .wave { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .voice.on { background: var(--hue); border-color: var(--hue); color: #fff; }
+  button.say-piece { border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+  .said { border-radius: 5px; transition: background .15s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .said.saying { background: color-mix(in srgb, var(--mark) 45%, transparent); }
+  .sq.lit::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--threat) 42%, transparent); box-shadow: inset 0 0 0 3px var(--threat); pointer-events: none; animation: lit-in .25s ease-out; }
+  @keyframes lit-in { from { opacity: 0; } }
 </style>
 
 </head>
@@ -1200,10 +1212,11 @@
       <div class="path-top">
         <button class="lesson-x" id="courseBack" type="button" aria-label="Back to the course">✕</button>
         <div class="progress"><span id="courseFill"></span></div>
+        <button class="voice" type="button" hidden></button>
       </div>
       <div class="finish" id="courseDone" hidden></div>
       <div class="say">
-        <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+        <button class="say-piece" id="coursePiece" type="button" aria-label="Say it again">♟&#xFE0E;</button>
         <div class="say-words">
           <p class="task-kind"><span id="courseStageName"></span> · <span id="courseLessonTitle"></span></p>
           <p class="say-ask" id="coursePrompt"></p>
@@ -1534,10 +1547,11 @@
         <div class="progress" role="progressbar" aria-label="How far through the lesson" aria-valuemin="0" aria-valuemax="100" id="pathBar"><span id="pathFill"></span></div>
         <span class="path-streak" id="pathStreak" aria-live="polite" hidden></span>
         <span class="path-lives" id="pathLives" hidden></span>
+        <button class="voice" type="button" hidden></button>
       </div>
       <div class="finish" id="pathDone" hidden></div>
       <div class="say">
-        <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+        <button class="say-piece" id="pathPiece" type="button" aria-label="Say it again">♟&#xFE0E;</button>
         <div class="say-words">
           <p class="task-kind" id="pathKind"></p>
           <p class="say-ask" id="pathAsk"></p>
@@ -2286,6 +2300,8 @@
           <h2>Learning</h2>
           <div class="toggles">
             <label class="toggle"><input type="checkbox" id="settingPlain"><span>Plain words<small>Say how far ahead somebody is in pieces as well as points: "about a rook's worth".</small></span></label>
+            <label class="toggle" id="settingVoiceRow"><input type="checkbox" id="settingVoice"><span>Read lessons aloud<small>In this device's own voice, with the squares it mentions lit up. Nothing is sent anywhere.</small></span></label>
+            <div class="seg-row" id="settingPaceRow" hidden><span class="seg-label">Speed</span><div class="segmented" id="settingPace" role="group" aria-label="Reading speed"><button class="seg" type="button" data-pace="slow">Slow</button><button class="seg" type="button" data-pace="normal">Normal</button><button class="seg" type="button" data-pace="fast">Fast</button></div></div>
             <label class="toggle"><input type="checkbox" id="settingSound"><span>Sounds<small>A click for a move, a knock for a capture, and a note for a right or wrong answer.</small></span></label>
           </div>
         </div>
@@ -3652,7 +3668,7 @@ const OPENINGS = [
       "Black claims the same amount of space and stops you playing d4 for free. From here it is a straight fight over the four squares in the middle.",
       "Attack the e5 pawn immediately, so Black has to spend a move defending instead of doing what they wanted - and the knight is heading for its best square anyway.",
       "The natural reply: it defends e5 and develops a knight to its best square in one go. A queen or a bishop on d6 could also hold the pawn, but only this move costs nothing.",
-      "Your bishop takes aim at f7: the one square in Black's camp that only their king defends. It is the square you keep losing games to, now pointing the other way.",
+      "Your bishop takes aim at f7: the one square in Black's camp that only their king defends. It is where so many quick games are lost, and this time you are the one aiming at it.",
       "Black mirrors you and aims at your f2. From now on, before you move anything near your own king, check what that bishop can see.",
       "A quiet-looking pawn move with a large idea behind it: when you eventually play d4, a pawn will be backing it up rather than a piece. The cost is real - your queen's knight can no longer use c3.",
       "Black develops and attacks your e4 pawn. Ignore it and you are a pawn down for nothing, so this move decides what you play next.",
@@ -27657,7 +27673,9 @@ function showLessonFrame(lesson) {
   syncLessonScreen();
   $('courseStageName').textContent = stage ? stage.title : 'Placement';
   $('courseLessonTitle').textContent = lesson.title;
-  $('courseIdea').textContent = lesson.idea;
+  const idea = aloudText('span', null, lesson.idea);
+  $('courseIdea').replaceChildren(idea.node);
+  Course.idea = idea.beats;
   $('courseWhere').textContent = '';
   $('coursePrompt').textContent = '';
   $('courseAnswer').textContent = '';
@@ -27722,16 +27740,20 @@ function nextCourseItem() {
     const { task } = item;
     Course.view.orientation = sideToMove(task.fen) === 'White' ? WHITE : BLACK;
     $('coursePrompt').textContent = task.ask;
+    // The idea is said once, before the first position on it.
+    const say = () => { readAloud(Course.view, [...(Course.at ? [] : Course.idea), ...beatsOf(task.ask, { fen: task.fen })]); };
     if (task.goal.type === 'choose') {
       Course.view.interactive = false;
       Course.view.setFen(task.fen, { arrows: arrowsFor(null, task.goal.show) });
       renderCourseChoices(task);
+      say();
       return;
     }
     Course.view.interactive = true;
     Course.view.setFen(task.fen);
     $('courseShow').hidden = false;
     $('courseHint').hidden = !courseTaskAnswer(task);
+    say();
     return;
   }
 
@@ -27749,6 +27771,7 @@ function nextCourseItem() {
     if (!move || !Course.view.apply(move)) Course.view.refresh();
     $('courseShow').hidden = false;
     $('courseHint').hidden = Course.mode === 'placement';
+    readAloud(Course.view, [...(Course.at || Course.mode === 'placement' ? [] : Course.idea), ...beatsOf($('coursePrompt').textContent)]);
   }, COURSE_REPLY_MS);
 }
 
@@ -27774,6 +27797,7 @@ function renderCourseChoices(task) {
         $('courseAnswer').textContent = `Not ${option}. ${choiceWhy(option, answer)}`;
         if (typeof Sound !== 'undefined') Sound.bad();
         setDock('courseDock', 'bad');
+      readAloud(Course.view, beatsOf($('courseAnswer').textContent));
       }
     });
     box.appendChild(b);
@@ -27821,6 +27845,7 @@ function onCourseMove({ move, san, uci }) {
       $('courseAnswer').textContent = `Not ${san}.${why ? ` ${why}` : ''} Try again.`;
       if (typeof Sound !== 'undefined') Sound.bad();
       setDock('courseDock', 'bad');
+      readAloud(Course.view, beatsOf($('courseAnswer').textContent));
       return;
     }
     Course.view.marks = [];
@@ -27847,6 +27872,7 @@ function onCourseMove({ move, san, uci }) {
     $('courseAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look.`;
     if (typeof Sound !== 'undefined') Sound.bad();
     setDock('courseDock', 'bad');
+      readAloud(Course.view, beatsOf($('courseAnswer').textContent));
     return;
   }
   Course.view.marks = [];
@@ -27880,6 +27906,7 @@ function courseItemDone(firstTime, words) {
     App.course.seen = [...(App.course.seen ?? []), cur.opened.id].slice(-COURSE_SEEN_KEEP);
   }
   $('courseAnswer').textContent = words;
+  readAloud(Course.view, beatsOf(words));
   for (const id of ['courseShow', 'courseHint']) $(id).hidden = true;
   $('courseNext').hidden = false;
   $('courseNext').textContent = Course.at >= Course.items.length - 1 ? 'Finish the lesson' : 'Next';
@@ -28994,12 +29021,13 @@ function askPathItem() {
     view.draw();
     $('pathAsk').textContent = item.theirs ? `They leave the line with ${item.san}. What is it about?` : `You play ${item.san}. What is it for?`;
     renderPathOptions(item);
+    readAloud(view, beatsOf($('pathAsk').textContent));
     return;
   }
 
   const take = () => {
     if (Path.turn !== turn) return;
-    if (item.type === 'spot') { renderPathOptions(item); return; }
+    if (item.type === 'spot') { renderPathOptions(item); readAloud(view, beatsOf($('pathAsk').textContent)); return; }
     Path.ready = true;
     view.interactive = true;
     view.arrows = item.type === 'show' ? arrowsFor(null, node.uci) : [];
@@ -29007,6 +29035,7 @@ function askPathItem() {
     view.refresh();
     if (item.type === 'show') $('pathAnswer').textContent = 'Follow the arrow on the board.';
     if (item.type === 'play') { $('pathHint').hidden = false; $('pathShow').hidden = false; }
+    readAloud(view, aloud);
   };
   const reply = () => {
     if (Path.turn !== turn) return;
@@ -29014,17 +29043,32 @@ function askPathItem() {
     if (!move || !view.apply(move)) view.setFen(node.fen);
     take();
   };
+  // What is said once the board is yours: the question, or what is being taught.
+  let aloud = null;
   const from = Path.lesson.kind === 'practice' || Path.lesson.kind === 'shuffle' ? `${opening.name}. ` : '';
   if (item.ask || node.ask) {
     $('pathAsk').textContent = item.ask ?? node.ask;
     if (item.tempts) $('pathReasons').appendChild(el('p', 'note', `Why it tempts: ${item.tempts}`));
   } else if (item.type === 'show') {
     $('pathAsk').textContent = node.theirSan ? `They play ${node.theirSan}. Now play ${node.san}.` : `Play ${node.san}.`;
-    $('pathReasons').appendChild(el('p', 'idea', node.idea));
-    if (node.theirSan && node.theirIdea) $('pathReasons').appendChild(el('p', 'note', `Their ${node.theirSan}: ${node.theirIdea}`));
+    // Said in the order it happens: what they have done, and then what you do
+    // about it. Of theirs only the point, or the lesson waits on it.
+    const played = new Board(node.fen);
+    played.make(moveFromUci(played, node.uci));
+    const mine = aloudText('p', 'idea', node.idea, { fen: node.fen, after: played.fen() });
+    $('pathReasons').appendChild(mine.node);
+    aloud = [];
+    if (node.theirSan) aloud.push(...beatsOf(`They play ${node.theirSan}.`));
+    if (node.theirSan && node.theirIdea) {
+      const theirs = aloudText('p', 'note', node.theirIdea, { fen: node.fen }, `Their ${node.theirSan}: `);
+      $('pathReasons').appendChild(theirs.node);
+      aloud.push(...theirs.beats.slice(0, 1));
+    }
+    aloud.push(...beatsOf(`${node.theirSan ? 'Now you play' : 'You play'} ${node.san}.`), ...mine.beats);
   } else {
     $('pathAsk').textContent = `${from}${node.theirSan ? `They play ${node.theirSan}. ` : ''}What do you play?`;
   }
+  aloud ??= beatsOf($('pathAsk').textContent);
 
   if (!node.before) {
     if (turned || view.board.fen() !== node.fen) view.setFen(node.fen);
@@ -29140,6 +29184,7 @@ function onPathMove({ move, san, uci }) {
   }
   const danger = moveDanger(node.fen, uci);
   $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : (node.trap || node.game ? ' There is better.' : ' It is not a move of this line.')} One more try.`;
+  readAloud(Path.view, beatsOf($('pathAnswer').textContent));
 }
 
 /** The item on the board was missed. In the shuffle that is kept at once, so that stopping there does not lose it. */
@@ -29185,6 +29230,9 @@ function settlePathItem(words, { on = false } = {}) {
   $('pathHint').hidden = true;
   $('pathShow').hidden = true;
   const turn = Path.turn;
+  // The reason picked is said in full: it was only one of three until now.
+  const picked = pathItem(Path.run)?.type === 'why' ? `Yes. ${pathItem(Path.run).idea}` : words;
+  if (on) Speech.stop(); else readAloud(Path.view, beatsOf(picked, { fen: Path.view.board.fen() }));
   if (on) {
     setTimeout(() => { if (Path.turn === turn) nextPathItem(); }, PATH_ON_MS);
     return;
@@ -29245,6 +29293,7 @@ async function finishPathRun() {
   if (lesson.trap) $('pathReasons').appendChild(el('p', 'idea', lesson.trap.why));
   $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
     ['learn', 'branch', 'plan'].includes(lesson.kind) ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
+  readAloud(Path.view, beatsOf([$('pathAsk').textContent, ...[...$('pathReasons').querySelectorAll('.idea')].map((p) => p.textContent)].join(' ')));
   $('pathLesson').classList.add('finished');
   // A trap ends on the position it is about, so that board stays.
   $('pathLesson').classList.toggle('keep-board', lesson.kind === 'trap');
@@ -29427,6 +29476,7 @@ function syncLessonScreen() {
   const lesson = (App.section === 'openings' && Path.where === 'lesson') || (App.section === 'course' && Boolean(Course.mode));
   const focus = App.ready && FOCUS[App.section]?.on() ? FOCUS[App.section] : null;
   const body = document.body.classList;
+  if (!lesson) Speech.stop();
   body.toggle('lesson-on', lesson);
   // It begins at its top, wherever the list it was picked from had got to.
   if (focus && !body.contains('focus-on') && onPhone()) window.scrollTo?.({ top: 0 });
@@ -29556,6 +29606,246 @@ function renderTopStats() {
   const xp = pathData().days[dayKey()]?.xp ?? 0;
   box.innerHTML = !run ? '' : `<span class="run${today === 'done' ? ' lit' : ''}">${FLAME}<b>${run}</b><span class="sr"> ${run === 1 ? 'day' : 'days'} in a row</span></span>`;
   box.innerHTML += `${xp ? `<span class="xp"><b>${xp}</b> XP</span>` : ''}`;
+}
+
+
+// ── a lesson read aloud ────────────────────────────────────────────────────
+//
+// The words of a lesson, said a sentence at a time, with the squares each one
+// is about lit up on the board while it is said. THE VOICE IS THE DEVICE'S OWN:
+// nothing is fetched, nothing is recorded, and nothing said leaves the device.
+//
+//   spokenChess   what is written into what is said: "4.Ng5" is "knight G5"
+//   beatsOf       a text as sentences, each with its squares and its arrows
+//   Speech        says them, through the browser or — inside the Android app,
+//                 whose window has no voice of its own — through the app
+//
+// A device with no voice is a lesson that is read. It is never waited for:
+// everything can be played over the top of it, and playing on stops it.
+
+const SPOKEN_PIECE = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+
+/** One move in notation, as a person would say it. */
+function spokenMove(san) {
+  const end = san.endsWith('#') ? ', checkmate' : (san.endsWith('+') ? ', check' : '');
+  const bare = san.replace(/[+#]$/, '');
+  if (bare === 'O-O') return `castles kingside${end}`;
+  if (bare === 'O-O-O') return `castles queenside${end}`;
+  const m = /^([KQRBN]?)([a-h]?[1-8]?)(x?)([a-h])([1-8])(?:=([QRBN]))?$/.exec(bare);
+  if (!m) return san;
+  const [, piece, from, takes, file, rank, promoted] = m;
+  const to = file.toUpperCase() + rank;
+  const who = piece ? SPOKEN_PIECE[piece] : (from ? from.toUpperCase() : '');
+  return `${who}${piece && from ? ` from ${from.toUpperCase()}` : ''}${takes ? ' takes' : ''} ${to}${promoted ? `, and becomes a ${SPOKEN_PIECE[promoted]}` : ''}${end}`.trim();
+}
+
+const SAN_IN_TEXT = /(?:\d+\s*\.(?:\.\.|…)?\s*|\.\.\.|…)?(O-O-O|O-O|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][18]=[QRBN]|(?<![A-Za-z0-9])[a-h][1-8])([+#]?)(?:[?!]{1,2}(?=[\s,.;:)]|$))?(?![a-z0-9])/g;
+
+/** A sentence with notation in it, as it is said. */
+function spokenChess(text) {
+  return text
+    .replace(/\b(play|played|plays) O-O-O(?![-+#])/g, 'castle queenside').replace(/\b(play|played|plays) O-O(?![-+#])/g, 'castle kingside')
+    .replace(SAN_IN_TEXT, (_, san, check) => spokenMove(san + check))
+    .replace(/\b([a-h])-(pawn|file)/g, (_, f, what) => `${f.toUpperCase()} ${what}`)
+    .replace(/\s+[-–—]\s+/g, ', ')
+    .replace(/[“”"]/g, '')
+    .replace(/…/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Sentences, whole. A move number's full stop is not the end of one. */
+const sentencesOf = (text) => text.split(/(?<=[.!?][”"’)]?)\s+(?=[A-Z0-9“"])/).map((s) => s.trim()).filter(Boolean);
+
+/**
+ * A text as what is said one after another: { text, said, squares, arrows }.
+ *
+ * SQUARES ARE THE ONES NAMED, and an arrow is drawn only for a move that can be
+ * made in `fen`, or in `after` — the position once the lesson's move has been
+ * played. A move further on than that is left as its square: an arrow from a
+ * piece that is not there yet would be showing something that is not so.
+ */
+function beatsOf(text, { fen = null, after = null } = {}) {
+  const boards = [fen, after].filter(Boolean).map((f) => new Board(f));
+  return sentencesOf(text).map((sentence) => {
+    const squares = [], arrows = [];
+    for (const [, san] of sentence.matchAll(SAN_IN_TEXT)) {
+      if (/^O-O/.test(san)) continue;
+      const name = san.replace(/=[QRBN]$/, '').slice(-2);
+      squares.push(nameToSquare(name));
+      if (!/^[KQRBN]|x/.test(san)) continue;
+      for (const board of boards) {
+        const move = sanToMove(board, san);
+        if (move) { arrows.push({ from: moveFrom(move), to: moveTo(move), kind: 'threat' }); break; }
+      }
+    }
+    return { text: sentence, said: spokenChess(sentence), squares: [...new Set(squares)], arrows };
+  });
+}
+
+const SPEECH_RATE = { slow: 0.8, normal: 0.95, fast: 1.15 };
+
+const Speech = {
+  on: false,
+  pace: 'normal',
+  run: 0,            // which reading a late answer belongs to
+  waiting: null,     // { id, done } for the sentence being said
+  id: 0,
+
+  /** What there is to speak with, or null. */
+  engine() {
+    const app = typeof window !== 'undefined' ? window.HardLinesAndroid : null;
+    if (app && typeof app.speak === 'function') return 'app';
+    return typeof window !== 'undefined' && window.speechSynthesis && window.SpeechSynthesisUtterance ? 'page' : null;
+  },
+
+  /** An English voice, one that is on the device before one that is not. */
+  voice() {
+    const all = window.speechSynthesis.getVoices().filter((v) => /^en\b/i.test(v.lang));
+    const mine = (navigator.language ?? 'en-GB').toLowerCase();
+    const score = (v) => (v.localService ? 4 : 0) + (v.lang.toLowerCase().replace('_', '-') === mine ? 2 : 0) + (/natural|enhanced|premium|siri/i.test(v.name) ? 1 : 0);
+    return all.sort((a, b) => score(b) - score(a))[0] ?? null;
+  },
+
+  /** One sentence. Settles when it is over, however it ended — and never waits for ever. */
+  one(said) {
+    return new Promise((settle) => {
+      const id = ++this.id;
+      const done = () => { if (this.waiting?.id !== id) return; clearTimeout(this.waiting.timer); this.waiting = null; settle(); };
+      // A voice that never says it has finished: about twice as long as it could take.
+      this.waiting = { id, done, timer: setTimeout(done, 4000 + said.split(' ').length * 800) };
+      try {
+        if (this.engine() === 'app') { window.HardLinesAndroid.speak(said, id, SPEECH_RATE[this.pace]); return; }
+        const u = new window.SpeechSynthesisUtterance(said);
+        const voice = this.voice();
+        if (voice) u.voice = voice;
+        u.lang = voice?.lang ?? 'en-GB';
+        u.rate = SPEECH_RATE[this.pace];
+        u.onend = u.onerror = done;
+        this.kept = u;   // some browsers let go of one still being said
+        window.speechSynthesis.speak(u);
+      } catch { done(); }
+    });
+  },
+
+  /** Say these one after another, telling `onBeat` which is being said and null at the end. */
+  async say(beats, onBeat = () => {}) {
+    this.stop();
+    if (!this.on || !this.engine()) return;
+    const run = ++this.run;
+    this.onBeat = onBeat;
+    for (const beat of beats) {
+      onBeat(beat);
+      await this.one(beat.said);
+      if (this.run !== run) return;
+    }
+    this.onBeat = null;
+    onBeat(null);
+  },
+
+  /** Quiet, now: and nothing left lit. */
+  stop() {
+    this.run++;
+    const { onBeat, waiting } = this;
+    this.onBeat = null;
+    if (waiting) {
+      try { if (this.engine() === 'app') window.HardLinesAndroid.stopSpeaking(); else window.speechSynthesis.cancel(); } catch { /* it was quiet */ }
+      waiting.done();
+    }
+    onBeat?.(null);
+  },
+};
+
+if (typeof window !== 'undefined') {
+  /** The Android app has finished a sentence. */
+  window.hardLinesSpoken = (id) => { if (Speech.waiting?.id === id) Speech.waiting.done(); };
+}
+
+
+// ── lessons read aloud: the screen ─────────────────────────────────────────
+//
+// src/speak.js knows how things are said. This says them over a lesson: the
+// sentence being said is marked where it is written, and what it is about is
+// lit on the board. The same button turns it on and off in every lesson, and
+// tapping the pawn says the last thing again.
+
+const Aloud = { view: null, beats: [], base: null };
+
+/** A paragraph whose sentences can be marked as they are said, and what to say for it. */
+function aloudText(tag, cls, text, at = {}, lead = '') {
+  const node = el(tag, cls);
+  if (lead) node.appendChild(document.createTextNode(lead));
+  const beats = beatsOf(text, at);
+  beats.forEach((beat, i) => {
+    beat.span = el('span', 'said', beat.text);
+    if (i) node.appendChild(document.createTextNode(' '));
+    node.appendChild(beat.span);
+  });
+  return { node, beats };
+}
+
+/** Say these over a board, leaving its own arrows where they are. */
+function readAloud(view, beats) {
+  Speech.stop();
+  Aloud.view = view;
+  Aloud.beats = beats;
+  if (!Speech.on || !beats.length) return;
+  const own = view.arrows;
+  const lit = [];
+  Speech.say(beats, (beat) => {
+    for (const cell of lit.splice(0)) cell.classList.remove('lit');
+    for (const b of beats) b.span?.classList.toggle('saying', b === beat);
+    if (beat) for (const sq of beat.squares ?? []) { const cell = view.cells.get(sq); if (cell) { cell.classList.add('lit'); lit.push(cell); } }
+    // The board may have moved on: only arrows this put there are taken away.
+    const extra = (beat?.arrows ?? []).filter((a) => !own.some((b) => b.from === a.from && b.to === a.to));
+    if (view.arrows === own || view.arrows === Aloud.drawn) {
+      Aloud.drawn = extra.length ? [...own, ...extra] : own;
+      if (view.arrows !== Aloud.drawn) { view.arrows = Aloud.drawn; view.redrawArrows(); }
+    }
+  });
+}
+
+const plainBeat = (text, at) => beatsOf(text, at);
+
+const EAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z"/><path class="wave" d="M15 9a4 4 0 0 1 0 6M17.500 6.500a7.500 7.500 0 0 1 0 11"/></svg>';
+
+function renderVoiceButtons() {
+  for (const b of document.querySelectorAll('.voice')) {
+    b.hidden = !Speech.engine();
+    b.classList.toggle('on', Speech.on);
+    b.setAttribute('aria-pressed', String(Speech.on));
+    b.innerHTML = `${EAR}<span>${Speech.on ? 'On' : 'Listen'}</span>`;
+    b.setAttribute('aria-label', Speech.on ? 'Stop reading lessons aloud' : 'Read lessons aloud');
+  }
+  $('settingVoice').checked = Speech.on;
+  $('settingVoiceRow').hidden = !Speech.engine();
+  $('settingPaceRow').hidden = !Speech.on || !Speech.engine();
+  for (const b of $('settingPace').children) b.classList.toggle('on', b.dataset.pace === Speech.pace);
+}
+
+function setVoice(on) {
+  Speech.stop();
+  Speech.on = on;
+  App.prefs.voice = on;
+  savePrefs();
+  renderVoiceButtons();
+  if (on && document.body.classList.contains('lesson-on') && Aloud.view) readAloud(Aloud.view, Aloud.beats);
+}
+
+function setupVoice() {
+  Speech.on = App.prefs.voice === true;
+  Speech.pace = SPEECH_RATE[App.prefs.voicePace] ? App.prefs.voicePace : 'normal';
+  for (const b of document.querySelectorAll('.voice')) b.addEventListener('click', () => setVoice(!Speech.on));
+  for (const id of ['pathPiece', 'coursePiece']) $(id).addEventListener('click', () => { if (Speech.on && Aloud.view) readAloud(Aloud.view, Aloud.beats); });
+  $('settingVoice').addEventListener('change', (e) => { setVoice(e.target.checked); if (Speech.on) Speech.say(plainBeat('Lessons will be read to you like this. Knight f3, then bishop c4.')); });
+  for (const b of $('settingPace').children) b.addEventListener('click', () => {
+    Speech.pace = App.prefs.voicePace = b.dataset.pace;
+    savePrefs();
+    renderVoiceButtons();
+    Speech.say(plainBeat('This is how fast it will be.'));
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Speech.stop(); });
+  renderVoiceButtons();
 }
 
 
@@ -30822,6 +31112,7 @@ async function boot() {
   setupCourse();
   setupPath();
   setupFocus();
+  setupVoice();
   newPlayGame();
   // Today, unless a tab was tapped while all this was going on.
   App.ready = true;

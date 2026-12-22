@@ -445,6 +445,7 @@ async function boot() {
   setupCourse();
   setupPath();
   setupFocus();
+  setupVoice();
   newPlayGame();
   // Today, unless a tab was tapped while all this was going on.
   App.ready = true;

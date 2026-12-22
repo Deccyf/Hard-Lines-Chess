@@ -306,7 +306,9 @@ function showLessonFrame(lesson) {
   syncLessonScreen();
   $('courseStageName').textContent = stage ? stage.title : 'Placement';
   $('courseLessonTitle').textContent = lesson.title;
-  $('courseIdea').textContent = lesson.idea;
+  const idea = aloudText('span', null, lesson.idea);
+  $('courseIdea').replaceChildren(idea.node);
+  Course.idea = idea.beats;
   $('courseWhere').textContent = '';
   $('coursePrompt').textContent = '';
   $('courseAnswer').textContent = '';
@@ -371,16 +373,20 @@ function nextCourseItem() {
     const { task } = item;
     Course.view.orientation = sideToMove(task.fen) === 'White' ? WHITE : BLACK;
     $('coursePrompt').textContent = task.ask;
+    // The idea is said once, before the first position on it.
+    const say = () => { readAloud(Course.view, [...(Course.at ? [] : Course.idea), ...beatsOf(task.ask, { fen: task.fen })]); };
     if (task.goal.type === 'choose') {
       Course.view.interactive = false;
       Course.view.setFen(task.fen, { arrows: arrowsFor(null, task.goal.show) });
       renderCourseChoices(task);
+      say();
       return;
     }
     Course.view.interactive = true;
     Course.view.setFen(task.fen);
     $('courseShow').hidden = false;
     $('courseHint').hidden = !courseTaskAnswer(task);
+    say();
     return;
   }
 
@@ -398,6 +404,7 @@ function nextCourseItem() {
     if (!move || !Course.view.apply(move)) Course.view.refresh();
     $('courseShow').hidden = false;
     $('courseHint').hidden = Course.mode === 'placement';
+    readAloud(Course.view, [...(Course.at || Course.mode === 'placement' ? [] : Course.idea), ...beatsOf($('coursePrompt').textContent)]);
   }, COURSE_REPLY_MS);
 }
 
@@ -423,6 +430,7 @@ function renderCourseChoices(task) {
         $('courseAnswer').textContent = `Not ${option}. ${choiceWhy(option, answer)}`;
         if (typeof Sound !== 'undefined') Sound.bad();
         setDock('courseDock', 'bad');
+      readAloud(Course.view, beatsOf($('courseAnswer').textContent));
       }
     });
     box.appendChild(b);
@@ -470,6 +478,7 @@ function onCourseMove({ move, san, uci }) {
       $('courseAnswer').textContent = `Not ${san}.${why ? ` ${why}` : ''} Try again.`;
       if (typeof Sound !== 'undefined') Sound.bad();
       setDock('courseDock', 'bad');
+      readAloud(Course.view, beatsOf($('courseAnswer').textContent));
       return;
     }
     Course.view.marks = [];
@@ -496,6 +505,7 @@ function onCourseMove({ move, san, uci }) {
     $('courseAnswer').textContent = `Not ${san}.${allowed ? ` ${allowed}` : ''} Have another look.`;
     if (typeof Sound !== 'undefined') Sound.bad();
     setDock('courseDock', 'bad');
+      readAloud(Course.view, beatsOf($('courseAnswer').textContent));
     return;
   }
   Course.view.marks = [];
@@ -529,6 +539,7 @@ function courseItemDone(firstTime, words) {
     App.course.seen = [...(App.course.seen ?? []), cur.opened.id].slice(-COURSE_SEEN_KEEP);
   }
   $('courseAnswer').textContent = words;
+  readAloud(Course.view, beatsOf(words));
   for (const id of ['courseShow', 'courseHint']) $(id).hidden = true;
   $('courseNext').hidden = false;
   $('courseNext').textContent = Course.at >= Course.items.length - 1 ? 'Finish the lesson' : 'Next';

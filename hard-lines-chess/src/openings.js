@@ -49,7 +49,7 @@ const OPENINGS = [
       "Black claims the same amount of space and stops you playing d4 for free. From here it is a straight fight over the four squares in the middle.",
       "Attack the e5 pawn immediately, so Black has to spend a move defending instead of doing what they wanted - and the knight is heading for its best square anyway.",
       "The natural reply: it defends e5 and develops a knight to its best square in one go. A queen or a bishop on d6 could also hold the pawn, but only this move costs nothing.",
-      "Your bishop takes aim at f7: the one square in Black's camp that only their king defends. It is the square you keep losing games to, now pointing the other way.",
+      "Your bishop takes aim at f7: the one square in Black's camp that only their king defends. It is where so many quick games are lost, and this time you are the one aiming at it.",
       "Black mirrors you and aims at your f2. From now on, before you move anything near your own king, check what that bishop can see.",
       "A quiet-looking pawn move with a large idea behind it: when you eventually play d4, a pawn will be backing it up rather than a piece. The cost is real - your queen's knight can no longer use c3.",
       "Black develops and attacks your e4 pawn. Ignore it and you are a pawn down for nothing, so this move decides what you play next.",

@@ -110,10 +110,11 @@
       <div class="path-top">
         <button class="lesson-x" id="courseBack" type="button" aria-label="Back to the course">✕</button>
         <div class="progress"><span id="courseFill"></span></div>
+        <button class="voice" type="button" hidden></button>
       </div>
       <div class="finish" id="courseDone" hidden></div>
       <div class="say">
-        <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+        <button class="say-piece" id="coursePiece" type="button" aria-label="Say it again">♟&#xFE0E;</button>
         <div class="say-words">
           <p class="task-kind"><span id="courseStageName"></span> · <span id="courseLessonTitle"></span></p>
           <p class="say-ask" id="coursePrompt"></p>
@@ -444,10 +445,11 @@
         <div class="progress" role="progressbar" aria-label="How far through the lesson" aria-valuemin="0" aria-valuemax="100" id="pathBar"><span id="pathFill"></span></div>
         <span class="path-streak" id="pathStreak" aria-live="polite" hidden></span>
         <span class="path-lives" id="pathLives" hidden></span>
+        <button class="voice" type="button" hidden></button>
       </div>
       <div class="finish" id="pathDone" hidden></div>
       <div class="say">
-        <span class="say-piece" aria-hidden="true">♟&#xFE0E;</span>
+        <button class="say-piece" id="pathPiece" type="button" aria-label="Say it again">♟&#xFE0E;</button>
         <div class="say-words">
           <p class="task-kind" id="pathKind"></p>
           <p class="say-ask" id="pathAsk"></p>
@@ -1196,6 +1198,8 @@
           <h2>Learning</h2>
           <div class="toggles">
             <label class="toggle"><input type="checkbox" id="settingPlain"><span>Plain words<small>Say how far ahead somebody is in pieces as well as points: "about a rook's worth".</small></span></label>
+            <label class="toggle" id="settingVoiceRow"><input type="checkbox" id="settingVoice"><span>Read lessons aloud<small>In this device's own voice, with the squares it mentions lit up. Nothing is sent anywhere.</small></span></label>
+            <div class="seg-row" id="settingPaceRow" hidden><span class="seg-label">Speed</span><div class="segmented" id="settingPace" role="group" aria-label="Reading speed"><button class="seg" type="button" data-pace="slow">Slow</button><button class="seg" type="button" data-pace="normal">Normal</button><button class="seg" type="button" data-pace="fast">Fast</button></div></div>
             <label class="toggle"><input type="checkbox" id="settingSound"><span>Sounds<small>A click for a move, a knock for a capture, and a note for a right or wrong answer.</small></span></label>
           </div>
         </div>

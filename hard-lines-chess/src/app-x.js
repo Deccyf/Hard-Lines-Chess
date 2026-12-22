@@ -130,6 +130,7 @@ function syncLessonScreen() {
   const lesson = (App.section === 'openings' && Path.where === 'lesson') || (App.section === 'course' && Boolean(Course.mode));
   const focus = App.ready && FOCUS[App.section]?.on() ? FOCUS[App.section] : null;
   const body = document.body.classList;
+  if (!lesson) Speech.stop();
   body.toggle('lesson-on', lesson);
   // It begins at its top, wherever the list it was picked from had got to.
   if (focus && !body.contains('focus-on') && onPhone()) window.scrollTo?.({ top: 0 });

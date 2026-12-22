@@ -439,12 +439,13 @@ function askPathItem() {
     view.draw();
     $('pathAsk').textContent = item.theirs ? `They leave the line with ${item.san}. What is it about?` : `You play ${item.san}. What is it for?`;
     renderPathOptions(item);
+    readAloud(view, beatsOf($('pathAsk').textContent));
     return;
   }
 
   const take = () => {
     if (Path.turn !== turn) return;
-    if (item.type === 'spot') { renderPathOptions(item); return; }
+    if (item.type === 'spot') { renderPathOptions(item); readAloud(view, beatsOf($('pathAsk').textContent)); return; }
     Path.ready = true;
     view.interactive = true;
     view.arrows = item.type === 'show' ? arrowsFor(null, node.uci) : [];
@@ -452,6 +453,7 @@ function askPathItem() {
     view.refresh();
     if (item.type === 'show') $('pathAnswer').textContent = 'Follow the arrow on the board.';
     if (item.type === 'play') { $('pathHint').hidden = false; $('pathShow').hidden = false; }
+    readAloud(view, aloud);
   };
   const reply = () => {
     if (Path.turn !== turn) return;
@@ -459,17 +461,32 @@ function askPathItem() {
     if (!move || !view.apply(move)) view.setFen(node.fen);
     take();
   };
+  // What is said once the board is yours: the question, or what is being taught.
+  let aloud = null;
   const from = Path.lesson.kind === 'practice' || Path.lesson.kind === 'shuffle' ? `${opening.name}. ` : '';
   if (item.ask || node.ask) {
     $('pathAsk').textContent = item.ask ?? node.ask;
     if (item.tempts) $('pathReasons').appendChild(el('p', 'note', `Why it tempts: ${item.tempts}`));
   } else if (item.type === 'show') {
     $('pathAsk').textContent = node.theirSan ? `They play ${node.theirSan}. Now play ${node.san}.` : `Play ${node.san}.`;
-    $('pathReasons').appendChild(el('p', 'idea', node.idea));
-    if (node.theirSan && node.theirIdea) $('pathReasons').appendChild(el('p', 'note', `Their ${node.theirSan}: ${node.theirIdea}`));
+    // Said in the order it happens: what they have done, and then what you do
+    // about it. Of theirs only the point, or the lesson waits on it.
+    const played = new Board(node.fen);
+    played.make(moveFromUci(played, node.uci));
+    const mine = aloudText('p', 'idea', node.idea, { fen: node.fen, after: played.fen() });
+    $('pathReasons').appendChild(mine.node);
+    aloud = [];
+    if (node.theirSan) aloud.push(...beatsOf(`They play ${node.theirSan}.`));
+    if (node.theirSan && node.theirIdea) {
+      const theirs = aloudText('p', 'note', node.theirIdea, { fen: node.fen }, `Their ${node.theirSan}: `);
+      $('pathReasons').appendChild(theirs.node);
+      aloud.push(...theirs.beats.slice(0, 1));
+    }
+    aloud.push(...beatsOf(`${node.theirSan ? 'Now you play' : 'You play'} ${node.san}.`), ...mine.beats);
   } else {
     $('pathAsk').textContent = `${from}${node.theirSan ? `They play ${node.theirSan}. ` : ''}What do you play?`;
   }
+  aloud ??= beatsOf($('pathAsk').textContent);
 
   if (!node.before) {
     if (turned || view.board.fen() !== node.fen) view.setFen(node.fen);
@@ -585,6 +602,7 @@ function onPathMove({ move, san, uci }) {
   }
   const danger = moveDanger(node.fen, uci);
   $('pathAnswer').textContent = `Not ${san}.${danger ? ` ${dangerWords(danger, san)}` : (node.trap || node.game ? ' There is better.' : ' It is not a move of this line.')} One more try.`;
+  readAloud(Path.view, beatsOf($('pathAnswer').textContent));
 }
 
 /** The item on the board was missed. In the shuffle that is kept at once, so that stopping there does not lose it. */
@@ -630,6 +648,9 @@ function settlePathItem(words, { on = false } = {}) {
   $('pathHint').hidden = true;
   $('pathShow').hidden = true;
   const turn = Path.turn;
+  // The reason picked is said in full: it was only one of three until now.
+  const picked = pathItem(Path.run)?.type === 'why' ? `Yes. ${pathItem(Path.run).idea}` : words;
+  if (on) Speech.stop(); else readAloud(Path.view, beatsOf(picked, { fen: Path.view.board.fen() }));
   if (on) {
     setTimeout(() => { if (Path.turn === turn) nextPathItem(); }, PATH_ON_MS);
     return;
@@ -690,6 +711,7 @@ async function finishPathRun() {
   if (lesson.trap) $('pathReasons').appendChild(el('p', 'idea', lesson.trap.why));
   $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
     ['learn', 'branch', 'plan'].includes(lesson.kind) ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
+  readAloud(Path.view, beatsOf([$('pathAsk').textContent, ...[...$('pathReasons').querySelectorAll('.idea')].map((p) => p.textContent)].join(' ')));
   $('pathLesson').classList.add('finished');
   // A trap ends on the position it is about, so that board stays.
   $('pathLesson').classList.toggle('keep-board', lesson.kind === 'trap');
