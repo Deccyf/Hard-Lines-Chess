@@ -6,9 +6,9 @@
 // tools/verify-plans.mjs. This holds what can be held on every run.
 import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
-const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'model-games.js', 'opening-path.js', 'opening-more.js', 'deviation.js'].map(read).join('\n');
+const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'opening-deeper.js', 'model-games.js', 'opening-path.js', 'opening-more.js', 'deviation.js'].map(read).join('\n');
 const S = new Function('window', 'localStorage', src + `; return { OPENINGS, OPENING_PLANS, MODEL_GAMES, Board, toSan, sanToMove, moveToUci, moveFromUci, hasLegalReply,
-  planNodes, planItems, modelGame, gameItems, fixItems, fixSince, openingMap, openingReply, openingStanding, openingPathData, pathDue, pathRemember, pathNodes, practisedToday, dailyRun, dayKey, collectDeviations };`)({}, undefined);
+  planNodes, planItems, modelGame, gameItems, fixItems, fixSince, openingMap, openingReply, openingStanding, openingPathData, pathDue, pathRemember, practisedToday, dailyRun, dayKey, collectDeviations, OPENING_DEEPER, pathNodes, pathItems, pathProgress, pathPlace, deeperLessons, deeperNodes, openingBranchLine, shufflePool };`)({}, undefined);
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('  FAIL', name, extra); } };
 const same = (name, got, want) => ok(name, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
@@ -116,6 +116,36 @@ const map = S.openingMap(it);
 const left = S.openingStanding(map, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6'], true);
 ok('leaving it is noticed, with what it plays', left.state === 'left' && left.ply === 4 && left.played === 'Bb5' && left.book.includes('Bc4'), JSON.stringify(left));
 same('their leaving is not yours', S.openingStanding(map, ['e2e4', 'h7h5'], true).state, 'over');
+
+// ── what people really play ────────────────────────────────────────────────
+for (const [id, lines] of Object.entries(S.OPENING_DEEPER)) {
+  const o = opening(id);
+  ok(`${id} is an opening`, Boolean(o));
+  const known = new Set([o.line, ...o.variations.map((v) => v.line)].map((l) => l.join(' ')));
+  lines.forEach((l, i) => {
+    const name = `${id}, ${l.name}`;
+    played(name, l.line);
+    const base = l.from === undefined ? o.line : (typeof l.from === 'string' ? lines[Number(l.from.slice(1))].line : o.variations[l.from].line);
+    same(`${name}: leaves the line it says it does`, l.line.slice(0, l.at), base.slice(0, l.at));
+    ok(`${name}: and there`, l.line[l.at] !== base[l.at] && (l.at % 2 === 0) !== (o.side === 'white'));
+    same(`${name}: a reason for every move`, l.ideas.length, l.line.length - l.at);
+    ok(`${name}: ends on a move of yours, with something to learn`, S.deeperNodes(o)[i].nodes.filter((n) => n.ply >= l.at).length >= 3 && ((l.line.length - 1) % 2 === 0) === (o.side === 'white'));
+    ok(`${name}: a share of real games`, l.share > 0.05 && l.share < 0.6);
+    ok(`${name}: is not one of the lines already here`, ![...known].some((k) => k.startsWith(l.line.slice(0, l.at + 1).join(' '))));
+    const lesson = S.deeperLessons(o)[i];
+    const items = S.pathItems(o, lesson, () => 0.4);
+    ok(`${name}: makes a lesson, shown and then asked`, items.filter((x) => x.type === 'show').length >= 3 && items.some((x) => x.type === 'play') && items.every((x) => x.node));
+    const { ideas } = S.openingBranchLine(o, `d${i}`);
+    ok(`${name}: and every move before it has its reason too`, ideas.length === l.line.length && ideas.every(Boolean));
+  });
+  ok(`${id}: they are no part of finishing the path`, S.pathProgress(S.openingPathData({}), o).lessons.every((l) => l.kind !== 'deeper'));
+}
+const learnt = S.openingPathData({});
+const [last] = S.deeperNodes(it)[0].nodes.slice(-1);
+S.pathRemember(learnt, last.key, true, 1);
+ok('what is learnt there comes up in practice', S.pathDue({ ...learnt, moves: { [last.key]: { ...learnt.moves[last.key], due: 1 } } }, S.OPENINGS).some((n) => n.key === last.key) && S.shufflePool(learnt, S.OPENINGS).length === 1);
+const away = S.collectDeviations([{ at: 1, side: 'white', sans: 'e4 e5 Nf3 Nc6 Bc4 h6 a3'.split(' ') }], S.OPENINGS).rows[0];
+ok('and a game that goes wrong there is seen, and can be put right', away.book === 'd4' && S.fixItems(away, it)?.length > 3, JSON.stringify(away));
 
 // ── practiced again later ──────────────────────────────────────────────────
 const data = S.openingPathData({});

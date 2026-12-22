@@ -56,9 +56,16 @@ function openingPathData(stored) {
 /** The moves and reasons of one line: the main one, or a branch written out from move one. */
 function openingBranchLine(opening, branch) {
   if (branch === null) return { line: opening.line, ideas: opening.ideas };
-  const v = opening.variations[branch];
-  return { line: v.line, ideas: [...opening.ideas.slice(0, v.at), ...v.ideas] };
+  const v = typeof branch === 'string' ? deeperLines(opening)[Number(branch.slice(1))] : opening.variations[branch];
+  // One of the common replies may leave a variation rather than the main line.
+  const before = v.from === undefined ? opening.ideas : openingBranchLine(opening, v.from).ideas;
+  return { line: v.line, ideas: [...before.slice(0, v.at), ...v.ideas] };
 }
+
+/** The replies people meet most that the lines above have no answer to (src/opening-deeper.js). */
+const deeperLines = (opening) => OPENING_DEEPER[opening.id] ?? [];
+/** Each as a line of its own, named 'd0', 'd1'… where a variation has a number. */
+const deeperNodes = (opening) => deeperLines(opening).map((v, i) => ({ branch: `d${i}`, at: v.at, name: v.name, nodes: pathNodes(opening, `d${i}`) }));
 
 /** A position as far as a repertoire cares: the board, whose move, castling, en passant. */
 const pathPlace = (fen) => fen.split(' ').slice(0, 4).join(' ');
@@ -130,6 +137,11 @@ function pathLessons(opening) {
 }
 
 /** How far along an opening's path somebody is, and the lesson that is next (null when all are done). */
+/** The lessons on the common replies: after the path, and no part of finishing it. */
+function deeperLessons(opening) {
+  return deeperLines(opening).map((v, at) => ({ id: `${opening.id}/deeper/${v.line.slice(0, v.at + 1).join('-')}`, kind: 'deeper', at, title: v.name, share: v.share }));
+}
+
 function pathProgress(data, opening) {
   const lessons = pathLessons(opening);
   return {
@@ -198,8 +210,8 @@ function pathItems(opening, lesson, rng = Math.random) {
     return [...taught.map(show), ...(why ? [why] : []), ...main.slice(0, lesson.to).map(play)];
   }
 
-  if (lesson.kind === 'branch') {
-    const { at, nodes } = lines[lesson.branch + 1];
+  if (lesson.kind === 'branch' || lesson.kind === 'deeper') {
+    const { at, nodes } = lesson.kind === 'deeper' ? deeperNodes(opening)[lesson.at] : lines[lesson.branch + 1];
     const taught = nodes.filter((n) => n.ply >= at);
     // What THEY are up to, set beside what the other departures are up to.
     const first = taught[0];
@@ -226,7 +238,7 @@ function pathDue(data, openings, limit = PATH_PRACTICE) {
   for (const opening of openings) {
     if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
     const met = new Set();
-    for (const { nodes } of [...pathLines(opening), { nodes: planNodes(opening) }]) {
+    for (const { nodes } of [...pathLines(opening), ...deeperNodes(opening), { nodes: planNodes(opening) }]) {
       for (const node of nodes) {
         if (met.has(node.key) || !data.moves[node.key]) continue;
         met.add(node.key);
@@ -329,7 +341,7 @@ function shufflePool(data, openings) {
   const pool = new Map();
   for (const opening of openings) {
     if (!Object.keys(data.moves).some((k) => k.startsWith(`${opening.id}|`))) continue;
-    for (const { nodes } of [...pathLines(opening), { nodes: planNodes(opening) }]) for (const n of nodes) if (data.moves[n.key] && !pool.has(n.key)) pool.set(n.key, n);
+    for (const { nodes } of [...pathLines(opening), ...deeperNodes(opening), { nodes: planNodes(opening) }]) for (const n of nodes) if (data.moves[n.key] && !pool.has(n.key)) pool.set(n.key, n);
   }
   for (const trap of OPENING_TRAPS) if (data.moves[trapKey(trap)]) pool.set(trapKey(trap), trapQuestion(trap));
   return [...pool.values()];

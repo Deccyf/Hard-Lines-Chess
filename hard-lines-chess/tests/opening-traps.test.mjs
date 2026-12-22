@@ -7,7 +7,7 @@
 // asks more of, and what an answer does to a card.
 import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
-const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'model-games.js', 'opening-path.js', 'opening-more.js'].map(read).join('\n');
+const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'opening-deeper.js', 'model-games.js', 'opening-path.js', 'opening-more.js'].map(read).join('\n');
 const S = new Function('window', 'localStorage', src + `; return { OPENINGS, OPENING_TRAPS, Board, WHITE, BLACK, SRS, toSan, moveFromUci, moveToUci, sanToMove, moveTo, moveFrom, nameToSquare, hasLegalReply,
   trapItems, trapQuestion, trapKey, pathNodes, pathRemember, pathDue, pathRun, pathMiss, pathNext, pathItem, openingPathData, shufflePool, shuffleNext, shuffleAnswer };`)({}, undefined);
 let pass = 0, fail = 0;

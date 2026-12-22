@@ -72,6 +72,8 @@ function gameItems(game) {
 /** Which of an opening's lines a row of the deviation report is about: null is the main one. */
 function fixBranch(row, opening) {
   if (row.variation === null || row.variation === undefined) return null;
+  const deeper = deeperLines(opening).findIndex((v) => v.name === row.variation);
+  if (deeper >= 0) return `d${deeper}`;
   const at = (opening.variations ?? []).findIndex((v) => v.name === row.variation);
   return at < 0 ? null : at;
 }
@@ -118,7 +120,7 @@ function fixSince(row, games, since) {
 /** Every position of an opening's lines, and the moves the lines play from it with how many lines do. */
 function openingMap(opening) {
   const map = new Map();
-  for (const { line } of [openingBranchLine(opening, null), ...(opening.variations ?? []).map((_, i) => openingBranchLine(opening, i))]) {
+  for (const { line } of [openingBranchLine(opening, null), ...(opening.variations ?? []).map((_, i) => openingBranchLine(opening, i)), ...deeperLines(opening).map((_, i) => openingBranchLine(opening, `d${i}`))]) {
     const board = new Board();
     for (const san of line) {
       const place = pathPlace(board.fen()), move = sanToMove(board, san);

@@ -3,8 +3,8 @@
 // of every opening, plan, trap and game, for notation left unsaid.
 import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
-const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'model-games.js', 'opening-path.js', 'opening-more.js', 'course.js', 'speak.js'].map((f) => read(f).replace(/^export /gm, '').replace(/^import .*$/gm, '')).join('\n');
-const S = new Function('window', 'localStorage', 'navigator', src + '; return { spokenMove, spokenChess, sentencesOf, beatsOf, Speech, OPENINGS, OPENING_PLANS, OPENING_TRAPS, MODEL_GAMES, COURSE, Board, nameToSquare };')({}, undefined, { language: 'en-GB' });
+const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'opening-deeper.js', 'model-games.js', 'opening-path.js', 'opening-more.js', 'course.js', 'speak.js'].map((f) => read(f).replace(/^export /gm, '').replace(/^import .*$/gm, '')).join('\n');
+const S = new Function('window', 'localStorage', 'navigator', src + '; return { spokenMove, spokenChess, sentencesOf, beatsOf, Speech, OPENINGS, OPENING_PLANS, OPENING_DEEPER, OPENING_TRAPS, MODEL_GAMES, COURSE, Board, nameToSquare };')({}, undefined, { language: 'en-GB' });
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('  FAIL', name, extra); } };
 const same = (name, got, want) => ok(name, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
@@ -29,7 +29,7 @@ same('and only a move that can be made has an arrow', b.arrows, [{ from: S.nameT
 // ── everything the lessons can say ─────────────────────────────────────────
 const texts = [
   ...S.OPENINGS.flatMap((o) => [o.plan, ...o.ideas, ...(o.variations ?? []).flatMap((v) => v.ideas)]),
-  ...Object.values(S.OPENING_PLANS).flatMap((p) => [p.aim, ...p.ideas]),
+  ...Object.values(S.OPENING_PLANS).flatMap((p) => [p.aim, ...p.ideas]), ...Object.values(S.OPENING_DEEPER).flat().flatMap((v) => v.ideas),
   ...S.OPENING_TRAPS.flatMap((t) => [t.ask, t.why, t.tempts]), ...S.MODEL_GAMES.flatMap((g) => g.keys.map((k) => k.note)),
   ...S.COURSE.flatMap((s) => s.lessons.flatMap((l) => [l.idea, ...(l.tasks ?? []).map((t) => t.ask)])),
 ].filter(Boolean);

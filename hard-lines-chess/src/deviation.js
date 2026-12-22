@@ -47,7 +47,8 @@ function repertoireLines(openings) {
       variation: null,
       line: opening.line,
     });
-    for (const variation of opening.variations ?? []) {
+    const deeper = typeof OPENING_DEEPER === 'undefined' ? [] : OPENING_DEEPER[opening.id] ?? [];
+    for (const variation of [...(opening.variations ?? []), ...deeper]) {
       lines.push({
         openingId: opening.id,
         name: opening.name,

@@ -7,7 +7,7 @@
 // rule src/opening-path.js states is held to a case where breaking it shows.
 import { readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
-const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'model-games.js', 'opening-path.js', 'opening-more.js'].map(read).join('\n');
+const src = ['engine/bundle.js', 'notation.js', 'pgn.js', 'openings.js', 'store.js', 'daily.js', 'opening-traps.js', 'opening-plans.js', 'opening-deeper.js', 'model-games.js', 'opening-path.js', 'opening-more.js'].map(read).join('\n');
 const S = new Function('window', 'localStorage', src + `; return { OPENINGS, Board, SRS, toSan, moveFromUci, moveToUci, sanToMove, pathNodes, pathLines, pathLessons, pathItems, pathProgress,
   pathReason, pathPiece, pathPlace, pathDue, pathRemember, pathAlsoRight, pathRun, pathItem, pathMiss, pathNext, pathWorth, pathEarn, pathShare, openingPathData, PATH_LIVES, PATH_MIXED, PATH_XP };`)({}, undefined);
 

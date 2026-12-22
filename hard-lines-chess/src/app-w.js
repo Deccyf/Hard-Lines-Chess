@@ -220,11 +220,23 @@ function openPath(opening) {
       data: { lesson: lesson.id }, go: () => startPathLesson(opening, lesson),
     };
   }));
+  const deeper = deeperLessons(opening);
+  $('pathMapDeeper').hidden = !deeper.length;
+  renderTrail($('pathMapDeeperRows'), deeper.map((lesson) => {
+    const had = pathData().done[lesson.id];
+    return {
+      name: lesson.title, sub: had ? `${had.right} of ${had.of} first time` : inTen(lesson.share), glyph: '♝',
+      done: Boolean(had), data: { lesson: lesson.id }, go: () => startPathLesson(opening, lesson),
+    };
+  }));
   const traps = OPENING_TRAPS.filter((t) => t.opening === opening.id);
   $('pathMapTraps').hidden = !traps.length;
   renderTrapRows($('pathMapTrapRows'), traps, 'map');
   renderAfterRows(opening);
 }
+
+/** A share of games as a person would say it. */
+const inTen = (share) => (share >= 0.15 ? `${Math.round(share * 10)} in 10 play this` : `1 in ${Math.round(1 / share)} play this`);
 
 // ── after the lessons: the plan, a game, and playing it ────────────────────
 
@@ -710,7 +722,7 @@ async function finishPathRun() {
   if (lesson.kind === 'fix') $('pathReasons').appendChild(el('p', 'note', 'Play some games. The report on Openings will say whether you still leave the line here.'));
   if (lesson.trap) $('pathReasons').appendChild(el('p', 'idea', lesson.trap.why));
   $('pathAnswer').textContent = run.out ? '' : `+${xp} XP. ${day.xp} of ${data.goal} today${day.done && !was ? ' — that is your goal for the day' : ''}.${
-    ['learn', 'branch', 'plan'].includes(lesson.kind) ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
+    ['learn', 'branch', 'deeper', 'plan'].includes(lesson.kind) ? ' These moves come back tomorrow, and then less and less often.' : ''}`;
   readAloud(Path.view, beatsOf([$('pathAsk').textContent, ...[...$('pathReasons').querySelectorAll('.idea')].map((p) => p.textContent)].join(' ')));
   $('pathLesson').classList.add('finished');
   // A trap ends on the position it is about, so that board stays.
