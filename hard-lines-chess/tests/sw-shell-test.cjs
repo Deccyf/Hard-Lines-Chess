@@ -63,7 +63,7 @@ function check(what, got, want) {
   const shell = async () => page.evaluate(async () => {
     for (const key of await caches.keys()) {
       const hit = await (await caches.open(key)).match('./index.html');
-      if (hit) return { type: hit.headers.get('Content-Type') ?? '', body: (await hit.text()).slice(0, 400) };
+      if (hit) return { type: hit.headers.get('Content-Type') ?? '', body: (await hit.text()).slice(0, 4000) };
     }
     return { type: 'ABSENT', body: '' };
   });
