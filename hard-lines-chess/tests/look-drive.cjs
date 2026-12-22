@@ -46,6 +46,15 @@ const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('ok  ',
     }
     ok(`${scheme}, ${width} wide: nothing runs off the side`, !wide.length, wide.join(', '));
     ok(`${scheme}: every word can be read on its colour`, !faint.length, faint.join(', '));
+    // The first screen anybody sees: nothing on it on top of anything else.
+    await gotoSection(page, 'today');
+    await page.click('#welcome button');
+    const piled = await page.evaluate(() => {
+      const bits = [...document.querySelectorAll('#welcome p, #welcome h3, #welcome button')].filter((e) => e.offsetParent && e.textContent.trim() && !e.querySelector('button'));
+      const at = bits.map((e) => e.getBoundingClientRect());
+      return bits.filter((e, i) => at.some((r, j) => j !== i && !e.contains(bits[j]) && !bits[j].contains(e) && r.left < at[i].right - 1 && r.right > at[i].left + 1 && r.top < at[i].bottom - 1 && r.bottom > at[i].top + 1)).map((e) => e.textContent.trim().slice(0, 20));
+    });
+    ok(`${scheme}: the welcome is laid out, not piled up`, !piled.length, piled.join(', '));
     // every opening's and stage's own colour, with white on it
     const hues = await page.evaluate(() => HUES.length);
     await gotoSection(page, 'openings');
