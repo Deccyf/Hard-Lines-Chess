@@ -278,10 +278,12 @@ async function finishVision() {
 
   const key = `${Vision.mode}:${Vision.orientation}`;
   const previous = Vision.best[key] ?? 0;
+  // What it came to is on the screen before it is saved, not after.
+  let saved = null;
   const beaten = Vision.score > previous;
   if (beaten) {
     Vision.best[key] = Vision.score;
-    await Store.set('vision', Vision.best);
+    saved = Store.set('vision', Vision.best);
   }
   const rate = Vision.asked ? Math.round((Vision.score / Vision.asked) * 100) : 0;
   $('visionSummary').textContent = Vision.asked === 0
@@ -294,6 +296,7 @@ async function finishVision() {
       tiles: [[Vision.score, 'right'], [`${rate}%`, 'of those asked'], [Vision.best[key] ?? 0, 'your best']] });
     window.scrollTo?.({ top: 0 });
   }
+  await saved;
 }
 
 function stopVision() {

@@ -199,10 +199,12 @@ async function finishStorm(reason = 'time') {
   $('stormClock').textContent = '0:00';
   setDock('stormPanel');
 
+  // What it came to is on the screen before it is saved, not after.
+  let saved = null;
   const beaten = !Storm.best || Storm.solved > Storm.best.score;
   if (beaten) {
     Storm.best = { score: Storm.solved, at: Date.now(), solved: Storm.solved, missed: Storm.missed, streak: Storm.bestStreak };
-    await Store.set('storm', Storm.best);
+    saved = Store.set('storm', Storm.best);
   }
   const attempted = Storm.solved + Storm.missed;
   $('stormSummary').textContent = attempted === 0
@@ -215,6 +217,7 @@ async function finishStorm(reason = 'time') {
       tiles: [[Storm.solved, 'solved'], [Storm.missed, 'missed'], [Storm.bestStreak, 'in a row']] });
     window.scrollTo?.({ top: 0 });
   }
+  await saved;
 }
 
 function stopStorm() {
